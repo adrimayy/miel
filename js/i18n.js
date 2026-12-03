@@ -54,7 +54,7 @@ const ES = {
   "Naturally leavened": "Fermentación natural", "Change": "Cambiar", "Day": "Día", "Time": "Hora",
   "No delivery times are open right now.": "No hay horarios de entrega disponibles ahora.", "Ask for another time": "Pide otro horario",
   "Add to order": "Agregar al pedido", "Mix any breads in one order": "Combina panes en un solo pedido",
-  "Free delivery · No fees": "Entrega gratis · Sin cargos", "Ingredients": "Ingredientes", "Size": "Tamaño", "Keeps": "Se conserva",
+  "Free delivery · No fees": "Entrega gratis · Sin cargos", "· Free delivery": "· Entrega gratis", "Ingredients": "Ingredientes", "Size": "Tamaño", "Keeps": "Se conserva",
   "One fewer": "Uno menos", "One more": "Uno más", "Close": "Cerrar", "Previous": "Anterior", "Next": "Siguiente", "Photos": "Fotos",
   "Play video": "Reproducir video", "Video": "Video",
   // checkout
@@ -235,6 +235,7 @@ const RULES = [
   [/^Order by (.+) · Free delivery$/, (m) => `Pide antes del ${esDates(m[1])} · Entrega gratis`],
   [/^Order by (.+)$/, (m) => `Pide antes del ${esDates(m[1])}`],
   [/^Arrives(?: (.+))?$/, (m) => (m[1] ? `Llega el ${esDates(m[1])}` : "Llega el")],
+  [/^Add [·—] (.+)$/, (m) => `Agregar \u2014 ${m[1]}`],
   [/^Add to order [·—] (.+)$/, (m) => `Agregar al pedido \u2014 ${m[1]}`],
   [/^Added (\d+) to your order ✓$/, (m) => `${m[1]} agregado${m[1] === "1" ? "" : "s"} a tu pedido ✓`],
   [/^Delivery: (.+)\. Change$/, (m) => `Entrega: ${m[1]}. Cambiar`],

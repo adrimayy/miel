@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-03r"></script>
-<script type="module" src="js/cart.js?v=2026-12-03r"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03r">
+<script type="module" src="js/i18n.js?v=2026-12-03t"></script>
+<script type="module" src="js/cart.js?v=2026-12-03t"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03t">
 <title>Bread · Miel</title>
 </head>
 <body>
@@ -63,22 +63,35 @@
   <div class="lb-count" id="lbCount"></div>
 </div>
 <script type="module">
-import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-03r";
-import { addToCart, cartLines, cartCount, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-03r";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-03r";
+import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-03t";
+import { addToCart, cartLines, cartCount, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-03t";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-03t";
 const msg = (t) => { $("msg").textContent = t; };
 
 let menu, p, qty = 1, addedTimer;
 const max = () => menu.max_quantity || 10;
 const slot = () => menu.slots.find((s) => s.id === $("time").value);
 const total = () => p.price_cents * qty;
+const price = (c) => money(c).replace(/\.00$/, ""); // $16, not $16.00
+// Narrow phones (and longer Spanish): if the label doesn't fit beside the stepper, tighten it, then shorten it.
+function fitAdd() {
+  const b = $("add");
+  setTimeout(() => { // after the Spanish translation has run
+    b.classList.remove("tight");
+    if (b.scrollWidth <= b.clientWidth + 1) return;
+    b.classList.add("tight");
+    if (b.scrollWidth > b.clientWidth + 1 && !addedTimer) b.textContent = `Add \u2014 ${price(total())}`;
+  }, 30);
+}
+addEventListener("resize", () => { if (menu && p && !addedTimer) render(); });
 
 function render() {
   $("qty").textContent = qty;
   const s = slot();
   $("when").textContent = s ? s.label : "no times open";
-  $("totalNote").textContent = s && s.order_by ? `Order by ${s.order_by} · Free delivery` : "Free delivery · No fees";
-  if (!addedTimer) $("add").textContent = `Add to order \u2014 ${money(total())}`;
+  // Two unbreakable pieces, so a wrap never leaves a lone "·" at the end of a line.
+  $("totalNote").innerHTML = s && s.order_by ? `<span class="nw">Order by ${esc(s.order_by.replace(/ (night|en la noche)/, ""))}</span> <span class="nw">· Free delivery</span>` : "Free delivery · No fees";
+  if (!addedTimer) { $("add").textContent = `Add to order \u2014 ${price(total())}`; fitAdd(); }
   showOrderLink();
 }
 // "View order (3) · $42" once something is in the order.
@@ -199,7 +212,7 @@ async function init() {
   p = menu.products.find((x) => x.id === qs("bread")) || menu.products[0];
   if (!p) { msg("Nothing on the menu right now."); return; }
   document.title = `${p.name} · Miel`;
-  $("name").textContent = p.name; $("price").textContent = money(p.price_cents); $("desc").textContent = p.description;
+  $("name").textContent = p.name; $("price").textContent = price(p.price_cents); $("desc").textContent = p.description;
   $("thumbs").innerHTML = p.photos.length > 1 ? p.photos.map((src, i) =>
     `<button class="thumb${isVideo(src) ? " is-video" : ""}" type="button" aria-label="Show ${isVideo(src) ? "video" : "photo"} ${i + 1}"><img src="${esc(isVideo(src) ? poster(src) : src)}" alt="">${isVideo(src) ? '<span class="vid-badge" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3 1.8v8.4L10 6z" fill="#fff"/></svg></span>' : ""}</button>`).join("") : "";
   [...$("thumbs").children].forEach((b, i) => { b.onclick = () => showPhoto(i); });
