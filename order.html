@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-03d"></script>
-<script type="module" src="js/cart.js?v=2026-12-03d"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03d">
+<script type="module" src="js/i18n.js?v=2026-12-03e"></script>
+<script type="module" src="js/cart.js?v=2026-12-03e"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03e">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -87,7 +87,7 @@
 <fieldset class="o-total">
   <legend>Total</legend>
   <div style="display:flex;gap:8px;align-items:flex-end"><label style="flex:1;margin:6px 0">Discount code <input id="code"></label><button type="button" class="btn outline small" id="apply" style="margin-bottom:6px">Apply</button></div>
-  <p id="summary" style="margin:8px 0"></p>
+  <div id="summary" class="totals sum"></div>
 </fieldset>
 
 <fieldset class="o-pay" id="paymentBox">
@@ -111,12 +111,12 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-03d";
-import { getLang, t } from "./js/i18n.js?v=2026-12-03d";
+import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-03e";
+import { getLang, t } from "./js/i18n.js?v=2026-12-03e";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-03d";
-const appReady = import("./js/app.js?v=2026-12-03d");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-03e";
+const appReady = import("./js/app.js?v=2026-12-03e");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -249,8 +249,10 @@ async function checkAddressNow(key = addrInput()) {
 // Prices are worked out right here (instant). Discount codes are secret, so only those ask the backend;
 // the backend recalculates everything again when the order is placed.
 function showTotal(sub, discount, code) {
-  $("summary").textContent = `Subtotal ${money(sub)}` + (discount ? ` · ${code} −${money(discount)}` : "") +
-    ` · Total ${money(sub - discount)} · Delivery included`;
+  const row = (a, b, cls) => `<div class="trow${cls ? " " + cls : ""}"><span>${a}</span><span>${b}</span></div>`;
+  $("summary").innerHTML = row("Subtotal", money(sub)) +
+    (discount ? row(`<span translate="no">${esc(code)}</span>`, "−" + money(discount)) : "") +
+    row("Delivery", "Free") + row("Total", money(sub - discount), "strong");
   setTotal(sub - discount);
 }
 // Keeps the Apple Pay / Google Pay amount equal to the order total.
