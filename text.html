@@ -9,7 +9,7 @@
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03b">
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03c">
 <title>Text · Miel</title>
 </head>
 <body>
@@ -23,8 +23,7 @@
 </div>
 <script>
 // Email apps (Gmail) block text-message links, so emails link here and this page opens Messages.
-// Everything is read from after the # in the link, which browsers never send to the website.
-var p = new URLSearchParams(location.hash.slice(1) || location.search);
+var p = new URLSearchParams(location.search.length > 1 ? location.search : location.hash.slice(1));
 var to = (p.get("to") || "").replace(/[^\d+]/g, ""), body = p.get("body") || "";
 var d = to.replace(/\D/g, "").slice(-10);
 document.getElementById("to").textContent = d.length === 10 ? "To (" + d.slice(0,3) + ") " + d.slice(3,6) + "-" + d.slice(6) : "";

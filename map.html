@@ -9,28 +9,42 @@
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03b">
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03c">
 <title>Opening maps · Miel</title>
 </head>
 <body>
-<div class="page">
+<div class="page" style="padding-top:8vh">
+<img src="img/miel-wordmark-teal.svg" alt="Miel" style="width:110px;margin-bottom:10px">
 <h1 class="serif" id="title">Opening maps…</h1>
-<p class="small muted" id="addr"></p>
-<p id="links" class="small" hidden>If nothing opened: <a id="apple" href="#">Apple Maps</a> · <a id="google" href="#">Google Maps</a></p>
+<p class="muted" id="addr"></p>
+<p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><a class="btn" id="primary" href="#">Open in Maps</a><a class="btn outline" id="google" href="#">Google Maps</a></p>
+<p class="small muted" id="hint" hidden>If your maps app didn't open, tap a button.</p>
 </div>
 <script type="module">
 // Links in emails come here, so the address opens in the phone's own maps app.
-import { mapHref, appleMaps, googleMaps, isAndroid } from "./js/maps.js?v=2026-12-03b";
-const p = new URLSearchParams(location.hash.slice(1) || location.search) // # keeps the address on the phone, a = (p.get("a") || "").slice(0, 300), go = p.get("go") === "1";
+import { appleMapsApp, googleMaps, isApple, isAndroid } from "./js/maps.js?v=2026-12-03c";
+// Normal ?parameters (Gmail's link redirect drops anything after # on iPhone); older links used #.
+const p = new URLSearchParams(location.search.length > 1 ? location.search : location.hash.slice(1));
+const a = (p.get("a") || "").slice(0, 300);
+const go = p.get("go") === "1";
+const enc = encodeURIComponent(a);
+// maps:// opens the Maps app straight from Gmail's and Safari's browsers (https maps links can open the web version instead).
+const appleApp = appleMapsApp(a, go);
+const primary = isApple ? appleApp : isAndroid ? `geo:0,0?q=${enc}` : googleMaps(a, go);
 document.getElementById("addr").textContent = a;
-document.getElementById("apple").href = appleMaps(a, go);
+document.getElementById("primary").href = primary;
+document.getElementById("primary").textContent = isApple ? "Open in Apple Maps" : isAndroid ? "Open in Maps" : "Open in Google Maps";
 document.getElementById("google").href = googleMaps(a, go);
-if (!a) { document.getElementById("title").textContent = "No address given"; }
-else {
-  location.replace(mapHref(a, go));
-  // Android without a maps app (or a blocked geo: link): fall back to Google Maps.
-  if (isAndroid) setTimeout(() => { if (document.visibilityState === "visible") location.replace(googleMaps(a, go)); }, 1500);
-  setTimeout(() => { document.getElementById("links").hidden = false; }, 1200);
+if (!isApple && !isAndroid) document.getElementById("google").hidden = true;
+if (!a) {
+  document.getElementById("title").textContent = "No address in this link";
+  document.getElementById("primary").hidden = document.getElementById("google").hidden = true;
+} else {
+  document.getElementById("title").textContent = go ? "Directions" : "On the map";
+  location.href = primary;
+  // Android without a maps app: Google Maps instead.
+  if (isAndroid) setTimeout(() => { if (document.visibilityState === "visible") location.href = googleMaps(a, go); }, 1500);
+  setTimeout(() => { document.getElementById("hint").hidden = false; }, 1200);
 }
 </script>
 </body>
