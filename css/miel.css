@@ -264,3 +264,9 @@ input:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgb
 @media (min-width: 900px) { .bread img { aspect-ratio: 1 / 1; } }
 .quick-add svg { display: block; }
 .quick-add { padding: 0; line-height: 1; }
+/* No accidental zoom on phones:
+   - double-tapping (e.g. tapping + twice fast) no longer zooms; pinch-to-zoom still works for anyone who needs it
+   - fields use 16px text, below which iPhones zoom in when you tap into a field */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+input, select, textarea { font-size: 16px; }
+button, a, .quick-add, .stepper button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
