@@ -466,3 +466,17 @@ input, select, textarea { font-family: var(--sans); }
 .site-foot .ig { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--deep); text-decoration: none; }
 .site-foot .ig:hover span { text-decoration: underline; }
 .page.home .find-link { margin-top: 22px; }
+
+/* Home on phones: one bread per row, evenly cropped photos */
+.breads { grid-template-columns: 1fr; gap: 34px; }
+.bread img { aspect-ratio: 5 / 4; border-radius: 3px; object-position: 50% 50%; }
+.bread .name { font-size: 26px; margin-top: 8px; }
+.bread .small { font-size: 15px; }
+.bread-foot { padding-top: 10px; }
+.bread-foot .amt { font-size: 18px; font-weight: 500; }
+@media (min-width: 600px) and (max-width: 899px) { .breads { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } }
+@media (min-width: 900px) {
+  .breads { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; }
+  .bread img { aspect-ratio: 5 / 4; }
+  .bread .name { font-size: 22px; }
+}
