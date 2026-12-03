@@ -147,8 +147,8 @@ ul.plain li { padding: 2px 0; }
 /* ---------- Checkout blocks: on phones the two wrappers disappear and the blocks keep their old order ---------- */
 .co { display: flex; flex-direction: column; }
 .co-main, .co-side { display: contents; }
-.o-breads { order: 1; } .o-express { order: 2; } .o-who { order: 3; } .o-deliv { order: 4; }
-.o-contact { order: 5; } .o-total { order: 6; } .o-pay { order: 7; }
+.o-breads { order: 1; } .o-express { order: 2; } .o-who { order: 3; } .o-contact { order: 4; }
+.o-deliv { order: 5; } .o-total { order: 6; } .o-pay { order: 7; }
 .lb-arrow { display: none; }
 
 /* ---------- Computers and tablets in landscape ---------- */
@@ -208,3 +208,10 @@ ul.plain li { padding: 2px 0; }
 .spinner.small { width: 18px; height: 18px; border-width: 2px; vertical-align: -3px; margin-right: 8px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+/* Checkout field messages */
+.field-err { margin: -2px 0 4px; font-size: 13px; color: #A23B2C; }
+.field-err[hidden] { display: none; }
+input.invalid { border-color: #A23B2C; }
+.pay-msg { margin: 10px 0 0; padding: 10px 12px; border-radius: 6px; background: #F7E6E1; color: #7E2A1E; font-size: 14px; }
+.pay-msg[hidden] { display: none; }
+.suggest { background: none; border: 0; padding: 0; color: var(--deep); text-decoration: underline; cursor: pointer; font: inherit; }
