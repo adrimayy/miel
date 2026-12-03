@@ -33,7 +33,8 @@ const SHEETS = {
 const DEFAULT_SETTINGS = {
   business_name: 'Miel',
   // Hamptons-area ZIP codes. Edit this row in the Settings tab to change where you deliver.
-  allowed_zips: '11930,11932,11937,11942,11946,11954,11959,11960,11962,11963,11968,11975,11976,11977,11978',
+  // East Hampton, Amagansett, Montauk, Sag Harbor, Wainscott, Sagaponack, Bridgehampton, Water Mill, Southampton, Hampton Bays
+  allowed_zips: '11937, 11930, 11954, 11963, 11975, 11962, 11932, 11976, 11968, 11946',
   min_days_ahead: '1',  // 1 = earliest delivery is tomorrow
   // Weekly delivery times (the bread takes Sunday and Monday). Format: "Day HH:MM-HH:MM", separated by commas.
   delivery_times: 'Tuesday 07:00-10:00, Tuesday 17:00-21:00',
@@ -122,6 +123,8 @@ function setup() {
     // The old placeholder names become Miel (a name you've set yourself is left alone).
     if (r.key === 'business_name' && /^(Sourdough|Miel) \(demo\)$/.test(r.value)) update_('Settings', r._row, { value: 'Miel' });
     if (r.key === 'contact_name' && r.value === 'Edna') update_('Settings', r._row, { value: 'Lucia' }); // she goes by Lucia
+    // A ZIP list Sheets turned into one big number (119,301,193,…) is replaced with the current delivery towns.
+    if (r.key === 'allowed_zips' && !/\b\d{5}\b/.test(String(r.value).replace(/,\d{3}(?=,|$)/g, ' '))) update_('Settings', r._row, { value: DEFAULT_SETTINGS.allowed_zips });
   });
   Object.keys(DEFAULT_SETTINGS).forEach(function (k) {
     if (!have[k]) append_('Settings', { key: k, value: DEFAULT_SETTINGS[k] });
@@ -363,6 +366,7 @@ function adminData(req, user) {
   const strip = function (rows) { return rows.map(function (r) { delete r._row; return r; }); };
   const settings = {};
   readAll_('Settings').forEach(function (r) { settings[r.key] = r.value; });
+  settings.allowed_zips = zips_().join(', ');
   return {
     products: strip(readAll_('Products')),
     slots: strip(readAll_('Slots')).sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); }),
@@ -1048,7 +1052,7 @@ function judgeAddress_(res, zip) {
 function zips_() {
   const list = String(settings_().allowed_zips || '').split(/[\s,]+/).filter(function (z) { return /^\d{5}$/.test(z); });
   // If the saved list got mangled (e.g. Sheets turned it into one big number), use the default Hamptons list.
-  return list.length ? list : DEFAULT_SETTINGS.allowed_zips.split(',');
+  return list.length ? list : DEFAULT_SETTINGS.allowed_zips.split(/[\s,]+/);
 }
 function zip_(z) { const m = String(z || '').match(/\d{5}/); return m ? m[0] : String(z || '').trim().slice(0, 5); } // "11937-1234" → "11937"
 function clean_(s, max) { return String(s == null ? '' : s).trim().slice(0, max); }
