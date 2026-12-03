@@ -42,6 +42,10 @@ const DEFAULT_SETTINGS = {
   order_cutoff_time: '23:59',
   weeks_ahead: '4',          // how many weeks ahead are open for ordering
   delivery_note: 'Delivered Tuesday, 7–10am or 5–9pm · Order by Saturday night',
+  // Customer emails come from this address once RESEND_API_KEY is set (see SETUP.md); until then, from the
+  // Google account running this script. Replies go to reply_to (blank = the first ADMIN_EMAILS address).
+  email_from: 'Miel <noreply@mielhamptons.com>',
+  reply_to: '',
   max_quantity: '10',
   nightly_hour: '18', // 24-hour clock: when buyers get their night-before reminder and you get tomorrow's list
 };
@@ -586,7 +590,7 @@ function notify_(o) {
   const summary = orderText_(o) + ', delivered ' + o.slot_label + '. Total ' + money_(o.total_cents) + '.';
   const patch = {};
   if (o.email) {
-    const ok = tryMail_(o.email, biz + ': order #' + o.id + ' confirmed',
+    const ok = customerMail_(o.email, biz + ': order #' + o.id + ' confirmed',
       'Thanks, ' + o.name + '!\n\nOrder #' + o.id + '\n' + summary + '\nDelivering to: ' + o.address + ', ' + o.zip +
       (o.discount_code ? '\nDiscount: ' + o.discount_code + ' (−' + money_(o.discount_cents) + ')' : ''));
     patch.email_sent = ok ? 'TRUE' : 'FAILED';
@@ -655,7 +659,7 @@ function sendTomorrow_(date) {
     if (o.phone) {
       append_('TextQueue', { id: 'T' + newId_(), created_at: now_(), order_id: o.id, phone: o.phone, message: text, status: 'queued', sent_at: '' });
     }
-    if (o.email) tryMail_(o.email, biz + ': delivery tomorrow, ' + o.slot_label, text);
+    if (o.email) customerMail_(o.email, biz + ': delivery tomorrow, ' + o.slot_label, text);
     update_('Orders', o._row, { reminder_sent: 'TRUE' });
     reminded++;
   });
@@ -1100,7 +1104,34 @@ function time12_(hhmm) {
   const p = hhmm.split(':').map(Number);
   return ((p[0] + 11) % 12 + 1) + (p[1] ? ':' + String(p[1]).padStart(2, '0') : '') + (p[0] < 12 ? 'am' : 'pm');
 }
-function tryMail_(to, subject, body) {
-  try { MailApp.sendEmail({ to: to, subject: subject, body: body }); return true; }
-  catch (err) { console.error('mail: ' + err); return false; }
+/** Emails to you (alerts, bake list): sent from the Google account running this script. */
+function tryMail_(to, subject, body, replyTo) {
+  try {
+    const m = { to: to, subject: subject, body: body, name: settings_().business_name || 'Miel' };
+    if (replyTo) m.replyTo = replyTo;
+    MailApp.sendEmail(m); return true;
+  } catch (err) { console.error('mail: ' + err); return false; }
+}
+
+/** Emails to customers: from noreply@mielhamptons.com through Resend (free, up to 100 a day) when the
+ *  RESEND_API_KEY script property is set. Falls back to Gmail if there's no key or Resend fails,
+ *  so a confirmation is never lost. Replies go to you. */
+function customerMail_(to, subject, body) {
+  const st = settings_();
+  const replyTo = String(st.reply_to || adminEmails_()[0] || '').trim();
+  const footer = '\n\n' + (replyTo ? 'Questions? Just reply to this email.\n' : '') + '— ' + (st.business_name || 'Miel') + ' · mielhamptons.com';
+  const key = PropertiesService.getScriptProperties().getProperty('RESEND_API_KEY');
+  if (key) {
+    try {
+      const payload = { from: st.email_from || 'Miel <noreply@mielhamptons.com>', to: [to], subject: subject, text: body + footer };
+      if (replyTo) payload.reply_to = replyTo;
+      const res = UrlFetchApp.fetch('https://api.resend.com/emails', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + key.trim() }, payload: JSON.stringify(payload),
+      });
+      if (res.getResponseCode() < 300) return true;
+      console.error('resend ' + res.getResponseCode() + ': ' + res.getContentText());
+    } catch (err) { console.error('resend: ' + err); }
+  }
+  return tryMail_(to, subject, body + footer, replyTo);
 }
