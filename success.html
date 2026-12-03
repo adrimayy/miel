@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02v"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02v">
+<script type="module" src="js/cart.js?v=2026-12-02w"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02w">
 <title>Order confirmed · Miel</title>
 </head>
 <body>
@@ -21,9 +21,9 @@
 
 </div>
 <script type="module">
-import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-02v";
-import { clearCart } from "./js/cart.js?v=2026-12-02v";
-import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-02v";
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-02w";
+import { clearCart } from "./js/cart.js?v=2026-12-02w";
+import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-02w";
 loadMenu().then((m) => { const t = contactLine(m.contact); if (t) { $("contact").innerHTML = t; $("contact").hidden = false; } }).catch(() => {});
 const pi = qs("payment_intent"), oid = qs("order");
 
@@ -34,8 +34,7 @@ function show(o) {
     `<ul class="plain">${ls.map((l) => `<li>${l.qty} × ${esc(l.name)}</li>`).join("")}</ul>` +
     `<p>Delivery: ${esc(o.slot_label)}</p>` +
     `<p>Total paid: ${money(o.total_cents)}${o.discount_code ? " (code " + esc(o.discount_code) + ")" : ""}</p>` +
-    (o.has_phone ? "<p>We'll text you a confirmation.</p>" : "") +
-    (o.has_email ? "<p>A confirmation email is on its way.</p>" : "");
+    (o.has_email ? "<p>A confirmation email is on its way, and we'll email you a reminder the evening before.</p>" : "");
 }
 
 // Paid on the last page? Show the order straight away while the backend records it.
