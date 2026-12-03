@@ -638,3 +638,14 @@ p, .small, label, .oc-items { text-wrap: pretty; }
   border: 1px solid #C9C2B4; text-transform: none; letter-spacing: .01em; font-size: 16px; font-weight: 500; }
 .btn.google-btn:hover { background: #F7F5F0; color: var(--ink); }
 .btn.google-btn svg { flex: none; }
+
+/* Account: errors are red, sit under their field, and the field turns red */
+.field-err { color: #A23B2C; font-size: 14px; margin: -2px 0 6px; }
+.field-err[hidden] { display: none; }
+input.invalid, input[aria-invalid="true"] { border-color: #A23B2C !important; box-shadow: 0 0 0 3px rgba(162, 59, 44, .12); }
+.msg.msg-bad, #msg.msg-bad { color: #A23B2C; background: #F7E9E4; border-left: 3px solid #A23B2C; padding: 10px 12px; border-radius: 3px; }
+/* Google button: the G lines up with the text's capitals */
+.btn.google-btn span { text-box: trim-both cap alphabetic; line-height: 1; }
+@supports not (text-box: trim-both cap alphabetic) { .btn.google-btn svg { position: relative; top: -1px; } }
+p + p.field-err, p + p.addr-msg { margin-top: -10px; }
+.two .btn { white-space: nowrap; letter-spacing: .1em; padding-left: 10px; padding-right: 10px; }
