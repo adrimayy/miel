@@ -666,7 +666,7 @@ function orderLines_(o) {
 }
 
 /* ---------- One-tap contact buttons in your emails ---------- */
-const BTN_ = 'display:inline-block;margin:4px 6px 0 0;padding:8px 14px;border-radius:18px;text-decoration:none;font:500 14px/1 sans-serif;border:1px solid #1D6B73;color:#1D6B73;';
+const BTN_ = 'display:inline-block;margin:4px 6px 0 0;padding:9px 14px;border-radius:3px;text-decoration:none;font:500 14px/1 Georgia,serif;border:1px solid #1D6B73;color:#1D6B73;';
 function htmlEsc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function prettyPhone_(p) { const d = String(p || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : String(p || ''); }
 /** How customers reach you: Settings contact_phone / contact_name, and where email replies go. */
@@ -1370,7 +1370,7 @@ function localText_(o) { return localItems_(o).map(function (l) { return l.qty +
 
 /* ---------- Customer emails that look like the website ---------- */
 const E_ = { linen: '#F5EFE4', paper: '#FBF8F2', ink: '#24302E', muted: '#5A625C', rule: '#E2D9C8', teal: '#51A8B1', deep: '#1D6B73',
-  serif: "'Cormorant Garamond',Georgia,'Times New Roman',serif", sans: "Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" };
+  serif: "Newsreader,Georgia,'Times New Roman',serif", sans: "Newsreader,Georgia,'Times New Roman',serif" };
 /** First photo of a bread as a full web address (a video's still image if the first item is a video). */
 function breadPhoto_(id) {
   const p = readAll_('Products').filter(function (x) { return x.id === id; })[0];
@@ -1426,7 +1426,7 @@ function receiptHtml_(o, kind) {
         '<li>Tus panes se hacen entre domingo y lunes.</li><li>La noche anterior te mandamos un recordatorio por correo.</li>' +
         '<li>Lo entregamos en tu puerta el <span style="white-space:nowrap">' + e(slot) + '</span>.</li>') + '</ol></td></tr>';
   return '<!doctype html><html lang="' + (es ? 'es' : 'en') + '"><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet"></head>' +
+    '<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet"></head>' +
     '<body style="margin:0;padding:0;background:' + E_.linen + '">' +
     '<div style="display:none;max-height:0;overflow:hidden">' + (done ? T('Delivered · order #', 'Entregado · pedido #') + e(o.id) : (kind === 'tomorrow' ? T('Arriving ', 'Llega el ') : T('Order #', 'Pedido #') + e(o.id) + T(' · arriving ', ' · llega el ')) + e(slot)) + '</div>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' + E_.linen + '"><tr><td align="center" style="padding:28px 12px">' +
@@ -1447,7 +1447,7 @@ function receiptHtml_(o, kind) {
     next +
     '<tr><td style="padding:22px 28px 26px;font:14px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + contact + '</td></tr>' +
     '</table></td></tr>' +
-    '<tr><td align="center" style="padding:22px 0 0"><a href="' + e(done ? SITE_URL + (es ? '/?lang=es' : '/') : orderLink_(o)) + '" style="display:inline-block;background:' + E_.deep + ';color:#ffffff;text-decoration:none;font:500 15px ' + E_.sans + ';padding:14px 26px;border-radius:26px">' + (done ? T('Order again', 'Pedir de nuevo') : T('View your order', 'Ver tu pedido')) + '</a></td></tr>' +
+    '<tr><td align="center" style="padding:22px 0 0"><a href="' + e(done ? SITE_URL + (es ? '/?lang=es' : '/') : orderLink_(o)) + '" style="display:inline-block;background:' + E_.deep + ';color:#ffffff;text-decoration:none;font:500 13px ' + E_.sans + ';letter-spacing:.15em;text-transform:uppercase;padding:15px 28px;border-radius:3px">' + (done ? T('Order again', 'Pedir de nuevo') : T('View your order', 'Ver tu pedido')) + '</a></td></tr>' +
     (done ? '<tr><td align="center" style="padding:12px 0 0;font:13px ' + E_.sans + '"><a href="' + e(orderLink_(o)) + '" style="color:' + E_.deep + '">' + T('View this order', 'Ver este pedido') + '</a></td></tr>' : '') +
     '<tr><td align="center" style="padding:18px 0 0;font:12px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + e(st.business_name || 'Miel') + T(' · Sourdough, delivered in the Hamptons · ', ' · Masa madre, entregada en los Hamptons · ') + '<a href="' + SITE_URL + '" style="color:' + E_.muted + '">mielhamptons.com</a></td></tr>' +
     '</table></td></tr></table></body></html>';
