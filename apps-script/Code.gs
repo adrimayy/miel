@@ -44,8 +44,10 @@ const DEFAULT_SETTINGS = {
   delivery_note: 'Delivered Tuesday, 7–10am or 5–9pm · Order by Saturday night',
   // Customer emails come from this address once RESEND_API_KEY is set (see SETUP.md); until then, from the
   // Google account running this script. Replies go to reply_to (blank = the first ADMIN_EMAILS address).
-  email_from: 'Miel <noreply@mielhamptons.com>',
-  reply_to: '',
+  email_from: 'Miel <hello@mielhamptons.com>',
+  reply_to: '',        // where customer replies go (blank = the first ADMIN_EMAILS address)
+  contact_phone: '',   // shown to customers ("Questions? Text or call …"); leave blank to hide
+  contact_name: '',    // e.g. Edna, used in "Text Edna at …"; leave blank for "us"
   max_quantity: '10',
   nightly_hour: '18', // 24-hour clock: when buyers get their night-before reminder and you get tomorrow's list
 };
@@ -181,7 +183,8 @@ function getCatalog() {
                ingredients: p.ingredients, size: p.size, storage: p.storage,
                photos: String(p.photos || '').split(/[|\n]+/).map(function (x) { return x.trim(); }).filter(Boolean) };
     });
-  return { business_name: s.business_name, delivery_note: s.delivery_note || '', products: products, allowed_zips: zips_(), max_quantity: Number(s.max_quantity) || 10,
+  return { business_name: s.business_name, delivery_note: s.delivery_note || '', products: products,
+           contact: contactInfo_(), allowed_zips: zips_(), max_quantity: Number(s.max_quantity) || 10,
            stripe_publishable_key: publishableKey_() };
 }
 
@@ -608,9 +611,13 @@ function notify_(o) {
   // Alert you (every address in ADMIN_EMAILS).
   const admins = adminEmails_();
   if (admins.length) {
+    const paid = 'Paid: ' + money_(o.total_cents) + (o.discount_code ? ' (code ' + o.discount_code + ')' : '');
     tryMail_(admins.join(','), 'New order #' + o.id + ': ' + orderText_(o) + ', ' + o.slot_label,
-      orderLines_(o) + '\nPaid: ' + money_(o.total_cents) + (o.discount_code ? ' (code ' + o.discount_code + ')' : '') +
-      '\nAccount: ' + o.account_type + '\n\nAll orders: ' + ADMIN_PAGE);
+      orderLines_(o) + '\n' + paid + '\nAccount: ' + o.account_type +
+      (o.email ? '\n\nReply to this email to write to ' + o.name + ' directly.' : '') + '\n\nAll orders: ' + ADMIN_PAGE,
+      o.email || '', // hitting Reply writes to the customer
+      htmlWrap_('New order #' + o.id, orderCardHtml_(o, false) +
+        '<p style="margin:14px 0 0;color:#5A625C">' + htmlEsc_(paid) + (o.email ? ' · Hit Reply to write to ' + htmlEsc_(o.name.split(' ')[0]) + ' directly.' : '') + '</p>'));
   }
 }
 
@@ -619,6 +626,49 @@ function orderLines_(o) {
   return '#' + o.id + '  ' + orderText_(o) + '\n' +
     o.name + ' · ' + (o.phone || 'no phone') + (o.email ? ' · ' + o.email : '') + '\n' +
     o.address + ', ' + o.zip + (o.notes ? '\nNotes: ' + o.notes : '') + '\n';
+}
+
+/* ---------- One-tap contact buttons in your emails ---------- */
+const BTN_ = 'display:inline-block;margin:4px 6px 0 0;padding:8px 14px;border-radius:18px;text-decoration:none;font:500 14px/1 sans-serif;border:1px solid #1D6B73;color:#1D6B73;';
+function htmlEsc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function prettyPhone_(p) { const d = String(p || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : String(p || ''); }
+/** How customers reach you: Settings contact_phone / contact_name, and where email replies go. */
+function contactInfo_() {
+  const st = settings_(), d = String(st.contact_phone || '').replace(/\D/g, '').slice(-10);
+  return { name: String(st.contact_name || '').trim(), phone: d.length === 10 ? '+1' + d : '', phone_pretty: d.length === 10 ? prettyPhone_(d) : '',
+           email: String(st.reply_to || '').trim() };
+}
+function mapsUrl_(o) { return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(o.address + ', NY ' + o.zip); }
+/** All of a day's stops in order, as one Google Maps route from wherever you are. */
+function routeUrl_(orders) {
+  const stops = orders.map(function (o) { return o.address + ', NY ' + o.zip; });
+  const last = stops[stops.length - 1], mid = stops.slice(0, -1).slice(0, 9);
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(last) +
+    (mid.length ? '&waypoints=' + encodeURIComponent(mid.join('|')) : '');
+}
+/** An order as a little card with Text / Call / Email / Map buttons (plus "On my way" on delivery day). */
+function orderCardHtml_(o, deliveryDay) {
+  const first = String(o.name || '').split(' ')[0], biz = settings_().business_name || 'Miel';
+  const btns = [];
+  if (o.phone) {
+    const onWay = 'Hi ' + first + ', this is ' + biz + '! Your bread is on its way and will be there in about 15 minutes.';
+    if (deliveryDay) btns.push('<a href="sms:' + o.phone + '?&body=' + encodeURIComponent(onWay) + '" style="' + BTN_ + 'background:#1D6B73;color:#fff">Text "On my way"</a>');
+    btns.push('<a href="sms:' + o.phone + '" style="' + BTN_ + '">Text</a>');
+    btns.push('<a href="tel:' + o.phone + '" style="' + BTN_ + '">Call</a>');
+  }
+  if (o.email) btns.push('<a href="mailto:' + htmlEsc_(o.email) + '?subject=' + encodeURIComponent('Your ' + biz + ' order #' + o.id) + '" style="' + BTN_ + '">Email</a>');
+  btns.push('<a href="' + mapsUrl_(o) + '" style="' + BTN_ + '">Map</a>');
+  return '<div style="border:1px solid #E2D9C8;border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#FBF8F2">' +
+    '<div style="font-size:16px;font-weight:600">' + htmlEsc_(o.name) + ' · ' + htmlEsc_(orderText_(o)) + '</div>' +
+    '<div style="color:#24302E;margin-top:2px">' + htmlEsc_(o.address) + ', ' + htmlEsc_(o.zip) + (deliveryDay ? '' : ' · ' + htmlEsc_(o.slot_label)) + '</div>' +
+    '<div style="color:#5A625C;font-size:14px;margin-top:2px">' + htmlEsc_(prettyPhone_(o.phone)) + (o.email ? ' · ' + htmlEsc_(o.email) : '') + ' · #' + htmlEsc_(o.id) + '</div>' +
+    (o.notes ? '<div style="margin-top:6px;padding:6px 10px;background:#F5EFE4;border-radius:6px">Note: ' + htmlEsc_(o.notes) + '</div>' : '') +
+    '<div style="margin-top:8px">' + btns.join('') + '</div></div>';
+}
+function htmlWrap_(title, inner) {
+  return '<div style="max-width:560px;font:15px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#24302E">' +
+    '<div style="font:24px Georgia,serif;color:#1D6B73;margin:0 0 12px">' + htmlEsc_(title) + '</div>' + inner +
+    '<p style="margin-top:18px;font-size:13px"><a href="' + ADMIN_PAGE + '" style="color:#1D6B73">All orders</a></p></div>';
 }
 
 /* ===================== Night-before reminders + tomorrow's list ===================== */
@@ -678,7 +728,24 @@ function sendTomorrow_(date) {
       body += orderLines_(o);
     });
     body += '\nReminders went to ' + reminded + ' buyer(s) just now.\nAll orders: ' + ADMIN_PAGE;
-    tryMail_(admins.join(','), 'Tomorrow (' + dateLabel_(date) + '): ' + orders.length + ' deliveries', body);
+    let html = '<h3 style="margin:0 0 6px;font:600 13px/1.4 sans-serif;letter-spacing:.12em;color:#5A625C">BAKE</h3>' +
+      Object.keys(bake).map(function (k) { return '<div style="font-size:16px">' + bake[k] + ' × ' + htmlEsc_(k) + '</div>'; }).join('');
+    lastSlot = '';
+    orders.forEach(function (o) {
+      const s = slots[o.slot_id], win = time12_(s.start) + '–' + time12_(s.end);
+      if (win !== lastSlot) {
+        // Each delivery window gets its own route: all its stops in Google Maps, starting from wherever you are.
+        const run = orders.filter(function (x) { return slots[x.slot_id].start === s.start; });
+        html += '<h3 style="margin:22px 0 6px;font:600 13px/1.4 sans-serif;letter-spacing:.12em;color:#5A625C">' + win.toUpperCase() +
+          ' · ' + run.length + (run.length === 1 ? ' STOP' : ' STOPS') + '</h3>' +
+          '<p style="margin:0 0 10px"><a href="' + routeUrl_(run) + '" style="' + BTN_ + 'background:#1D6B73;color:#fff">Route for ' + win + ' in Google Maps</a></p>';
+        lastSlot = win;
+      }
+      html += orderCardHtml_(o, true);
+    });
+    html += '<p style="color:#5A625C;font-size:13px">Reminders went to ' + reminded + ' customer(s) just now.</p>';
+    tryMail_(admins.join(','), 'Tomorrow (' + dateLabel_(date) + '): ' + orders.length + ' deliveries', body, '',
+      htmlWrap_('Tomorrow · ' + dateLabel_(date), html));
   }
   return { date: date, deliveries: orders.length, reminded: reminded };
 }
@@ -1105,10 +1172,11 @@ function time12_(hhmm) {
   return ((p[0] + 11) % 12 + 1) + (p[1] ? ':' + String(p[1]).padStart(2, '0') : '') + (p[0] < 12 ? 'am' : 'pm');
 }
 /** Emails to you (alerts, bake list): sent from the Google account running this script. */
-function tryMail_(to, subject, body, replyTo) {
+function tryMail_(to, subject, body, replyTo, html) {
   try {
     const m = { to: to, subject: subject, body: body, name: settings_().business_name || 'Miel' };
     if (replyTo) m.replyTo = replyTo;
+    if (html) m.htmlBody = html;
     MailApp.sendEmail(m); return true;
   } catch (err) { console.error('mail: ' + err); return false; }
 }
@@ -1119,7 +1187,9 @@ function tryMail_(to, subject, body, replyTo) {
 function customerMail_(to, subject, body) {
   const st = settings_();
   const replyTo = String(st.reply_to || adminEmails_()[0] || '').trim();
-  const footer = '\n\n' + (replyTo ? 'Questions? Just reply to this email.\n' : '') + '— ' + (st.business_name || 'Miel') + ' · mielhamptons.com';
+  const c = contactInfo_();
+  const footer = '\n\nQuestions? ' + (replyTo ? 'Just reply to this email' : 'Write to us') +
+    (c.phone ? ', or text or call ' + (c.name || 'us') + ' at ' + c.phone_pretty : '') + '.\n— ' + (st.business_name || 'Miel') + ' · mielhamptons.com';
   const key = PropertiesService.getScriptProperties().getProperty('RESEND_API_KEY');
   if (key) {
     try {

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02u"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02u">
+<script type="module" src="js/cart.js?v=2026-12-02v"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02v">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -80,6 +80,7 @@
   <button type="submit" class="btn block" id="pay" style="margin-top:14px">Pay</button>
   <p class="pay-msg" id="payMsg" role="alert" hidden></p>
   <p class="small muted" style="text-align:center">No account needed · Secure payment by Stripe</p>
+  <p class="small muted" id="contact" style="text-align:center" hidden></p>
 </fieldset>
 </aside>
 </form>
@@ -94,11 +95,11 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-02u";
+import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-02v";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02u";
-const appReady = import("./js/app.js?v=2026-12-02u");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02v";
+const appReady = import("./js/app.js?v=2026-12-02v");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -354,6 +355,7 @@ async function init() {
   const cat = await loadMenu();
   products = cat.products; slots = cat.slots; allowedZips = cat.allowed_zips; publishableKey = cat.stripe_publishable_key;
   maxQty = cat.max_quantity || 10;
+  { const t = contactLine(cat.contact); if (t) { $("contact").innerHTML = t; $("contact").hidden = false; } }
   // Links like order.html?bread=raisin&qty=2 (Instagram) put that bread in the order once.
   const want = qs("bread");
   if (want && products.some((p) => p.id === want)) {
