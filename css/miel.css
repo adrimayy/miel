@@ -516,3 +516,27 @@ input, select, textarea { font-family: var(--sans); }
 .bar-count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--deep); color: #fff; font-size: 13px; font-weight: 600;
   display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
 .bar.has-order #next { font-weight: 400 !important; color: var(--muted, #6b6b66); font-size: 14px; }
+
+/* Delivery time in the bar: tappable, with a chevron */
+.when-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 0; margin: -6px 0; border: 0; background: none; color: inherit;
+  font: inherit; font-weight: 500; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.when-btn svg { color: var(--deep); flex: none; }
+.bar.has-order .when-btn { font-weight: 400; color: var(--muted); font-size: 14px; }
+.bar.has-order #next { font-size: inherit !important; color: inherit !important; }
+/* Bottom sheet of delivery times */
+.sheet { border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 520px; max-height: 85vh; background: var(--paper); color: var(--ink);
+  border-radius: 10px 10px 0 0; box-shadow: 0 -10px 40px rgba(36, 48, 46, .18); }
+.sheet::backdrop { background: rgba(36, 48, 46, .35); }
+.sheet form { padding: 22px 22px calc(26px + env(safe-area-inset-bottom)); }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.sheet-head h2 { margin: 0; font-size: 26px; font-weight: 500; }
+.sheet-x { width: 40px; height: 40px; margin-right: -10px; border: 0; background: none; color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.when-day { margin-top: 18px; }
+.when-date { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 6px; border-bottom: 1px solid var(--rule); font-weight: 600; }
+.when-opt { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 2px; border: 0;
+  border-bottom: 1px solid var(--rule); background: none; font: inherit; font-size: 17px; color: var(--ink); cursor: pointer; text-align: left; }
+.when-opt .tick { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--teal); flex: none; }
+.when-opt.on .tick { background: var(--deep); border-color: var(--deep); box-shadow: inset 0 0 0 4px var(--paper); }
+.when-opt.on { font-weight: 600; }
+@media (min-width: 900px) { .sheet { margin: auto; border-radius: 8px; } }

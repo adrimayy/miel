@@ -41,7 +41,7 @@ export function spanishDates(str) {
 /* ---------- Words ---------- */
 const ES = {
   // header, home
-  "All bread": "Panes", "Account": "Cuenta", "Your order": "Tu pedido", "Miel": "Miel",
+  "All bread": "Panes", "Account": "Cuenta", "Your order": "Tu pedido", "Delivery time": "Hora de entrega", "Free delivery to your door. You can change this again at checkout.": "Entrega gratis a tu puerta. Puedes cambiarlo de nuevo al pagar.", "Close": "Cerrar", "Miel": "Miel",
   "Sourdough · Free Hamptons delivery": "Masa madre · Entrega gratis en los Hamptons",
   "Bread, made slowly.": "Pan, hecho con calma.",
   "Naturally leavened loaves, made over Sunday and Monday, and brought to your door on Tuesday.":
@@ -237,6 +237,7 @@ const RULES = [
   [/^Arrives(?: (.+))?$/, (m) => (m[1] ? `Llega el ${esDates(m[1])}` : "Llega el")],
   [/^Add to order [·—] (.+)$/, (m) => `Agregar al pedido \u2014 ${m[1]}`],
   [/^Added (\d+) to your order ✓$/, (m) => `${m[1]} agregado${m[1] === "1" ? "" : "s"} a tu pedido ✓`],
+  [/^Delivery: (.+)\. Change$/, (m) => `Entrega: ${m[1]}. Cambiar`],
   [/^Remove one (.+)$/, (m) => `Quitar un ${m[1]}`],
   [/^Add one (.+) to your order$/, (m) => `Agregar un ${m[1]} a tu pedido`],
   [/^(\d+) (.+) in your order\. Add one more$/, (m) => `${m[1]} ${m[2]} en tu pedido. Agregar otro`],
