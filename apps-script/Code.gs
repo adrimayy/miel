@@ -46,8 +46,10 @@ const DEFAULT_SETTINGS = {
   // Google account running this script. Replies go to reply_to (blank = the first ADMIN_EMAILS address).
   email_from: 'Miel <hello@mielhamptons.com>',
   reply_to: '',        // where customer replies go (blank = the first ADMIN_EMAILS address)
-  contact_phone: '',   // shown to customers ("Questions? Text or call …"); leave blank to hide
-  contact_name: '',    // e.g. Edna, used in "Text Edna at …"; leave blank for "us"
+  contact_phone: '6316446390', // shown to customers ("Questions? Text or call Edna at …"); blank hides it
+  contact_name: 'Edna',        // used in "Text Edna at …" and in the reminder texts she sends
+  contact_email: '',           // optional address shown to customers on the site (e.g. hello@mielhamptons.com)
+  auto_texts: 'FALSE',         // TRUE only if the Mac text relay is running; otherwise customers get emails
   max_quantity: '10',
   nightly_hour: '18', // 24-hour clock: when buyers get their night-before reminder and you get tomorrow's list
 };
@@ -215,6 +217,7 @@ function createOrder(req, user) {
   if (unit && address.toLowerCase().indexOf(unit.toLowerCase()) < 0) address = address + ', ' + unit;
   const phone = phone_(req.phone);
   const email = email_(req.email || (user ? user.email : ''));
+  if (!email) throw new Error('Please add your email so we can send your confirmation.');
 
   const id = newId_();
   let slotLabel;
@@ -600,7 +603,7 @@ function notify_(o) {
       receiptHtml_(o, 'confirmed'));
     patch.email_sent = ok ? 'TRUE' : 'FAILED';
   }
-  if (o.phone) {
+  if (o.phone && isOn_(settings_().auto_texts)) { // only when the Mac text relay is running
     append_('TextQueue', {
       id: 'T' + newId_(), created_at: now_(), order_id: o.id, phone: o.phone, status: 'queued', sent_at: '',
       message: biz + ': order #' + o.id + ' confirmed! ' + summary,
@@ -638,7 +641,7 @@ function prettyPhone_(p) { const d = String(p || '').replace(/\D/g, '').slice(-1
 function contactInfo_() {
   const st = settings_(), d = String(st.contact_phone || '').replace(/\D/g, '').slice(-10);
   return { name: String(st.contact_name || '').trim(), phone: d.length === 10 ? '+1' + d : '', phone_pretty: d.length === 10 ? prettyPhone_(d) : '',
-           email: String(st.reply_to || '').trim() };
+           email: String(st.contact_email || '').trim() };
 }
 function mapsUrl_(o) { return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(o.address + ', NY ' + o.zip); }
 /** All of a day's stops in order, as one Google Maps route from wherever you are. */
@@ -648,13 +651,32 @@ function routeUrl_(orders) {
   return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(last) +
     (mid.length ? '&waypoints=' + encodeURIComponent(mid.join('|')) : '');
 }
-/** An order as a little card with Text / Call / Email / Map buttons (plus "On my way" on delivery day). */
+/* Texts your mom sends with one tap (they open in Messages, already written). */
+function sender_() { const st = settings_(), n = String(st.contact_name || '').trim(), b = st.business_name || 'Miel'; return n ? n + ' from ' + b : b; }
+function smsLink_(phone, text) { return 'sms:' + phone + '?&body=' + encodeURIComponent(text); }
+function reminderText_(o) {
+  return 'Hi ' + String(o.name || '').split(' ')[0] + '! This is ' + sender_() + '. Your bread arrives tomorrow, ' + o.slot_label +
+    ', at ' + o.address + '. Reply here if you won\'t be home!';
+}
+function thanksText_(o) {
+  return 'Hi ' + String(o.name || '').split(' ')[0] + '! This is ' + sender_() + '. Thank you for your order (' + orderText_(o) +
+    ')! We\'ll bring it ' + o.slot_label + '.';
+}
+function onWayText_(o) {
+  return 'Hi ' + String(o.name || '').split(' ')[0] + '! This is ' + sender_() + '. Your bread is on its way and will be there in about 15 minutes.';
+}
+/** An order as a little card with one-tap buttons. On the night-before list: "Text reminder" and "On my way" first. */
 function orderCardHtml_(o, deliveryDay) {
-  const first = String(o.name || '').split(' ')[0], biz = settings_().business_name || 'Miel';
+  const biz = settings_().business_name || 'Miel';
   const btns = [];
+  const solid = BTN_ + 'background:#1D6B73;color:#fff';
   if (o.phone) {
-    const onWay = 'Hi ' + first + ', this is ' + biz + '! Your bread is on its way and will be there in about 15 minutes.';
-    if (deliveryDay) btns.push('<a href="sms:' + o.phone + '?&body=' + encodeURIComponent(onWay) + '" style="' + BTN_ + 'background:#1D6B73;color:#fff">Text "On my way"</a>');
+    if (deliveryDay) {
+      btns.push('<a href="' + smsLink_(o.phone, reminderText_(o)) + '" style="' + solid + '">Text reminder</a>');
+      btns.push('<a href="' + smsLink_(o.phone, onWayText_(o)) + '" style="' + BTN_ + '">Text "On my way"</a>');
+    } else {
+      btns.push('<a href="' + smsLink_(o.phone, thanksText_(o)) + '" style="' + solid + '">Text a thank-you</a>');
+    }
     btns.push('<a href="sms:' + o.phone + '" style="' + BTN_ + '">Text</a>');
     btns.push('<a href="tel:' + o.phone + '" style="' + BTN_ + '">Call</a>');
   }
@@ -708,7 +730,7 @@ function sendTomorrow_(date) {
     if (o.reminder_sent === 'TRUE') return;
     const text = biz + ': your bread arrives tomorrow, ' + o.slot_label + ', at ' + o.address +
       '. Won\'t be home? Reply to this message so we can sort it out. (Order #' + o.id + ')';
-    if (o.phone) {
+    if (o.phone && isOn_(settings_().auto_texts)) {
       append_('TextQueue', { id: 'T' + newId_(), created_at: now_(), order_id: o.id, phone: o.phone, message: text, status: 'queued', sent_at: '' });
     }
     if (o.email) customerMail_(o.email, biz + ': delivery tomorrow, ' + o.slot_label, text, receiptHtml_(o, 'tomorrow'));
@@ -730,7 +752,15 @@ function sendTomorrow_(date) {
       body += orderLines_(o);
     });
     body += '\nReminders went to ' + reminded + ' buyer(s) just now.\nAll orders: ' + ADMIN_PAGE;
-    let html = '<h3 style="margin:0 0 6px;font:600 13px/1.4 sans-serif;letter-spacing:.12em;color:#5A625C">BAKE</h3>' +
+    const texting = orders.filter(function (o) { return o.phone; });
+    let html = (texting.length ? '<div style="background:#F5EFE4;border-left:3px solid #51A8B1;border-radius:6px;padding:12px 14px;margin:0 0 18px">' +
+        '<div style="font-weight:600;margin-bottom:4px">Send tomorrow\'s reminder texts (' + texting.length + ')</div>' +
+        '<div style="color:#5A625C;font-size:14px;margin-bottom:6px">Tap each one: Messages opens with the reminder already written. Just press send.</div>' +
+        texting.map(function (o) {
+          return '<div style="margin:6px 0"><a href="' + smsLink_(o.phone, reminderText_(o)) + '" style="' + BTN_ + 'background:#1D6B73;color:#fff">Text ' +
+            htmlEsc_(o.name) + '</a> <span style="color:#5A625C;font-size:14px">' + htmlEsc_(time12_(slots[o.slot_id].start) + '–' + time12_(slots[o.slot_id].end)) + '</span></div>';
+        }).join('') + '</div>' : '') +
+      '<h3 style="margin:0 0 6px;font:600 13px/1.4 sans-serif;letter-spacing:.12em;color:#5A625C">BAKE</h3>' +
       Object.keys(bake).map(function (k) { return '<div style="font-size:16px">' + bake[k] + ' × ' + htmlEsc_(k) + '</div>'; }).join('');
     lastSlot = '';
     orders.forEach(function (o) {
@@ -745,8 +775,9 @@ function sendTomorrow_(date) {
       }
       html += orderCardHtml_(o, true);
     });
-    html += '<p style="color:#5A625C;font-size:13px">Reminders went to ' + reminded + ' customer(s) just now.</p>';
-    tryMail_(admins.join(','), 'Tomorrow (' + dateLabel_(date) + '): ' + orders.length + ' deliveries', body, '',
+    html += '<p style="color:#5A625C;font-size:13px">Reminder emails went to ' + reminded + ' customer(s) just now.</p>';
+    tryMail_(admins.join(','), 'Tomorrow (' + dateLabel_(date) + '): ' + orders.length + ' deliveries' +
+      (texting.length ? ' · send ' + texting.length + ' reminder text' + (texting.length === 1 ? '' : 's') : ''), body, '',
       htmlWrap_('Tomorrow · ' + dateLabel_(date), html));
   }
   return { date: date, deliveries: orders.length, reminded: reminded };
