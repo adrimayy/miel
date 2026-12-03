@@ -1,6 +1,6 @@
 {
  "business_name": "Miel",
- "delivery_note": "Delivered Tuesday, 7\u201310am or 5\u20139pm \u00b7 Order by Saturday night",
+ "delivery_note": "Delivered Tuesday, 7–10am or 5–9pm · Order by Saturday night",
  "products": [
   {
    "id": "country-loaf",
@@ -77,77 +77,77 @@
  "stripe_publishable_key": "pk_test_51UhIXdRlOk79tKR7zYFylLzZZi9LrOlpOEzq8Jut4IapTgJG76miPsYQIRELTLBl16GMW3zU3y85YfApN6S63qat00IG4Bbuq5",
  "slots": [
   {
-   "id": "S2CBAD71D",
-   "date": "2026-12-07",
-   "date_label": "Mon, Dec 7",
-   "time_label": "6pm\u20139pm",
-   "label": "Mon, Dec 7, 6pm\u20139pm",
-   "order_by": "Saturday night (Dec 5)",
-   "preferred": false
-  },
-  {
-   "id": "SE41DB421",
+   "id": "S815E1CCF",
    "date": "2026-12-08",
    "date_label": "Tue, Dec 8",
-   "time_label": "8am\u201312pm",
-   "label": "Tue, Dec 8, 8am\u201312pm",
+   "time_label": "7am–10am",
+   "label": "Tue, Dec 8, 7am–10am",
    "order_by": "Saturday night (Dec 5)",
    "preferred": true
   },
   {
-   "id": "SEC45069A",
-   "date": "2026-12-14",
-   "date_label": "Mon, Dec 14",
-   "time_label": "6pm\u20139pm",
-   "label": "Mon, Dec 14, 6pm\u20139pm",
-   "order_by": "Saturday night (Dec 12)",
-   "preferred": false
+   "id": "SED18FFA2",
+   "date": "2026-12-08",
+   "date_label": "Tue, Dec 8",
+   "time_label": "5pm–9pm",
+   "label": "Tue, Dec 8, 5pm–9pm",
+   "order_by": "Saturday night (Dec 5)",
+   "preferred": true
   },
   {
-   "id": "SF789D09F",
+   "id": "SA465BF09",
    "date": "2026-12-15",
    "date_label": "Tue, Dec 15",
-   "time_label": "8am\u201312pm",
-   "label": "Tue, Dec 15, 8am\u201312pm",
+   "time_label": "7am–10am",
+   "label": "Tue, Dec 15, 7am–10am",
    "order_by": "Saturday night (Dec 12)",
    "preferred": true
   },
   {
-   "id": "S7EC8AF9F",
-   "date": "2026-12-21",
-   "date_label": "Mon, Dec 21",
-   "time_label": "6pm\u20139pm",
-   "label": "Mon, Dec 21, 6pm\u20139pm",
-   "order_by": "Saturday night (Dec 19)",
-   "preferred": false
+   "id": "S6B2BD47E",
+   "date": "2026-12-15",
+   "date_label": "Tue, Dec 15",
+   "time_label": "5pm–9pm",
+   "label": "Tue, Dec 15, 5pm–9pm",
+   "order_by": "Saturday night (Dec 12)",
+   "preferred": true
   },
   {
-   "id": "SB746D271",
+   "id": "SE72010C9",
    "date": "2026-12-22",
    "date_label": "Tue, Dec 22",
-   "time_label": "8am\u201312pm",
-   "label": "Tue, Dec 22, 8am\u201312pm",
+   "time_label": "7am–10am",
+   "label": "Tue, Dec 22, 7am–10am",
    "order_by": "Saturday night (Dec 19)",
    "preferred": true
   },
   {
-   "id": "S1D55B345",
-   "date": "2026-12-28",
-   "date_label": "Mon, Dec 28",
-   "time_label": "6pm\u20139pm",
-   "label": "Mon, Dec 28, 6pm\u20139pm",
-   "order_by": "Saturday night (Dec 26)",
-   "preferred": false
+   "id": "S1B1CFDAE",
+   "date": "2026-12-22",
+   "date_label": "Tue, Dec 22",
+   "time_label": "5pm–9pm",
+   "label": "Tue, Dec 22, 5pm–9pm",
+   "order_by": "Saturday night (Dec 19)",
+   "preferred": true
   },
   {
-   "id": "S40372B8C",
+   "id": "SC863A43E",
    "date": "2026-12-29",
    "date_label": "Tue, Dec 29",
-   "time_label": "8am\u201312pm",
-   "label": "Tue, Dec 29, 8am\u201312pm",
+   "time_label": "7am–10am",
+   "label": "Tue, Dec 29, 7am–10am",
+   "order_by": "Saturday night (Dec 26)",
+   "preferred": true
+  },
+  {
+   "id": "SEDC6259A",
+   "date": "2026-12-29",
+   "date_label": "Tue, Dec 29",
+   "time_label": "5pm–9pm",
+   "label": "Tue, Dec 29, 5pm–9pm",
    "order_by": "Saturday night (Dec 26)",
    "preferred": true
   }
  ],
- "published_at": "2026-12-02 22:11:16"
+ "published_at": "2026-12-02 22:41:18"
 }
