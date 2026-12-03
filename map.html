@@ -9,20 +9,21 @@
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03c">
+<script type="module" src="js/i18n.js?v=2026-12-03d"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03d">
 <title>Opening maps · Miel</title>
 </head>
 <body>
 <div class="page" style="padding-top:8vh">
 <img src="img/miel-wordmark-teal.svg" alt="Miel" style="width:110px;margin-bottom:10px">
 <h1 class="serif" id="title">Opening maps…</h1>
-<p class="muted" id="addr"></p>
+<p class="muted" id="addr" translate="no"></p>
 <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><a class="btn" id="primary" href="#">Open in Maps</a><a class="btn outline" id="google" href="#">Google Maps</a></p>
 <p class="small muted" id="hint" hidden>If your maps app didn't open, tap a button.</p>
 </div>
 <script type="module">
 // Links in emails come here, so the address opens in the phone's own maps app.
-import { appleMapsApp, googleMaps, isApple, isAndroid } from "./js/maps.js?v=2026-12-03c";
+import { appleMapsApp, googleMaps, isApple, isAndroid } from "./js/maps.js?v=2026-12-03d";
 // Normal ?parameters (Gmail's link redirect drops anything after # on iPhone); older links used #.
 const p = new URLSearchParams(location.search.length > 1 ? location.search : location.hash.slice(1));
 const a = (p.get("a") || "").slice(0, 300);

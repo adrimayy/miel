@@ -8,14 +8,15 @@ function read() {
     return { items: c.items && typeof c.items === "object" ? c.items : {}, slot: typeof c.slot === "string" ? c.slot : "" };
   } catch (_) { return { items: {}, slot: "" }; }
 }
+let stored = true;
 function write(c) {
-  try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (_) { /* private mode: lives for this page only */ }
+  try { localStorage.setItem(KEY, JSON.stringify(c)); stored = true; } catch (_) { stored = false; /* private mode: lives for this page only */ }
   memory = c;
   showCount();
   window.dispatchEvent(new Event("cartchange"));
 }
 let memory = read();
-const state = () => { try { return read(); } catch (_) { return memory; } };
+const state = () => (stored ? read() : { items: { ...memory.items }, slot: memory.slot });
 
 /** { breadId: quantity } */
 export function cartItems() { return { ...state().items }; }
