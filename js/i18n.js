@@ -4,6 +4,9 @@
 const KEY = "miel-lang";
 
 function pick() {
+  // A link can carry the language (the Spanish confirmation email's "Ver tu pedido" does).
+  const q = new URLSearchParams(location.search).get("lang");
+  if (q === "en" || q === "es") { try { localStorage.setItem(KEY, q); } catch (_) {} return q; }
   try { const s = localStorage.getItem(KEY); if (s === "en" || s === "es") return s; } catch (_) {}
   return /^es\b/i.test(navigator.language || "") ? "es" : "en";
 }
@@ -126,11 +129,33 @@ const ES = {
   "Saving…": "Guardando…", "Saved.": "Guardado.", "Your orders": "Tus pedidos", "No orders yet.": "Todavía no hay pedidos.",
   "Enter your email first.": "Primero escribe tu correo.", "If that email has an account, a reset link is on its way.": "Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.",
   "Enter the email you used, then tap Finish signing in.": "Escribe el correo que usaste y toca Terminar de entrar.",
+  "Ordered without an account?": "¿Pediste sin cuenta?", "Find your order": "Busca tu pedido", "with its number.": "con su número.",
+  // viewing an order
+  "Find my order": "Buscar mi pedido", "Your order · Miel": "Tu pedido · Miel",
+  "Your order number is in your confirmation email (for example, #7A7FB11E).": "Tu número de pedido está en tu correo de confirmación (por ejemplo, #7A7FB11E).",
+  "Order number": "Número de pedido", "Email or phone you ordered with": "Correo o teléfono con el que pediste",
+  "Show my order": "Ver mi pedido", "Looking…": "Buscando…", "Loading your order…": "Cargando tu pedido…",
+  "Add your order number.": "Escribe tu número de pedido.", "Add the email or phone you ordered with.": "Escribe el correo o teléfono con el que pediste.",
+  "We couldn't find an order with that number and email or phone. Check your confirmation email.": "No encontramos un pedido con ese número y correo o teléfono. Revisa tu correo de confirmación.",
+  "Too many tries. Please wait a few minutes, or text us.": "Demasiados intentos. Espera unos minutos o escríbenos.",
+  "That link didn't work. Enter your order number and email or phone instead.": "Ese enlace no funcionó. Escribe tu número de pedido y tu correo o teléfono.",
+  "Delivered. Enjoy!": "Entregado. ¡Buen provecho!", "Thank you.": "Gracias.", "This order was refunded.": "Este pedido fue reembolsado.",
+  "This order was cancelled.": "Este pedido fue cancelado.", "Total refunded": "Total reembolsado",
+  "Copy link to this order": "Copiar el enlace de este pedido", "Link copied": "Enlace copiado", "Share this order": "Compartir este pedido", "View or share this order": "Ver o compartir este pedido",
+  "View": "Ver", "Opening maps…": "Abriendo mapas…", "No address given": "No hay dirección",
+  "If nothing opened:": "Si no se abrió nada:", "Delivery": "Entrega", "Free": "Gratis", "Total paid": "Total pagado",
 };
 // Bread names learned from the menu (English → Spanish), so "2 × Country Loaf" becomes "2 × Pan de campo".
 const TERMS = {};
 export function addTerms(map) { Object.assign(TERMS, map); }
 const RULES = [
+  [/^Order #(\w+) · (Confirmed|Delivered|Cancelled|Refunded)$/, (m) => `Pedido #${m[1]} · ${{ Confirmed: "Confirmado", Delivered: "Entregado", Cancelled: "Cancelado", Refunded: "Reembolsado" }[m[2]]}`],
+  [/^Order #(\w+) · Miel$/, (m) => `Pedido #${m[1]} · Miel`],
+  [/^Thank you, (.+)\.$/, (m) => `Gracias, ${m[1]}.`],
+  [/^Delivered$/, () => "Entregado el"], [/^Was for (.+)$/, (m) => `Era para el ${esDates(m[1])}`],
+  [/^Qty (\d+)( · (\$[\d.]+) each)?$/, (m) => `Cant. ${m[1]}${m[2] ? ` · ${m[3]} c/u` : ""}`],
+  [/^Note: (.*)$/, (m) => `Nota: ${m[1]}`],
+  [/^Discount \((.+)\)$/, (m) => `Descuento (${m[1]})`],
   [/^(\d+) × (.+)$/, (m) => `${m[1]} × ${m[2].split(", ").map((x) => TERMS[x] || x).join(", ")}`],
   [/^(\d+) breads$/, (m) => `${m[1]} panes`],
   [/^Checkout · (.+?)( ›)?$/, (m) => `Pagar · ${m[1]}${m[2] || ""}`],

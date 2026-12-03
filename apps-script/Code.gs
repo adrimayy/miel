@@ -67,7 +67,7 @@ const MENU_SHEETS = { Products: true, Slots: true, Settings: true }; // edits he
 const ACTIONS = {
   // anyone
   getCatalog: getCatalog, getSlots: getSlots, quote: quote, checkAddress: checkAddress,
-  ping: function () { return true; }, notifyOrder: notifyOrder,
+  ping: function () { return true; }, notifyOrder: notifyOrder, viewOrder: viewOrder,
   createOrder: createOrder, confirmOrder: confirmOrder, cancelOrder: cancelOrder,
   requestException: requestException,
   // signed-in buyers
@@ -284,6 +284,7 @@ function confirmOrder(req) {
     if (pi.status === 'succeeded') finalize_(id);
     const out = publicOrder_(findRow_('Orders', 'id', id));
     out.payment_status = pi.status;
+    out.key = orderKey_(id); // they just paid: give the page its private order link
     return out;
   }
   const o = findRow_('Orders', 'id', String(req.order_id || ''));
@@ -352,7 +353,7 @@ function saveProfile(req, user) {
 function myOrders(req, user) {
   requireUser_(user);
   return readAll_('Orders').filter(function (o) { return o.uid === user.uid && o.status !== 'pending_payment'; })
-    .reverse().map(publicOrder_);
+    .reverse().map(function (o) { const out = publicOrder_(o); out.key = orderKey_(o.id); return out; });
 }
 
 /* ===================== Admin ===================== */
@@ -611,11 +612,13 @@ function notify_(o) {
     const ok = es
       ? customerMail_(o.email, biz + ': pedido #' + o.id + ' confirmado',
           '¡Gracias, ' + o.name + '!\n\nPedido #' + o.id + '\n' + localText_(o) + ', entrega ' + esLabel_(o.slot_label) + '. Total ' + money_(o.total_cents) + '.' +
-          '\nEntrega en: ' + o.address + ', ' + o.zip + (o.discount_code ? '\nDescuento: ' + o.discount_code + ' (−' + money_(o.discount_cents) + ')' : ''),
+          '\nEntrega en: ' + o.address + ', ' + o.zip + (o.discount_code ? '\nDescuento: ' + o.discount_code + ' (−' + money_(o.discount_cents) + ')' : '') +
+          '\n\nVer tu pedido: ' + orderLink_(o),
           receiptHtml_(o, 'confirmed'), 'es')
       : customerMail_(o.email, biz + ': order #' + o.id + ' confirmed',
           'Thanks, ' + o.name + '!\n\nOrder #' + o.id + '\n' + summary + '\nDelivering to: ' + o.address + ', ' + o.zip +
-          (o.discount_code ? '\nDiscount: ' + o.discount_code + ' (−' + money_(o.discount_cents) + ')' : ''),
+          (o.discount_code ? '\nDiscount: ' + o.discount_code + ' (−' + money_(o.discount_cents) + ')' : '') +
+          '\n\nView your order: ' + orderLink_(o),
           receiptHtml_(o, 'confirmed'));
     patch.email_sent = ok ? 'TRUE' : 'FAILED';
   }
@@ -659,7 +662,8 @@ function contactInfo_() {
   return { name: String(st.contact_name || '').trim(), phone: d.length === 10 ? '+1' + d : '', phone_pretty: d.length === 10 ? prettyPhone_(d) : '',
            email: String(st.contact_email || '').trim() };
 }
-function mapsUrl_(o) { return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(o.address + ', NY ' + o.zip); }
+/** Opens the address in the phone's own maps app (Apple Maps on iPhone/Mac, the default app on Android, else Google Maps). */
+function mapsUrl_(o, pin) { return SITE_URL + '/map.html?' + (pin ? '' : 'go=1&') + 'a=' + encodeURIComponent(o.address + ', NY ' + o.zip); }
 /** All of a day's stops in order, as one Google Maps route from wherever you are. */
 function routeUrl_(orders) {
   const stops = orders.map(function (o) { return o.address + ', NY ' + o.zip; });
@@ -824,6 +828,44 @@ function releaseOrder_(orderId, newStatus) {
     }
     update_('Orders', o._row, { status: newStatus });
   });
+}
+
+/* ---------- Viewing an order on the site ---------- */
+/** A private key for each order's link, so the link works but order numbers can't be guessed into. */
+function orderKey_(id) {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty('ORDER_LINK_SECRET');
+  if (!secret) { secret = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('ORDER_LINK_SECRET', secret); }
+  const d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, secret + ':' + id, Utilities.Charset.UTF_8);
+  return Utilities.base64EncodeWebSafe(d).replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
+}
+function orderLink_(o) { return SITE_URL + '/view.html?o=' + encodeURIComponent(o.id) + '&k=' + orderKey_(o.id) + (o.lang === 'es' ? '&lang=es' : ''); }
+
+/** Called by view.html: with the link's key, or with the order number plus the email or phone used to order. */
+function viewOrder(req) {
+  const id = String(req.order_id || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12);
+  const notFound = 'We couldn\'t find an order with that number and email or phone. Check your confirmation email.';
+  if (!id) throw new Error('Add your order number.');
+  const cache = CacheService.getScriptCache(), tries = 'view-tries:' + id;
+  if (Number(cache.get(tries) || 0) >= 8) throw new Error('Too many tries. Please wait a few minutes, or text us.');
+  const o = findRow_('Orders', 'id', id);
+  let ok = false;
+  if (o && o.status !== 'pending_payment') {
+    if (req.key) ok = String(req.key) === orderKey_(o.id);
+    else {
+      const who = String(req.contact || '').trim().toLowerCase(), digits = who.replace(/\D/g, '').slice(-10);
+      ok = (who.indexOf('@') > 0 && who === String(o.email || '').toLowerCase()) ||
+           (digits.length === 10 && digits === String(o.phone || '').replace(/\D/g, '').slice(-10));
+    }
+  }
+  if (!ok) { cache.put(tries, String(Number(cache.get(tries) || 0) + 1), 900); throw new Error(notFound); }
+  const out = publicOrder_(o);
+  out.first_name = String(o.name || '').split(' ')[0];
+  out.address = o.address; out.zip = o.zip; out.notes = o.notes;
+  out.subtotal_cents = Number(o.subtotal_cents); out.discount_cents = Number(o.discount_cents);
+  out.items = orderItems_(o).map(function (l) { return { id: l.id, name: l.name, qty: l.qty, unit_cents: l.unit_cents }; });
+  out.key = orderKey_(o.id); // so the page can keep a working link
+  return out;
 }
 
 function publicOrder_(o) {
@@ -1363,7 +1405,7 @@ function receiptHtml_(o, kind) {
       '<div style="font:15px/1.5 ' + E_.sans + ';color:' + E_.muted + '">' + intro + '</div></td></tr>' +
     '<tr><td style="padding:20px 28px 0"><div style="background:' + E_.linen + ';border-left:3px solid ' + E_.teal + ';border-radius:4px;padding:12px 14px">' +
       '<div style="font:15px ' + E_.sans + ';color:' + E_.ink + '">' + T('Arrives', 'Llega el') + ' <b>' + e(slot) + '</b></div>' +
-      '<div style="font:14px/1.5 ' + E_.sans + ';color:' + E_.muted + '">' + e(o.address) + ', NY ' + e(o.zip) + '</div>' +
+      '<div style="font:14px/1.5 ' + E_.sans + '"><a href="' + e(mapsUrl_(o, true)) + '" style="color:' + E_.muted + '">' + e(o.address) + ', NY ' + e(o.zip) + '</a></div>' +
       (o.notes ? '<div style="font:14px/1.5 ' + E_.sans + ';color:' + E_.muted + '">' + T('Note: ', 'Nota: ') + e(o.notes) + '</div>' : '') + '</div></td></tr>' +
     '<tr><td style="padding:18px 28px 0">' + cap(T('Your order', 'Tu pedido')) +
       '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:4px">' + rows + '</table></td></tr>' +
@@ -1371,7 +1413,7 @@ function receiptHtml_(o, kind) {
     next +
     '<tr><td style="padding:22px 28px 26px;font:14px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + contact + '</td></tr>' +
     '</table></td></tr>' +
-    '<tr><td align="center" style="padding:22px 0 0"><a href="' + SITE_URL + '" style="display:inline-block;background:' + E_.deep + ';color:#ffffff;text-decoration:none;font:500 15px ' + E_.sans + ';padding:14px 26px;border-radius:26px">' + T('Visit Miel', 'Visitar Miel') + '</a></td></tr>' +
+    '<tr><td align="center" style="padding:22px 0 0"><a href="' + e(orderLink_(o)) + '" style="display:inline-block;background:' + E_.deep + ';color:#ffffff;text-decoration:none;font:500 15px ' + E_.sans + ';padding:14px 26px;border-radius:26px">' + T('View your order', 'Ver tu pedido') + '</a></td></tr>' +
     '<tr><td align="center" style="padding:18px 0 0;font:12px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + e(st.business_name || 'Miel') + T(' · Sourdough, delivered in the Hamptons · ', ' · Masa madre, entregada en los Hamptons · ') + '<a href="' + SITE_URL + '" style="color:' + E_.muted + '">mielhamptons.com</a></td></tr>' +
     '</table></td></tr></table></body></html>';
 }
