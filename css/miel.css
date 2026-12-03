@@ -609,3 +609,26 @@ p, .small, label, .oc-items { text-wrap: pretty; }
 .acct-links a, .acct-links .link-btn { min-height: 0; padding: 0; }
 .nw { white-space: nowrap; }
 .acct-links a { text-decoration: none; font-weight: 500; }
+
+/* Inner-page header: logo truly centred between the back link and the icons */
+@media (min-width: 375px) {
+  .top.inner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .top.inner > .back { justify-self: start; }
+  .top.inner > .icons { justify-self: end; }
+}
+/* Count badges: digits optically centred in the circle */
+.bar-count, .bag-count { font-variant-numeric: lining-nums tabular-nums; line-height: 1; padding-top: 0; padding-bottom: 0; text-box: trim-both cap alphabetic; }
+/* Browsers without text-box trimming draw serif digits a little high on iPhone; nudge them there only */
+@supports not (text-box: trim-both cap alphabetic) { @supports (-webkit-touch-callout: none) { .bar-count, .bag-count { padding-top: 2px; } } }
+.bar-count { min-width: 20px; height: 20px; font-size: 12px; border-radius: 10px; }
+.bar-order { align-items: center; }
+/* Home bar: delivery time on one line, the order-by note quietly underneath (left-aligned, both languages) */
+.bar-row.when { flex-direction: column; align-items: flex-start; gap: 2px; }
+.bar-row.when #nextNote { margin-left: 0; font-size: 13px; }
+.bar.has-order .bar-row.when { flex-direction: row; align-items: center; justify-content: space-between; }
+@media (min-width: 375px) {
+  .top.inner .wordmark.small { height: 44px; }
+  .top.inner .icons { gap: 0; }
+  .top.inner .icon-btn { width: 36px; height: 40px; }
+  .top.inner .lang-btn { padding: 0 6px 0 0; }
+}
