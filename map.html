@@ -21,7 +21,7 @@
 <script type="module">
 // Links in emails come here, so the address opens in the phone's own maps app.
 import { mapHref, appleMaps, googleMaps, isAndroid } from "./js/maps.js?v=2026-12-03b";
-const p = new URLSearchParams(location.search), a = (p.get("a") || "").slice(0, 300), go = p.get("go") === "1";
+const p = new URLSearchParams(location.hash.slice(1) || location.search) // # keeps the address on the phone, a = (p.get("a") || "").slice(0, 300), go = p.get("go") === "1";
 document.getElementById("addr").textContent = a;
 document.getElementById("apple").href = appleMaps(a, go);
 document.getElementById("google").href = googleMaps(a, go);
