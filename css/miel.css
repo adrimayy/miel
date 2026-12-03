@@ -250,3 +250,15 @@ input:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgb
 .bar .btn { white-space: nowrap; flex: none; }
 .bread-foot .amt { font-weight: 600; font-size: 15px; }
 .bread:hover, .bread:focus { color: var(--ink); }
+/* Cards in a row line up: the price and + always sit at the bottom of each card */
+.bread-wrap { display: flex; flex-direction: column; }
+.bread-wrap .bread { flex: 1; }
+.bread-foot { margin-top: auto; padding-top: 6px; }
+@media (min-width: 900px) {
+  /* Homepage on a computer: the order bar stays visible at the bottom of the window */
+  .page.home + .bar { position: sticky; bottom: 0; background: rgba(245, 239, 228, .96); border-top: 1px solid var(--rule);
+    backdrop-filter: blur(6px); }
+  .page.home + .bar .bar-in { padding: 14px 32px; }
+  .page.home { padding-bottom: 40px; }
+}
+@media (min-width: 900px) { .bread img { aspect-ratio: 1 / 1; } }
