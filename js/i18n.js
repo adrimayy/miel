@@ -237,6 +237,7 @@ const RULES = [
   [/^Arrives(?: (.+))?$/, (m) => (m[1] ? `Llega el ${esDates(m[1])}` : "Llega el")],
   [/^Add to order [·—] (.+)$/, (m) => `Agregar al pedido \u2014 ${m[1]}`],
   [/^Added (\d+) to your order ✓$/, (m) => `${m[1]} agregado${m[1] === "1" ? "" : "s"} a tu pedido ✓`],
+  [/^Remove one (.+)$/, (m) => `Quitar un ${m[1]}`],
   [/^Add one (.+) to your order$/, (m) => `Agregar un ${m[1]} a tu pedido`],
   [/^(\d+) (.+) in your order\. Add one more$/, (m) => `${m[1]} ${m[2]} en tu pedido. Agregar otro`],
   [/^Your order, (\d+) loa(f|ves)$/, (m) => `Tu pedido, ${m[1]} ${m[1] === "1" ? "pan" : "panes"}`],

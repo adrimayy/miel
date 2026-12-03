@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-03m"></script>
-<script type="module" src="js/cart.js?v=2026-12-03m"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03m">
+<script type="module" src="js/i18n.js?v=2026-12-03n"></script>
+<script type="module" src="js/cart.js?v=2026-12-03n"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03n">
 <title>Miel · Sourdough delivered in the Hamptons</title>
 </head>
 <body>
@@ -44,7 +44,7 @@
   <footer class="site-foot"><span>Miel · East Hampton, NY</span><a class="ig" href="https://www.instagram.com/miel.bbs/" target="_blank" rel="noopener" aria-label="Miel on Instagram"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg><span translate="no">@miel.bbs</span></a></footer>
 </div>
 <div class="bar" id="homeBar"><div class="bar-in">
-  <div class="bar-row when"><span id="next" style="font-weight:500">…</span><span class="small muted" id="nextNote">Order by Saturday</span></div>
+  <div class="bar-row when"><a class="bar-order" id="barOrder" href="order.html" hidden><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Your order</span><span class="bar-count" id="barCount"></span></a><span id="next" style="font-weight:500">…</span><span class="small muted" id="nextNote">Order by Saturday</span></div>
   <a class="btn block" id="orderNow" href="#">Order now</a>
 </div></div>
 <script>
@@ -54,18 +54,19 @@
   if (!bar || !breads || !window.matchMedia) return;
   var mq = matchMedia("(max-width: 899px)");
   function update() {
-    var show = !mq.matches || breads.getBoundingClientRect().top < innerHeight * 0.6 || scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+    var show = !mq.matches || bar.classList.contains("has-order") || breads.getBoundingClientRect().top < innerHeight * 0.6 || scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
     bar.classList.toggle("tucked", !show);
   }
-  addEventListener("scroll", update, { passive: true }); addEventListener("resize", update); addEventListener("pageshow", update);
+  addEventListener("scroll", update, { passive: true }); addEventListener("cartchange", function () { setTimeout(update, 0); }); addEventListener("resize", update); addEventListener("pageshow", update);
   if (mq.addEventListener) mq.addEventListener("change", update);
   update();
 })();
 </script>
 <script type="module">
-import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-03m";
+import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-03n";
+const MINUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const PLUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-import { cartCount, cartLines, addToCart, setQty } from "./js/cart.js?v=2026-12-03m";
+import { cartCount, cartLines, addToCart, setQty, cartItems } from "./js/cart.js?v=2026-12-03n";
 try {
   const m = await loadMenu();
   if (m.business_name && m.business_name !== "Miel") document.title = `${m.business_name} · Sourdough delivered in the Hamptons`;
@@ -73,6 +74,7 @@ try {
   $("count").textContent = m.products.length === 1 ? "1 bread" : `${m.products.length} breads`;
   $("next").textContent = first ? first.label : "No times open";
   if (first && first.order_by) $("nextNote").textContent = `Order by ${first.order_by.replace(" night", "")}`.replace(/\((\w+) (\d+)\)/, "($1\u00a0$2)"); // keep "(Dec 5)" together
+  const maxQty = m.max_quantity || 10;
   const firstHref = m.products.length ? "product.html?bread=" + encodeURIComponent(m.products[0].id) : "#";
   // Once breads are in the order, the button goes straight to it.
   const showButton = () => {
@@ -80,12 +82,21 @@ try {
     const sum = cartLines(m.products).reduce((t, l) => t + l.p.price_cents * l.qty, 0);
     $("orderNow").href = n ? "order.html" : firstHref;
     $("orderNow").textContent = n ? `Checkout \u2014 ${money(sum).replace(".00", "")}` : "Order now";
-    // Each card's quick-add button shows how many of that bread are in the order.
+    // The bar names the order plainly: bag, "Your order", how many loaves; the delivery day moves to the right.
+    $("barOrder").hidden = !n;
+    $("barCount").textContent = n ? String(n) : "";
+    $("barOrder").setAttribute("aria-label", `Your order, ${n} ${n === 1 ? "loaf" : "loaves"}`);
+    $("nextNote").hidden = !!n;
+    document.getElementById("homeBar").classList.toggle("has-order", !!n);
+    // Each card: a + to add; once that bread is in the order, a − count + stepper.
+    const full = n >= maxQty;
     document.querySelectorAll("[data-add]").forEach((b) => {
       const q = (cartLines(m.products).find((l) => l.p.id === b.dataset.add) || {}).qty || 0;
-      if (q) b.textContent = String(q); else b.innerHTML = PLUS; // a drawn plus is exactly centered; a typed "+" sits low
-      b.classList.toggle("in", !!q);
-      b.setAttribute("aria-label", q ? `${q} ${b.dataset.name} in your order. Add one more` : `Add one ${b.dataset.name} to your order`);
+      const step = b.nextElementSibling;
+      b.hidden = !!q; step.hidden = !q;
+      step.querySelector(".n").textContent = String(q);
+      step.querySelector("[data-more]").disabled = full;
+      step.querySelector("[data-more]").setAttribute("aria-label", `${q} ${b.dataset.name} in your order. Add one more`);
     });
   };
   showButton(); window.addEventListener("cartchange", showButton); window.addEventListener("pageshow", showButton);
@@ -100,14 +111,22 @@ try {
     </a>
     <div class="bread-foot">
       <a class="price" href="product.html?bread=${encodeURIComponent(p.id)}" tabindex="-1"><b class="amt">${money(p.price_cents).replace(".00", "")}</b></a>
-      <button type="button" class="quick-add" data-add="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="Add one ${esc(p.name)} to your order"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <button type="button" class="quick-add" data-add="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="Add one ${esc(p.name)} to your order">${PLUS}</button><span class="card-step" hidden><button type="button" data-less="${esc(p.id)}" aria-label="Remove one ${esc(p.name)}">${MINUS}</button><span class="n" aria-live="polite">0</span><button type="button" data-more="${esc(p.id)}">${PLUS}</button></span>
     </div></div>`).join("");
   document.querySelectorAll(".bread img[data-full]").forEach((im) => { im.onerror = () => { im.onerror = null; im.src = im.dataset.full; }; });
-  const maxQty = m.max_quantity || 10;
-  document.querySelectorAll("[data-add]").forEach((b) => { b.onclick = () => {
-    if (cartCount() >= maxQty) { $("msg").textContent = `Up to ${maxQty} loaves per delivery.`; return; }
-    addToCart(b.dataset.add, 1);
-  }; });
+  $("breads").addEventListener("click", (e) => {
+    const add = e.target.closest("[data-add], [data-more]"), less = e.target.closest("[data-less]");
+    if (add) {
+      if (cartCount() >= maxQty) { $("msg").textContent = `Up to ${maxQty} loaves per delivery.`; return; }
+      addToCart(add.dataset.add || add.dataset.more, 1);
+      if (add.dataset.add) requestAnimationFrame(() => add.nextElementSibling.querySelector("[data-more]").focus({ preventScroll: true }));
+    } else if (less) {
+      const id = less.dataset.less, q = cartItems()[id] || 0;
+      setQty(id, Math.max(0, q - 1));
+      $("msg").textContent = "";
+      if (q <= 1) requestAnimationFrame(() => less.closest(".bread-foot").querySelector("[data-add]").focus({ preventScroll: true }));
+    }
+  });
   showButton();
   // Returning customer: one tap puts last time's breads in the order and goes to checkout.
   try {

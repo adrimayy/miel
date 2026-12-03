@@ -499,3 +499,20 @@ input, select, textarea { font-family: var(--sans); }
   .page.home .top .wordmark { height: 96px; margin: 6px 0 0; }
   .page.home .hero { margin-top: 30px; }
 }
+
+/* Home cards: − count + once a bread is in the order */
+.card-step { display: inline-flex; align-items: center; height: 40px; border: 1px solid var(--deep); border-radius: 20px; background: var(--paper); flex: none; }
+.card-step[hidden], .quick-add[hidden] { display: none; }
+.card-step button { width: 40px; height: 38px; padding: 0; border: 0; background: none; color: var(--deep); display: grid; place-items: center; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.card-step button svg { display: block; }
+.card-step button:active { transform: scale(.9); }
+.card-step button:disabled { opacity: .3; cursor: default; }
+.card-step .n { min-width: 22px; text-align: center; font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; }
+/* Order bar: a clear "Your order" once something is in it */
+.bar-order { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); text-decoration: none; font-weight: 500; }
+.bar-order[hidden] { display: none; }
+.bar-order svg { color: var(--deep); }
+.bar-count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--deep); color: #fff; font-size: 13px; font-weight: 600;
+  display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+.bar.has-order #next { font-weight: 400 !important; color: var(--muted, #6b6b66); font-size: 14px; }
