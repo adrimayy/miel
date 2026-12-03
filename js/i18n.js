@@ -195,7 +195,7 @@ const RULES = [
   [/^(\d+) orders? · (\d+) loa(?:f|ves)$/, (m) => `${m[1]} ${m[1] === "1" ? "pedido" : "pedidos"} · ${m[2]} ${m[2] === "1" ? "pan" : "panes"}`],
   [/^(\d+) of (\d+) booked( · full)?$/, (m) => `${m[1]} de ${m[2]} reservados${m[3] ? " · lleno" : ""}`],
   [/^(\$?[\d.]+%?) off · used (\d+)(?: of (\d+))? times$/, (m) => `${m[1]} de descuento · usado ${m[2]}${m[3] ? " de " + m[3] : ""} veces`],
-  [/^(.+)'s order marked delivered$/, (m) => `Pedido de ${m[1]} marcado como entregado`],
+  [/^(.+)'s order marked delivered( · we emailed them)?$/, (m) => `Pedido de ${m[1]} marcado como entregado${m[2] ? " · le enviamos un correo" : ""}`],
   [/^Orders(?: (\d+))?$/, (m) => `Pedidos${m[1] ? " " + m[1] : ""}`],
   [/^Order #(\w+) · (Confirmed|Delivered|Cancelled|Refunded)$/, (m) => `Pedido #${m[1]} · ${{ Confirmed: "Confirmado", Delivered: "Entregado", Cancelled: "Cancelado", Refunded: "Reembolsado" }[m[2]]}`],
   [/^Order #(\w+) · Miel$/, (m) => `Pedido #${m[1]} · Miel`],

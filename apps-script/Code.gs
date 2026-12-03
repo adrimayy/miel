@@ -23,7 +23,7 @@ const SHEETS = {
   Orders:    ['id', 'created_at', 'status', 'account_type', 'uid', 'name', 'phone', 'email', 'address', 'zip',
               'product_id', 'product_name', 'quantity', 'slot_id', 'slot_label', 'discount_code',
               'subtotal_cents', 'discount_cents', 'total_cents', 'notes', 'stripe_payment_id', 'paid_at',
-              'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified', 'lang'],
+              'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified', 'lang', 'delivered_at'],
   Users:     ['uid', 'email', 'name', 'phone', 'address', 'zip', 'updated_at'],
   Requests:  ['id', 'created_at', 'status', 'uid', 'name', 'phone', 'email', 'zip', 'product_id', 'preferred', 'notes'],
   TextQueue: ['id', 'created_at', 'order_id', 'phone', 'message', 'status', 'sent_at'],
@@ -470,7 +470,9 @@ function adminSetOrderStatus(req, user) {
   if (!o) throw new Error('Order not found.');
   if (req.status === 'delivered') {
     if (o.status !== 'paid') throw new Error('Only paid orders can be marked delivered.');
-    update_('Orders', o._row, { status: 'delivered' });
+    const first = !o.delivered_at; // undo + redo doesn't email twice
+    update_('Orders', o._row, { status: 'delivered', delivered_at: o.delivered_at || now_() });
+    if (first) sendDelivered_(findRow_('Orders', 'id', o.id));
   } else if (req.status === 'paid') { // undo a tap on "Mark delivered"
     if (o.status !== 'delivered') throw new Error('Only delivered orders can be moved back.');
     update_('Orders', o._row, { status: 'paid' });
@@ -1319,6 +1321,19 @@ function customerMail_(to, subject, body, html, lang) {
   return tryMail_(to, subject, body + footer, replyTo, html);
 }
 
+/** "Your bread was delivered" email, once per order, in the customer's language. */
+function sendDelivered_(o) {
+  if (!o.email) return false;
+  const biz = settings_().business_name || 'Miel', es = o.lang === 'es', f = String(o.name || '').split(' ')[0];
+  return es
+    ? customerMail_(o.email, biz + ': tu pan fue entregado',
+        '¡Hola ' + f + '! Tu pan fue entregado en ' + o.address + '. ¡Buen provecho! (Pedido #' + o.id + ')\n\nVer tu pedido: ' + orderLink_(o) +
+        '\nPedir de nuevo: ' + SITE_URL + '/?lang=es', receiptHtml_(o, 'delivered'), 'es')
+    : customerMail_(o.email, biz + ': your bread was delivered',
+        'Hi ' + f + '! Your bread was delivered to ' + o.address + '. Enjoy! (Order #' + o.id + ')\n\nView your order: ' + orderLink_(o) +
+        '\nOrder again: ' + SITE_URL, receiptHtml_(o, 'delivered'));
+}
+
 /* ---------- Spanish ---------- */
 const ES_WD_ = { Mon: 'lun', Tue: 'mar', Wed: 'mié', Thu: 'jue', Fri: 'vie', Sat: 'sáb', Sun: 'dom' };
 const ES_MO_ = { Jan: 'ene', Feb: 'feb', Mar: 'mar', Apr: 'abr', May: 'may', Jun: 'jun', Jul: 'jul', Aug: 'ago', Sep: 'sept', Oct: 'oct', Nov: 'nov', Dec: 'dic' };
@@ -1381,13 +1396,18 @@ function receiptHtml_(o, kind) {
   const contact = es
     ? '¿Preguntas? Solo responde a este correo' + (c.phone ? ', o escribe o llama a ' + e(c.name || 'nosotros') + ' al ' + phoneLink : '') + '.'
     : 'Questions? Just reply to this email' + (c.phone ? ', or text or call ' + e(c.name || 'us') + ' at ' + phoneLink : '') + '.';
-  const heading = kind === 'tomorrow' ? T('See you tomorrow, ', 'Nos vemos mañana, ') + e(first) + '.' : T('Thank you, ', 'Gracias, ') + e(first) + '.';
-  const intro = kind === 'tomorrow'
+  const done = kind === 'delivered';
+  const heading = done ? T('Enjoy, ', '¡Buen provecho, ') + e(first) + T('.', '!') :
+    kind === 'tomorrow' ? T('See you tomorrow, ', 'Nos vemos mañana, ') + e(first) + '.' : T('Thank you, ', 'Gracias, ') + e(first) + '.';
+  const intro = done
+    ? T('Your bread is at your door. Thank you for ordering from Miel. We hope you love it.',
+        'Tu pan ya está en tu puerta. Gracias por pedir a Miel. Esperamos que te encante.')
+    : kind === 'tomorrow'
     ? T('Your bread is baked and arrives tomorrow. Won\'t be home? Reply to this email or text us so we can sort it out.',
         'Tu pan ya está horneado y llega mañana. ¿No vas a estar? Responde a este correo o escríbenos para arreglarlo.')
     : T('Your order is in. We bake on Sunday and Monday, and bring it to your door on Tuesday.',
         'Recibimos tu pedido. Horneamos el domingo y el lunes, y lo llevamos a tu puerta el martes.');
-  const next = kind === 'tomorrow' ? '' :
+  const next = kind !== 'confirmed' ? '' :
     '<tr><td style="padding:22px 28px 0">' + cap(T('What happens next', 'Qué sigue')) +
       '<ol style="margin:8px 0 0;padding-left:20px;font:14px/1.6 ' + E_.sans + ';color:' + E_.ink + '">' +
       T('<li>Your loaves are made over Sunday and Monday.</li><li>The evening before, we email you a reminder.</li>' +
@@ -1397,17 +1417,17 @@ function receiptHtml_(o, kind) {
   return '<!doctype html><html lang="' + (es ? 'es' : 'en') + '"><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet"></head>' +
     '<body style="margin:0;padding:0;background:' + E_.linen + '">' +
-    '<div style="display:none;max-height:0;overflow:hidden">' + (kind === 'tomorrow' ? T('Arriving ', 'Llega el ') : T('Order #', 'Pedido #') + e(o.id) + T(' · arriving ', ' · llega el ')) + e(slot) + '</div>' +
+    '<div style="display:none;max-height:0;overflow:hidden">' + (done ? T('Delivered · order #', 'Entregado · pedido #') + e(o.id) : (kind === 'tomorrow' ? T('Arriving ', 'Llega el ') : T('Order #', 'Pedido #') + e(o.id) + T(' · arriving ', ' · llega el ')) + e(slot)) + '</div>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' + E_.linen + '"><tr><td align="center" style="padding:28px 12px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">' +
     '<tr><td align="center" style="padding:0 0 18px"><a href="' + SITE_URL + '"><img src="' + SITE_URL + '/img/email/miel-wordmark.png" width="120" alt="' + e(st.business_name || 'Miel') + '" style="display:block;width:120px;height:auto;border:0"></a></td></tr>' +
     '<tr><td style="background:' + E_.paper + ';border:1px solid ' + E_.rule + ';border-top:3px solid ' + E_.teal + ';border-radius:10px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' +
-    '<tr><td style="padding:26px 28px 0">' + cap(kind === 'tomorrow' ? T('Delivery tomorrow', 'Entrega mañana') : T('Order confirmed · #', 'Pedido confirmado · #') + e(o.id)) +
+    '<tr><td style="padding:26px 28px 0">' + cap(done ? T('Delivered · #', 'Entregado · #') + e(o.id) : kind === 'tomorrow' ? T('Delivery tomorrow', 'Entrega mañana') : T('Order confirmed · #', 'Pedido confirmado · #') + e(o.id)) +
       '<div style="font:34px/1.1 ' + E_.serif + ';color:' + E_.ink + ';margin:8px 0 8px">' + heading + '</div>' +
       '<div style="font:15px/1.5 ' + E_.sans + ';color:' + E_.muted + '">' + intro + '</div></td></tr>' +
     '<tr><td style="padding:20px 28px 0"><div style="background:' + E_.linen + ';border-left:3px solid ' + E_.teal + ';border-radius:4px;padding:12px 14px">' +
-      '<div style="font:15px ' + E_.sans + ';color:' + E_.ink + '">' + T('Arrives', 'Llega el') + ' <b>' + e(slot) + '</b></div>' +
+      '<div style="font:15px ' + E_.sans + ';color:' + E_.ink + '">' + (done ? T('Delivered', 'Entregado el') : T('Arrives', 'Llega el')) + ' <b>' + e(slot) + '</b></div>' +
       '<div style="font:14px/1.5 ' + E_.sans + '"><a href="' + e(mapsUrl_(o, true)) + '" style="color:' + E_.muted + '">' + e(o.address) + ', NY ' + e(o.zip) + '</a></div>' +
       (o.notes ? '<div style="font:14px/1.5 ' + E_.sans + ';color:' + E_.muted + '">' + T('Note: ', 'Nota: ') + e(o.notes) + '</div>' : '') + '</div></td></tr>' +
     '<tr><td style="padding:18px 28px 0">' + cap(T('Your order', 'Tu pedido')) +
@@ -1416,7 +1436,8 @@ function receiptHtml_(o, kind) {
     next +
     '<tr><td style="padding:22px 28px 26px;font:14px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + contact + '</td></tr>' +
     '</table></td></tr>' +
-    '<tr><td align="center" style="padding:22px 0 0"><a href="' + e(orderLink_(o)) + '" style="display:inline-block;background:' + E_.deep + ';color:#ffffff;text-decoration:none;font:500 15px ' + E_.sans + ';padding:14px 26px;border-radius:26px">' + T('View your order', 'Ver tu pedido') + '</a></td></tr>' +
+    '<tr><td align="center" style="padding:22px 0 0"><a href="' + e(done ? SITE_URL + (es ? '/?lang=es' : '/') : orderLink_(o)) + '" style="display:inline-block;background:' + E_.deep + ';color:#ffffff;text-decoration:none;font:500 15px ' + E_.sans + ';padding:14px 26px;border-radius:26px">' + (done ? T('Order again', 'Pedir de nuevo') : T('View your order', 'Ver tu pedido')) + '</a></td></tr>' +
+    (done ? '<tr><td align="center" style="padding:12px 0 0;font:13px ' + E_.sans + '"><a href="' + e(orderLink_(o)) + '" style="color:' + E_.deep + '">' + T('View this order', 'Ver este pedido') + '</a></td></tr>' : '') +
     '<tr><td align="center" style="padding:18px 0 0;font:12px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + e(st.business_name || 'Miel') + T(' · Sourdough, delivered in the Hamptons · ', ' · Masa madre, entregada en los Hamptons · ') + '<a href="' + SITE_URL + '" style="color:' + E_.muted + '">mielhamptons.com</a></td></tr>' +
     '</table></td></tr></table></body></html>';
 }
