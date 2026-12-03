@@ -71,21 +71,16 @@
   "email": ""
  },
  "allowed_zips": [
-  "11930",
-  "11932",
   "11937",
-  "11942",
-  "11946",
+  "11930",
   "11954",
-  "11959",
-  "11960",
-  "11962",
   "11963",
-  "11968",
   "11975",
+  "11962",
+  "11932",
   "11976",
-  "11977",
-  "11978"
+  "11968",
+  "11946"
  ],
  "max_quantity": 10,
  "stripe_publishable_key": "pk_test_51UhIXdRlOk79tKR7zYFylLzZZi9LrOlpOEzq8Jut4IapTgJG76miPsYQIRELTLBl16GMW3zU3y85YfApN6S63qat00IG4Bbuq5",
@@ -163,5 +158,5 @@
    "preferred": true
   }
  ],
- "published_at": "2026-12-03 00:03:53"
+ "published_at": "2026-12-03 01:44:16"
 }
