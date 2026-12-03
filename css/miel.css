@@ -540,3 +540,13 @@ input, select, textarea { font-family: var(--sans); }
 .when-opt.on .tick { background: var(--deep); border-color: var(--deep); box-shadow: inset 0 0 0 4px var(--paper); }
 .when-opt.on { font-weight: 600; }
 @media (min-width: 900px) { .sheet { margin: auto; border-radius: 8px; } }
+/* Checkout delivery time: looks like the other fields, opens the same sheet as the home page */
+.field-label { font-size: 14px; margin: 10px 0 0; }
+.when-field { display: flex; width: 100%; min-height: 46px; margin: 4px 0 10px; padding: 0 14px 0 12px; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); color: var(--ink); font: 16px var(--sans); text-align: left; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.when-field svg { color: var(--deep); flex: none; }
+.when-field:focus-visible { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(81, 168, 177, .25); outline: none; }
+.when-field:disabled { color: var(--muted); cursor: default; }
+.vh-select { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; margin: -1px !important;
+  overflow: hidden; clip: rect(0 0 0 0); border: 0 !important; opacity: 0; pointer-events: none; }
