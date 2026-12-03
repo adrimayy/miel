@@ -226,3 +226,22 @@ input.invalid { border-color: #A23B2C; }
 .again[hidden] { display: none; }
 #viewOrder.btn { height: 36px; padding: 0 14px; font-size: 13px; }
 .btn[hidden] { display: none; }
+
+/* ---------- Logo teal (#51A8B1) as the accent ----------
+   Buttons, links and anything you read stay deep teal (readable: 6.2:1 with white).
+   The exact logo color goes on decorative details. Where text sits on it, the text is dark ink (4.9:1). */
+.icon-btn { border-color: var(--teal); }
+.bag-count { background: var(--teal); color: var(--ink); }
+.quick-add.in { background: var(--teal); color: var(--ink); }
+.thumb[aria-pressed="true"] { border: 2px solid var(--teal); }
+.stepper { border-color: var(--teal); }
+.box { border-left: 3px solid var(--teal); }
+.again { border-left: 3px solid var(--teal); }
+.spinner { border-top-color: var(--teal); }
+.vid-badge, .vid-mark { background: rgba(29, 107, 115, .72); }
+::selection { background: rgba(81, 168, 177, .35); }
+input[type="checkbox"] { accent-color: var(--deep); }
+:focus-visible { outline: 2px solid var(--deep); outline-offset: 2px; }
+input:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(81, 168, 177, .25); outline: none; }
+@media (min-width: 900px) { .co-side { border-top: 3px solid var(--teal); } }
+.bar .btn { white-space: nowrap; flex: none; }
