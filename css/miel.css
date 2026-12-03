@@ -550,3 +550,14 @@ input, select, textarea { font-family: var(--sans); }
 .when-field:disabled { color: var(--muted); cursor: default; }
 .vh-select { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; margin: -1px !important;
   overflow: hidden; clip: rect(0 0 0 0); border: 0 !important; opacity: 0; pointer-events: none; }
+
+/* Account: while saved details load, fields shimmer and can't be typed in */
+.load-note { margin: 0 0 4px; }
+.load-note[hidden] { display: none; }
+fieldset.loading input { color: transparent; border-color: var(--rule);
+  background: linear-gradient(90deg, var(--paper) 0%, #EFE8DB 50%, var(--paper) 100%) 0 0 / 200% 100%; animation: shimmer 1.2s ease-in-out infinite; }
+fieldset.loading .btn { opacity: .5; }
+.line.skel { height: 58px; border-radius: 4px; margin: 8px 0;
+  background: linear-gradient(90deg, var(--paper) 0%, #EFE8DB 50%, var(--paper) 100%) 0 0 / 200% 100%; animation: shimmer 1.2s ease-in-out infinite; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { fieldset.loading input, .line.skel { animation: none; } }
