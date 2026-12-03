@@ -493,3 +493,9 @@ input, select, textarea { font-family: var(--sans); }
     transition: transform .3s ease, visibility 0s linear .3s; }
 }
 @media (prefers-reduced-motion: reduce) { .page.home + .bar, .page.home + .bar.tucked { transition: none; } }
+/* Home on phones: give the logo room to breathe above the photo */
+@media (max-width: 899px) {
+  .page.home .top { padding-bottom: 0; }
+  .page.home .top .wordmark { height: 96px; margin: 6px 0 0; }
+  .page.home .hero { margin-top: 30px; }
+}
