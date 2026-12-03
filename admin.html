@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-03a"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03a">
+<script type="module" src="js/i18n.js?v=2026-12-03b"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03b">
 <meta name="robots" content="noindex">
 <title>Admin · Miel</title>
 </head>
@@ -17,7 +17,7 @@
 <p class="msg" id="msg"><span class="spinner small" aria-hidden="true"></span>Loading…</p>
 
 <div id="panel" hidden>
-  <nav class="ad-tabs" role="tablist" id="tabs">
+  <nav class="bk-tabs" role="tablist" id="tabs">
     <button type="button" role="tab" data-tab="orders">Orders</button>
     <button type="button" role="tab" data-tab="menu">Menu</button>
     <button type="button" role="tab" data-tab="times">Times</button>
@@ -25,9 +25,9 @@
     <button type="button" role="tab" data-tab="settings">Settings</button>
   </nav>
 
-  <section id="tab-orders" class="ad-tab">
-    <div class="ad-toolbar">
-      <div class="ad-seg" id="filter">
+  <section id="tab-orders" class="bk-tab">
+    <div class="bk-toolbar">
+      <div class="bk-seg" id="filter">
         <button type="button" data-filter="upcoming">To deliver</button>
         <button type="button" data-filter="delivered">Delivered</button>
         <button type="button" data-filter="all">All</button>
@@ -38,33 +38,33 @@
     <div id="orders"></div>
   </section>
 
-  <section id="tab-menu" class="ad-tab" hidden>
-    <p class="ad-help">Changes show on the site within about a minute. Turn off "On menu" to hide a bread without deleting it.</p>
-    <div class="ad-grid" id="product"></div>
+  <section id="tab-menu" class="bk-tab" hidden>
+    <p class="bk-help">Changes show on the site within about a minute. Turn off "On menu" to hide a bread without deleting it.</p>
+    <div class="bk-grid" id="product"></div>
   </section>
 
-  <section id="tab-times" class="ad-tab" hidden>
-    <p class="ad-help">Weekly times are added automatically from Settings → Weekly delivery times. Here you can change how many orders fit, turn a time off, or add a one-off time.</p>
+  <section id="tab-times" class="bk-tab" hidden>
+    <p class="bk-help">Weekly times are added automatically from Settings → Weekly delivery times. Here you can change how many orders fit, turn a time off, or add a one-off time.</p>
     <div id="slot"></div>
   </section>
 
-  <section id="tab-codes" class="ad-tab" hidden>
-    <p class="ad-help">Customers type these at checkout. Percent: 10 = 10% off. Dollars: 2.50 = $2.50 off.</p>
-    <div class="ad-grid" id="discount"></div>
+  <section id="tab-codes" class="bk-tab" hidden>
+    <p class="bk-help">Customers type these at checkout. Percent: 10 = 10% off. Dollars: 2.50 = $2.50 off.</p>
+    <div class="bk-grid" id="discount"></div>
   </section>
 
-  <section id="tab-settings" class="ad-tab" hidden>
-    <p class="ad-help">Each change saves when you leave the box.</p>
+  <section id="tab-settings" class="bk-tab" hidden>
+    <p class="bk-help">Each change saves when you leave the box.</p>
     <div id="settings"></div>
   </section>
 </div>
 </div>
-<div class="ad-toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="bk-toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script type="module">
-import { api, whenAuthReady, $, esc, money } from "./js/app.js?v=2026-12-03a";
-import { spanishDates, t } from "./js/i18n.js?v=2026-12-03a";
-import { mapHref } from "./js/maps.js?v=2026-12-03a";
+import { api, whenAuthReady, $, esc, money } from "./js/app.js?v=2026-12-03b";
+import { spanishDates, t } from "./js/i18n.js?v=2026-12-03b";
+import { mapHref } from "./js/maps.js?v=2026-12-03b";
 
 let data = null;
 const ui = { tab: "orders", filter: "upcoming", search: "", open: new Set() };
@@ -73,7 +73,7 @@ const keepUi = () => { try { sessionStorage.setItem("miel-admin-ui", JSON.string
 
 let toastTimer;
 function toast(t, bad) {
-  const el = $("toast"); el.textContent = t; el.className = "ad-toast" + (bad ? " bad" : ""); el.hidden = false;
+  const el = $("toast"); el.textContent = t; el.className = "bk-toast" + (bad ? " bad" : ""); el.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, bad ? 6000 : 2200);
 }
 const dollars = (c) => (c === "" || c == null ? "" : (Number(c) / 100).toFixed(2));
@@ -81,7 +81,7 @@ const on = (v) => String(v).toUpperCase() === "TRUE";
 const today = new Date().toLocaleDateString("en-CA"); // yyyy-mm-dd
 const fmtDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const fmtTime = (t) => { const [h, m] = String(t).split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
-const sw = (attrs, checked, label) => `<label class="ad-switch"><input type="checkbox" role="switch" ${attrs} ${checked ? "checked" : ""}><span aria-hidden="true"></span>${label ? `<em>${label}</em>` : ""}</label>`;
+const sw = (attrs, checked, label) => `<label class="bk-switch"><input type="checkbox" role="switch" ${attrs} ${checked ? "checked" : ""}><span aria-hidden="true"></span>${label ? `<em>${label}</em>` : ""}</label>`;
 
 /* ---------- Editors for the menu, times and codes ---------- */
 const SPEC = {
@@ -135,32 +135,32 @@ function form(name, r) {
   const sp = SPEC[name], isNew = !r[sp.key];
   const fields = sp.fields.filter((f) => !f.bool && !(f.newOnly && !isNew)).map((f) => {
     const v = f.get ? f.get(r) : (r[f.k] ?? "");
-    const help = f.help ? `<span class="ad-hint">${esc(f.help)}</span>` : "";
+    const help = f.help ? `<span class="bk-hint">${esc(f.help)}</span>` : "";
     let input;
     if (f.options) input = `<select data-k="${f.k}">${f.options.map(([val, lab]) => `<option value="${val}" ${val === v ? "selected" : ""}>${lab}</option>`).join("")}</select>`;
     else if (f.area) input = `<textarea data-k="${f.k}" rows="2">${esc(v)}</textarea>`;
     else input = `<input data-k="${f.k}" type="${f.type || "text"}" ${f.type === "number" ? 'step="any" inputmode="decimal"' : ""} value="${esc(v)}">`;
     return `<label class="${f.area || f.wide ? "full" : ""}">${esc(f.label)}${input}${help}</label>`;
   }).join("");
-  return `<form class="ad-form" data-spec="${name}" data-key="${esc(r[sp.key] || "")}">
-    <div class="ad-fields">${fields}</div>
-    <div class="ad-form-actions">
+  return `<form class="bk-form" data-spec="${name}" data-key="${esc(r[sp.key] || "")}">
+    <div class="bk-fields">${fields}</div>
+    <div class="bk-form-actions">
       <button type="submit" class="btn small">${isNew ? "Add " + sp.noun : "Save"}</button>
       <button type="button" class="btn small outline" data-act="close">Cancel</button>
       ${isNew ? "" : `<button type="button" class="link-btn danger" data-act="remove">Delete</button>`}
     </div></form>`;
 }
 const editing = (name, key) => ui.open.has(name + ":" + key);
-const addCard = (name, label) => editing(name, "") ? `<div class="ad-card">${form(name, {})}</div>`
-  : `<button type="button" class="ad-add" data-act="edit" data-spec="${name}" data-key="">+ ${label}</button>`;
+const addCard = (name, label) => editing(name, "") ? `<div class="bk-card">${form(name, {})}</div>`
+  : `<button type="button" class="bk-add" data-act="edit" data-spec="${name}" data-key="">+ ${label}</button>`;
 
 function renderMenu() {
   $("product").innerHTML = SPEC.product.list().map((p) => {
     const photo = String(p.photos || "").split("|")[0];
-    return `<div class="ad-card ${on(p.active) ? "" : "off"}" data-row="product" data-key="${esc(p.id)}">
-      <div class="ad-row">
-        ${photo ? `<img class="ad-thumb" src="${esc(photo)}" alt="">` : `<span class="ad-thumb"></span>`}
-        <div class="ad-grow"><div class="ad-title">${esc(p.name)}</div>
+    return `<div class="bk-card ${on(p.active) ? "" : "off"}" data-row="product" data-key="${esc(p.id)}">
+      <div class="bk-row">
+        ${photo ? `<img class="bk-thumb" src="${esc(photo)}" alt="">` : `<span class="bk-thumb"></span>`}
+        <div class="bk-grow"><div class="bk-title">${esc(p.name)}</div>
           <div class="small muted">$${dollars(p.price_cents)}${p.name_es ? " · " + esc(p.name_es) : ""}</div></div>
         ${sw(`data-toggle="active"`, on(p.active), "On menu")}
       </div>
@@ -175,13 +175,13 @@ function renderTimes() {
   upcoming.forEach((s) => { (byDate[s.date] = byDate[s.date] || []).push(s); });
   const days = Object.keys(byDate).sort();
   $("slot").innerHTML = (days.length ? days.map((d) => `
-    <div class="ad-day"><div class="cap">${fmtDate(d)}</div>
+    <div class="bk-day"><div class="cap">${fmtDate(d)}</div>
       ${byDate[d].sort((a, b) => a.start.localeCompare(b.start)).map((s) => {
         const cap = Number(s.capacity) || 0, booked = Number(s.booked) || 0, pct = cap ? Math.min(100, (booked / cap) * 100) : 100;
-        return `<div class="ad-card ${on(s.active) ? "" : "off"}" data-row="slot" data-key="${esc(s.id)}">
-          <div class="ad-row">
-            <div class="ad-grow"><div class="ad-title">${fmtTime(s.start)}–${fmtTime(s.end)}</div>
-              <div class="ad-meter" title="${booked} of ${cap} booked"><span style="width:${pct}%"></span></div>
+        return `<div class="bk-card ${on(s.active) ? "" : "off"}" data-row="slot" data-key="${esc(s.id)}">
+          <div class="bk-row">
+            <div class="bk-grow"><div class="bk-title">${fmtTime(s.start)}–${fmtTime(s.end)}</div>
+              <div class="bk-meter" title="${booked} of ${cap} booked"><span style="width:${pct}%"></span></div>
               <div class="small muted">${booked} of ${cap} booked${booked >= cap ? " · full" : ""}</div></div>
             ${sw(`data-toggle="active"`, on(s.active), "Open")}
           </div>
@@ -194,8 +194,8 @@ function renderTimes() {
 function renderCodes() {
   $("discount").innerHTML = data.discounts.map((c) => {
     const off = c.type === "percent" ? `${Number(c.amount)}% off` : `$${Number(c.amount).toFixed(2)} off`;
-    return `<div class="ad-card ${on(c.active) ? "" : "off"}" data-row="discount" data-key="${esc(c.code)}">
-      <div class="ad-row"><div class="ad-grow"><div class="ad-title mono">${esc(c.code)}</div>
+    return `<div class="bk-card ${on(c.active) ? "" : "off"}" data-row="discount" data-key="${esc(c.code)}">
+      <div class="bk-row"><div class="bk-grow"><div class="bk-title mono">${esc(c.code)}</div>
         <div class="small muted">${off} · used ${Number(c.uses) || 0}${c.max_uses ? " of " + esc(c.max_uses) : ""} times</div></div>
         ${sw(`data-toggle="active"`, on(c.active), "Active")}</div>
       ${editing("discount", c.code) ? form("discount", c) : `<button type="button" class="link-btn" data-act="edit" data-spec="discount" data-key="${esc(c.code)}">Edit</button>`}
@@ -237,7 +237,7 @@ function renderSettings() {
   const known = new Set(SETTINGS.flatMap(([, rows]) => rows.map((r) => r[0])));
   const extra = Object.keys(data.settings).filter((k) => !known.has(k)).map((k) => [k, k.replace(/_/g, " ")]);
   const groups = SETTINGS.map(([t, rows]) => [t, t === "Advanced" ? rows.concat(extra) : rows]);
-  $("settings").innerHTML = groups.map(([title, rows]) => `<div class="ad-card"><div class="cap">${title}</div><div class="ad-fields">` +
+  $("settings").innerHTML = groups.map(([title, rows]) => `<div class="bk-card"><div class="cap">${title}</div><div class="bk-fields">` +
     rows.filter(([k]) => k in data.settings).map(([k, label, type, help]) => {
       const v = data.settings[k] ?? "";
       let input;
@@ -245,7 +245,7 @@ function renderSettings() {
       else if (type === "bool") return `<div class="full">${sw(`data-setting="${k}"`, on(v), esc(label))}</div>`;
       else if (type === "day") input = `<select data-setting="${k}">${DAYS.map((d) => `<option value="${d}" ${d === v ? "selected" : ""}>${d}</option>`).join("")}</select>`;
       else input = `<input data-setting="${k}" type="${type || "text"}" value="${esc(v)}" ${type === "number" ? 'inputmode="numeric"' : ""}>`;
-      return `<label class="${type === "area" ? "full" : ""}">${esc(label)}${input}${help ? `<span class="ad-hint">${esc(help)}</span>` : ""}</label>`;
+      return `<label class="${type === "area" ? "full" : ""}">${esc(label)}${input}${help ? `<span class="bk-hint">${esc(help)}</span>` : ""}</label>`;
     }).join("") + "</div></div>").join("");
 }
 
@@ -268,26 +268,26 @@ function orderCard(o, grouped) {
   const acts = [];
   if (o.phone && (o.status === "paid" || o.status === "delivered")) {
     if (o.status === "paid") {
-      acts.push(`<a class="ad-chip solid" href="${sms(es
+      acts.push(`<a class="bk-chip solid" href="${sms(es
         ? `¡Hola ${first}! Soy Lucia de Miel. Tu pan llega mañana, ${when}, a ${o.address}. ¡Responde aquí si no vas a estar!`
         : `Hi ${first}! This is Lucia from Miel. Your bread arrives tomorrow, ${when}, at ${o.address}. Reply here if you won't be home!`)}">Text reminder</a>`);
-      acts.push(`<a class="ad-chip" href="${sms(es
+      acts.push(`<a class="bk-chip" href="${sms(es
         ? `¡Hola ${first}! Soy Lucia de Miel. Tu pan va en camino y llega en unos 15 minutos.`
         : `Hi ${first}! This is Lucia from Miel. Your bread is on its way and will be there in about 15 minutes.`)}">On my way</a>`);
     }
   }
-  if (o.phone) acts.push(`<a class="ad-chip" href="tel:${esc(o.phone)}">Call</a>`, `<a class="ad-chip" href="sms:${esc(o.phone)}">Text</a>`);
-  if (o.email) acts.push(`<a class="ad-chip" href="mailto:${esc(o.email)}?subject=${encodeURIComponent("Your Miel order #" + o.id)}">Email</a>`);
-  acts.push(`<a class="ad-chip" href="${esc(mapHref(addr, true))}">Directions</a>`);
+  if (o.phone) acts.push(`<a class="bk-chip" href="tel:${esc(o.phone)}">Call</a>`, `<a class="bk-chip" href="sms:${esc(o.phone)}">Text</a>`);
+  if (o.email) acts.push(`<a class="bk-chip" href="mailto:${esc(o.email)}?subject=${encodeURIComponent("Your Miel order #" + o.id)}">Email</a>`);
+  acts.push(`<a class="bk-chip" href="${esc(mapHref(addr, true))}">Directions</a>`);
   const manage = [];
   if (o.status === "pending_payment" || o.status === "paid") manage.push('<button type="button" class="link-btn danger" data-act="cancel">Cancel order</button>');
   if ((o.status === "paid" || o.status === "delivered") && o.stripe_payment_id) manage.push('<button type="button" class="link-btn danger" data-act="refund">Refund</button>');
   if (o.status === "delivered") manage.push('<button type="button" class="link-btn" data-act="undeliver">Not delivered yet</button>');
-  return `<article class="ad-card order st-${esc(o.status)}" data-order="${esc(o.id)}">
+  return `<article class="bk-card order st-${esc(o.status)}" data-order="${esc(o.id)}">
     <div class="oc-head">
-      <div class="ad-grow"><div class="ad-title">${esc(o.name)}${es ? ' <span class="ad-tag">Español</span>' : ""}</div>
+      <div class="bk-grow"><div class="bk-title">${esc(o.name)}${es ? ' <span class="bk-tag">Español</span>' : ""}</div>
         <div class="small muted">${grouped ? esc(pretty(o.phone)) : esc(o.slot_label)}</div></div>
-      <span class="ad-pill">${STATUS[o.status] || esc(o.status)}</span>
+      <span class="bk-pill">${STATUS[o.status] || esc(o.status)}</span>
     </div>
     <div class="oc-items">${itemsOf(o).map((l) => `<span><b>${l.qty}</b> × ${esc(l.name)}</span>`).join("")}</div>
     <a class="oc-addr" href="${esc(mapHref(addr, true))}"><svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 15s5-5.2 5-9A5 5 0 0 0 1 6c0 3.8 5 9 5 9z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="6" r="1.8" fill="currentColor"/></svg>${esc(addr)}</a>
@@ -319,10 +319,10 @@ function renderOrders() {
   else if (ui.filter === "delivered") list = list.filter((o) => o.status === "delivered");
   else list = list.filter((o) => o.status !== "pending_payment" || q); // unpaid checkouts only when searching
   if (!list.length) {
-    $("orders").innerHTML = `<p class="ad-empty">${q ? "No orders match." : ui.filter === "upcoming" ? "Nothing to deliver right now." : "No orders yet."}</p>`;
+    $("orders").innerHTML = `<p class="bk-empty">${q ? "No orders match." : ui.filter === "upcoming" ? "Nothing to deliver right now." : "No orders yet."}</p>`;
     return;
   }
-  if (ui.filter !== "upcoming") { $("orders").innerHTML = `<div class="ad-grid">${list.map((o) => orderCard(o)).join("")}</div>`; return; }
+  if (ui.filter !== "upcoming") { $("orders").innerHTML = `<div class="bk-grid">${list.map((o) => orderCard(o)).join("")}</div>`; return; }
   // To deliver: one group per delivery window, soonest first, with what to bake and a route.
   const groups = {};
   list.forEach((o) => { const k = whenKey(o); (groups[k] = groups[k] || { label: o.slot_label, orders: [] }).orders.push(o); });
@@ -335,30 +335,30 @@ function renderOrders() {
       : "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(stops[stops.length - 1]) +
         "&waypoints=" + encodeURIComponent(stops.slice(0, -1).slice(0, 9).join("|"));
     const past = k.slice(0, 10) < today;
-    return `<section class="ad-group">
-      <div class="ad-group-head">
-        <div class="ad-grow"><div class="ad-gtitle">${esc(g.label)}${past ? ' <span class="ad-tag warn">Past</span>' : ""}</div>
+    return `<section class="bk-group">
+      <div class="bk-group-head">
+        <div class="bk-grow"><div class="bk-gtitle">${esc(g.label)}${past ? ' <span class="bk-tag warn">Past</span>' : ""}</div>
           <div class="small muted">${g.orders.length} ${g.orders.length === 1 ? "order" : "orders"} · ${loaves} ${loaves === 1 ? "loaf" : "loaves"}</div>
-          <div class="ad-bake">${Object.entries(bake).map(([n, c]) => `<span><b>${c}</b> ${esc(n)}</span>`).join("")}</div></div>
+          <div class="bk-bake">${Object.entries(bake).map(([n, c]) => `<span><b>${c}</b> ${esc(n)}</span>`).join("")}</div></div>
         <a class="btn small outline" href="${esc(route)}">${stops.length === 1 ? "Directions" : "Route"}</a>
       </div>
-      <div class="ad-grid">${g.orders.map((o) => orderCard(o, true)).join("")}</div>
+      <div class="bk-grid">${g.orders.map((o) => orderCard(o, true)).join("")}</div>
     </section>`;
   }).join("");
 }
 
 function renderRequests() {
   const open = data.requests.filter((r) => r.status === "open");
-  $("requests").innerHTML = open.length ? `<div class="ad-card ad-requests"><div class="cap">Wants another time · ${open.length}</div>` +
-    open.map((r) => `<div class="ad-req" data-request="${esc(r.id)}"><div class="ad-grow"><b>${esc(r.name)}</b> wants <b>${esc(r.preferred)}</b>
+  $("requests").innerHTML = open.length ? `<div class="bk-card bk-requests"><div class="cap">Wants another time · ${open.length}</div>` +
+    open.map((r) => `<div class="bk-req" data-request="${esc(r.id)}"><div class="bk-grow"><b>${esc(r.name)}</b> wants <b>${esc(r.preferred)}</b>
       <div class="small muted">${[pretty(r.phone), r.email, "ZIP " + r.zip, r.product_id && breadName(r.product_id), r.notes].filter(Boolean).map(esc).join(" · ")}</div></div>
-      <div class="ad-req-acts">${r.phone ? `<a class="ad-chip" href="sms:${esc(r.phone)}">Text</a>` : ""}${r.email ? `<a class="ad-chip" href="mailto:${esc(r.email)}">Email</a>` : ""}
-      <button type="button" class="ad-chip" data-act="handled">Done</button></div></div>`).join("") + "</div>" : "";
+      <div class="bk-req-acts">${r.phone ? `<a class="bk-chip" href="sms:${esc(r.phone)}">Text</a>` : ""}${r.email ? `<a class="bk-chip" href="mailto:${esc(r.email)}">Email</a>` : ""}
+      <button type="button" class="bk-chip" data-act="handled">Done</button></div></div>`).join("") + "</div>" : "";
 }
 
 function render() {
   document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === ui.tab));
-  document.querySelectorAll(".ad-tab").forEach((s) => { s.hidden = s.id !== "tab-" + ui.tab; });
+  document.querySelectorAll(".bk-tab").forEach((s) => { s.hidden = s.id !== "tab-" + ui.tab; });
   const paid = data.orders.filter((o) => o.status === "paid").length, reqs = data.requests.filter((r) => r.status === "open").length;
   document.querySelector('[data-tab="orders"]').innerHTML = `Orders${paid + reqs ? ` <b>${paid + reqs}</b>` : ""}`;
   renderRequests(); renderOrders(); renderMenu(); renderTimes(); renderCodes(); renderSettings();
@@ -370,10 +370,10 @@ async function run(action, payload, { confirmText, done = "Saved", el } = {}) {
   if (confirmText && !confirm(t(confirmText))) return false;
   if (busy) return false; busy = true;
   if (el) el.disabled = true;
-  document.body.classList.add("ad-saving");
+  document.body.classList.add("bk-saving");
   try { data = await api(action, payload); render(); toast(done); return true; }
   catch (e) { toast(e.message, true); if (el) el.disabled = false; return false; }
-  finally { busy = false; document.body.classList.remove("ad-saving"); }
+  finally { busy = false; document.body.classList.remove("bk-saving"); }
 }
 
 document.addEventListener("click", (e) => {
@@ -407,7 +407,7 @@ document.addEventListener("click", (e) => {
 
 // Forms: Save / Add
 document.addEventListener("submit", (e) => {
-  const fm = e.target.closest("form.ad-form"); if (!fm) return;
+  const fm = e.target.closest("form.bk-form"); if (!fm) return;
   e.preventDefault();
   const name = fm.dataset.spec, sp = SPEC[name], key = fm.dataset.key;
   const row = key ? sp.list().find((r) => r[sp.key] === key) : { active: "TRUE" };

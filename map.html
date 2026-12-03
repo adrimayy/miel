@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#F5EFE4">
 <meta name="robots" content="noindex">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03a">
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03b">
 <title>Opening maps · Miel</title>
 </head>
 <body>
@@ -17,7 +17,7 @@
 </div>
 <script type="module">
 // Links in emails come here, so the address opens in the phone's own maps app.
-import { mapHref, appleMaps, googleMaps, isAndroid } from "./js/maps.js?v=2026-12-03a";
+import { mapHref, appleMaps, googleMaps, isAndroid } from "./js/maps.js?v=2026-12-03b";
 const p = new URLSearchParams(location.search), a = (p.get("a") || "").slice(0, 300), go = p.get("go") === "1";
 document.getElementById("addr").textContent = a;
 document.getElementById("apple").href = appleMaps(a, go);
