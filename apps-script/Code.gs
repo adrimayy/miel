@@ -1181,7 +1181,7 @@ function tryMail_(to, subject, body, replyTo, html) {
   } catch (err) { console.error('mail: ' + err); return false; }
 }
 
-/** Emails to customers: from noreply@mielhamptons.com through Resend (free, up to 100 a day) when the
+/** Emails to customers: from hello@mielhamptons.com through Resend (free, up to 100 a day) when the
  *  RESEND_API_KEY script property is set. Falls back to Gmail if there's no key or Resend fails,
  *  so a confirmation is never lost. Replies go to you. */
 function customerMail_(to, subject, body) {
@@ -1193,7 +1193,7 @@ function customerMail_(to, subject, body) {
   const key = PropertiesService.getScriptProperties().getProperty('RESEND_API_KEY');
   if (key) {
     try {
-      const payload = { from: st.email_from || 'Miel <noreply@mielhamptons.com>', to: [to], subject: subject, text: body + footer };
+      const payload = { from: st.email_from || 'Miel <hello@mielhamptons.com>', to: [to], subject: subject, text: body + footer };
       if (replyTo) payload.reply_to = replyTo;
       const res = UrlFetchApp.fetch('https://api.resend.com/emails', {
         method: 'post', contentType: 'application/json', muteHttpExceptions: true,
