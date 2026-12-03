@@ -16,13 +16,14 @@
  */
 
 const SHEETS = {
-  Products:  ['id', 'name', 'description', 'price_cents', 'sort', 'active', 'ingredients', 'size', 'storage', 'photos'],
+  Products:  ['id', 'name', 'description', 'price_cents', 'sort', 'active', 'ingredients', 'size', 'storage', 'photos',
+              'name_es', 'description_es'],
   Slots:     ['id', 'date', 'start', 'end', 'capacity', 'booked', 'active'],
   Discounts: ['code', 'type', 'amount', 'max_uses', 'uses', 'active'],
   Orders:    ['id', 'created_at', 'status', 'account_type', 'uid', 'name', 'phone', 'email', 'address', 'zip',
               'product_id', 'product_name', 'quantity', 'slot_id', 'slot_label', 'discount_code',
               'subtotal_cents', 'discount_cents', 'total_cents', 'notes', 'stripe_payment_id', 'paid_at',
-              'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified'],
+              'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified', 'lang'],
   Users:     ['uid', 'email', 'name', 'phone', 'address', 'zip', 'updated_at'],
   Requests:  ['id', 'created_at', 'status', 'uid', 'name', 'phone', 'email', 'zip', 'product_id', 'preferred', 'notes'],
   TextQueue: ['id', 'created_at', 'order_id', 'phone', 'message', 'status', 'sent_at'],
@@ -156,6 +157,12 @@ function setup() {
   const ids = readAll_('Products').map(function (p) { return p.id; });
   if (ids.indexOf('pepper-jack') < 0) append_('Products', { id: 'pepper-jack', name: 'Pepper Jack', description: 'Sourdough with pepper jack cheese baked in.', price_cents: 1600, sort: 3, active: 'TRUE' });
   if (ids.indexOf('cranberry-walnut') < 0) append_('Products', { id: 'cranberry-walnut', name: 'Cranberry Walnut', description: 'Sourdough with dried cranberries and walnuts.', price_cents: 1600, sort: 4, active: 'TRUE' });
+  // Spanish names for the breads, if none set yet (edit them on the admin page).
+  const esNames = { 'country-loaf': ['Pan de campo', 'Masa madre blanca clásica.'], 'whole-wheat': ['Integral', 'Masa madre de trigo integral.'],
+    'pepper-jack': ['Pepper Jack', 'Masa madre con queso pepper jack horneado adentro.'], 'cranberry-walnut': ['Arándano y nuez', 'Masa madre con arándanos secos y nueces.'] };
+  readAll_('Products').forEach(function (p) {
+    if (!p.name_es && esNames[p.id]) update_('Products', p._row, { name_es: esNames[p.id][0], description_es: esNames[p.id][1] });
+  });
   // Sample photos (files live in the site's img folder) for the sample breads, if none set yet.
   const samplePhotos = { 'country-loaf': 'img/country-1.jpg|img/country-2.jpg|img/country-video.mp4|img/country-video-2.mp4', 'whole-wheat': 'img/wheat-slices.jpg',
                          'pepper-jack': 'img/pepperjack.jpg|img/pepperjack-2.jpg', 'cranberry-walnut': 'img/cranberry.jpg|img/cranberry-loaf.jpg' };
@@ -183,7 +190,7 @@ function getCatalog() {
     .sort(function (a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0); })
     .map(function (p) {
       return { id: p.id, name: p.name, description: p.description, price_cents: Number(p.price_cents),
-               ingredients: p.ingredients, size: p.size, storage: p.storage,
+               ingredients: p.ingredients, size: p.size, storage: p.storage, name_es: p.name_es || '', description_es: p.description_es || '',
                photos: String(p.photos || '').split(/[|\n]+/).map(function (x) { return x.trim(); }).filter(Boolean) };
     });
   return { business_name: s.business_name, delivery_note: s.delivery_note || '', products: products,
@@ -231,6 +238,7 @@ function createOrder(req, user) {
       id: id, created_at: now_(), status: 'pending_payment',
       account_type: user ? (user.isAdmin ? 'admin' : 'buyer') : 'guest', uid: user ? user.uid : '',
       name: name, phone: phone, email: email, address: address, zip: zip, address_check: place.verified ? 'verified' : 'not checked',
+      lang: req.lang === 'es' ? 'es' : 'en',
       product_id: q.lines.map(function (l) { return l.id; }).join(','), product_name: q.summary, quantity: q.qty,
       items: JSON.stringify(q.lines.map(function (l) { return { id: l.id, name: l.name, qty: l.qty, unit_cents: l.unit_cents }; })),
       slot_id: req.slot_id, slot_label: slotLabel, discount_code: q.code,
@@ -380,6 +388,7 @@ function adminSaveProduct(req, user) {
       id: id, name: name, description: clean_(p.description, 300), price_cents: price,
       sort: Number(p.sort) || 0, active: isOn_(p.active) ? 'TRUE' : 'FALSE',
       ingredients: clean_(p.ingredients, 300), size: clean_(p.size, 80), storage: clean_(p.storage, 200),
+      name_es: clean_(p.name_es, 80), description_es: clean_(p.description_es, 300),
       photos: clean_(p.photos, 1000),
     });
   });
@@ -597,10 +606,16 @@ function notify_(o) {
   const summary = orderText_(o) + ', delivered ' + o.slot_label + '. Total ' + money_(o.total_cents) + '.';
   const patch = {};
   if (o.email) {
-    const ok = customerMail_(o.email, biz + ': order #' + o.id + ' confirmed',
-      'Thanks, ' + o.name + '!\n\nOrder #' + o.id + '\n' + summary + '\nDelivering to: ' + o.address + ', ' + o.zip +
-      (o.discount_code ? '\nDiscount: ' + o.discount_code + ' (−' + money_(o.discount_cents) + ')' : ''),
-      receiptHtml_(o, 'confirmed'));
+    const es = o.lang === 'es';
+    const ok = es
+      ? customerMail_(o.email, biz + ': pedido #' + o.id + ' confirmado',
+          '¡Gracias, ' + o.name + '!\n\nPedido #' + o.id + '\n' + localText_(o) + ', entrega ' + esLabel_(o.slot_label) + '. Total ' + money_(o.total_cents) + '.' +
+          '\nEntrega en: ' + o.address + ', ' + o.zip + (o.discount_code ? '\nDescuento: ' + o.discount_code + ' (−' + money_(o.discount_cents) + ')' : ''),
+          receiptHtml_(o, 'confirmed'), 'es')
+      : customerMail_(o.email, biz + ': order #' + o.id + ' confirmed',
+          'Thanks, ' + o.name + '!\n\nOrder #' + o.id + '\n' + summary + '\nDelivering to: ' + o.address + ', ' + o.zip +
+          (o.discount_code ? '\nDiscount: ' + o.discount_code + ' (−' + money_(o.discount_cents) + ')' : ''),
+          receiptHtml_(o, 'confirmed'));
     patch.email_sent = ok ? 'TRUE' : 'FAILED';
   }
   if (o.phone && isOn_(settings_().auto_texts)) { // only when the Mac text relay is running
@@ -654,16 +669,24 @@ function routeUrl_(orders) {
 /* Texts your mom sends with one tap (they open in Messages, already written). */
 function sender_() { const st = settings_(), n = String(st.contact_name || '').trim(), b = st.business_name || 'Miel'; return n ? n + ' from ' + b : b; }
 function smsLink_(phone, text) { return 'sms:' + phone + '?&body=' + encodeURIComponent(text); }
+function senderEs_() { const st = settings_(), n = String(st.contact_name || '').trim(), b = st.business_name || 'Miel'; return n ? n + ' de ' + b : b; }
 function reminderText_(o) {
-  return 'Hi ' + String(o.name || '').split(' ')[0] + '! This is ' + sender_() + '. Your bread arrives tomorrow, ' + o.slot_label +
-    ', at ' + o.address + '. Reply here if you won\'t be home!';
+  const f = String(o.name || '').split(' ')[0];
+  return o.lang === 'es'
+    ? '¡Hola ' + f + '! Soy ' + senderEs_() + '. Tu pan llega mañana, ' + esLabel_(o.slot_label) + ', a ' + o.address + '. ¡Responde aquí si no vas a estar!'
+    : 'Hi ' + f + '! This is ' + sender_() + '. Your bread arrives tomorrow, ' + o.slot_label + ', at ' + o.address + '. Reply here if you won\'t be home!';
 }
 function thanksText_(o) {
-  return 'Hi ' + String(o.name || '').split(' ')[0] + '! This is ' + sender_() + '. Thank you for your order (' + orderText_(o) +
-    ')! We\'ll bring it ' + o.slot_label + '.';
+  const f = String(o.name || '').split(' ')[0];
+  return o.lang === 'es'
+    ? '¡Hola ' + f + '! Soy ' + senderEs_() + '. ¡Gracias por tu pedido (' + localText_(o) + ')! Lo llevamos el ' + esLabel_(o.slot_label) + '.'
+    : 'Hi ' + f + '! This is ' + sender_() + '. Thank you for your order (' + orderText_(o) + ')! We\'ll bring it ' + o.slot_label + '.';
 }
 function onWayText_(o) {
-  return 'Hi ' + String(o.name || '').split(' ')[0] + '! This is ' + sender_() + '. Your bread is on its way and will be there in about 15 minutes.';
+  const f = String(o.name || '').split(' ')[0];
+  return o.lang === 'es'
+    ? '¡Hola ' + f + '! Soy ' + senderEs_() + '. Tu pan va en camino y llega en unos 15 minutos.'
+    : 'Hi ' + f + '! This is ' + sender_() + '. Your bread is on its way and will be there in about 15 minutes.';
 }
 /** An order as a little card with one-tap buttons. On the night-before list: "Text reminder" and "On my way" first. */
 function orderCardHtml_(o, deliveryDay) {
@@ -685,7 +708,8 @@ function orderCardHtml_(o, deliveryDay) {
   return '<div style="border:1px solid #E2D9C8;border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#FBF8F2">' +
     '<div style="font-size:16px;font-weight:600">' + htmlEsc_(o.name) + ' · ' + htmlEsc_(orderText_(o)) + '</div>' +
     '<div style="color:#24302E;margin-top:2px">' + htmlEsc_(o.address) + ', ' + htmlEsc_(o.zip) + (deliveryDay ? '' : ' · ' + htmlEsc_(o.slot_label)) + '</div>' +
-    '<div style="color:#5A625C;font-size:14px;margin-top:2px">' + htmlEsc_(prettyPhone_(o.phone)) + (o.email ? ' · ' + htmlEsc_(o.email) : '') + ' · #' + htmlEsc_(o.id) + '</div>' +
+    '<div style="color:#5A625C;font-size:14px;margin-top:2px">' + htmlEsc_(prettyPhone_(o.phone)) + (o.email ? ' · ' + htmlEsc_(o.email) : '') + ' · #' + htmlEsc_(o.id) +
+      (o.lang === 'es' ? ' · <b style="color:#1D6B73">Habla español</b>' : '') + '</div>' +
     (o.notes ? '<div style="margin-top:6px;padding:6px 10px;background:#F5EFE4;border-radius:6px">Note: ' + htmlEsc_(o.notes) + '</div>' : '') +
     '<div style="margin-top:8px">' + btns.join('') + '</div></div>';
 }
@@ -733,7 +757,12 @@ function sendTomorrow_(date) {
     if (o.phone && isOn_(settings_().auto_texts)) {
       append_('TextQueue', { id: 'T' + newId_(), created_at: now_(), order_id: o.id, phone: o.phone, message: text, status: 'queued', sent_at: '' });
     }
-    if (o.email) customerMail_(o.email, biz + ': delivery tomorrow, ' + o.slot_label, text, receiptHtml_(o, 'tomorrow'));
+    if (o.email) {
+      if (o.lang === 'es') customerMail_(o.email, biz + ': entrega mañana, ' + esLabel_(o.slot_label),
+        biz + ': tu pan llega mañana, ' + esLabel_(o.slot_label) + ', a ' + o.address + '. ¿No vas a estar? Responde a este correo para arreglarlo. (Pedido #' + o.id + ')',
+        receiptHtml_(o, 'tomorrow'), 'es');
+      else customerMail_(o.email, biz + ': delivery tomorrow, ' + o.slot_label, text, receiptHtml_(o, 'tomorrow'));
+    }
     update_('Orders', o._row, { reminder_sent: 'TRUE' });
     reminded++;
   });
@@ -1218,12 +1247,15 @@ function tryMail_(to, subject, body, replyTo, html) {
 /** Emails to customers: from hello@mielhamptons.com through Resend (free, up to 100 a day) when the
  *  RESEND_API_KEY script property is set. Falls back to Gmail if there's no key or Resend fails,
  *  so a confirmation is never lost. Replies go to you. */
-function customerMail_(to, subject, body, html) {
+function customerMail_(to, subject, body, html, lang) {
   const st = settings_();
   const replyTo = String(st.reply_to || adminEmails_()[0] || '').trim();
   const c = contactInfo_();
-  const footer = '\n\nQuestions? ' + (replyTo ? 'Just reply to this email' : 'Write to us') +
-    (c.phone ? ', or text or call ' + (c.name || 'us') + ' at ' + c.phone_pretty : '') + '.\n— ' + (st.business_name || 'Miel') + ' · mielhamptons.com';
+  const footer = lang === 'es'
+    ? '\n\n¿Preguntas? ' + (replyTo ? 'Solo responde a este correo' : 'Escríbenos') +
+      (c.phone ? ', o escribe o llama a ' + (c.name || 'nosotros') + ' al ' + c.phone_pretty : '') + '.\n— ' + (st.business_name || 'Miel') + ' · mielhamptons.com'
+    : '\n\nQuestions? ' + (replyTo ? 'Just reply to this email' : 'Write to us') +
+      (c.phone ? ', or text or call ' + (c.name || 'us') + ' at ' + c.phone_pretty : '') + '.\n— ' + (st.business_name || 'Miel') + ' · mielhamptons.com';
   const key = PropertiesService.getScriptProperties().getProperty('RESEND_API_KEY');
   if (key) {
     try {
@@ -1241,6 +1273,29 @@ function customerMail_(to, subject, body, html) {
   return tryMail_(to, subject, body + footer, replyTo, html);
 }
 
+/* ---------- Spanish ---------- */
+const ES_WD_ = { Mon: 'lun', Tue: 'mar', Wed: 'mié', Thu: 'jue', Fri: 'vie', Sat: 'sáb', Sun: 'dom' };
+const ES_MO_ = { Jan: 'ene', Feb: 'feb', Mar: 'mar', Apr: 'abr', May: 'may', Jun: 'jun', Jul: 'jul', Aug: 'ago', Sep: 'sept', Oct: 'oct', Nov: 'nov', Dec: 'dic' };
+/** "Tue, Dec 8, 7am–10am" → "mar 8 de dic, 7–10 a. m." */
+function esLabel_(str) {
+  const mer = function (a) { return a === 'am' ? 'a. m.' : 'p. m.'; };
+  return String(str || '')
+    .replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\b/g, function (_, w, m, d) { return ES_WD_[w] + ' ' + d + ' de ' + ES_MO_[m]; })
+    .replace(/(\d{1,2})(?::(\d\d))?(am|pm)\s*[–-]\s*(\d{1,2})(?::(\d\d))?(am|pm)/g, function (_, h1, m1, a1, h2, m2, a2) {
+      const t = function (h, m) { return h + (m ? ':' + m : ''); };
+      return a1 === a2 ? t(h1, m1) + '–' + t(h2, m2) + ' ' + mer(a2) : t(h1, m1) + ' ' + mer(a1) + '–' + t(h2, m2) + ' ' + mer(a2);
+    });
+}
+/** The order's breads with names in the customer's language. */
+function localItems_(o) {
+  const items = orderItems_(o);
+  if (o.lang !== 'es') return items;
+  const es = {};
+  readAll_('Products').forEach(function (p) { if (p.name_es) es[p.id] = p.name_es; });
+  return items.map(function (l) { return { id: l.id, name: es[l.id] || l.name, qty: l.qty, unit_cents: l.unit_cents }; });
+}
+function localText_(o) { return localItems_(o).map(function (l) { return l.qty + ' × ' + l.name; }).join(', '); }
+
 /* ---------- Customer emails that look like the website ---------- */
 const E_ = { linen: '#F5EFE4', paper: '#FBF8F2', ink: '#24302E', muted: '#5A625C', rule: '#E2D9C8', teal: '#51A8B1', deep: '#1D6B73',
   serif: "'Cormorant Garamond',Georgia,'Times New Roman',serif", sans: "Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" };
@@ -1255,7 +1310,9 @@ function breadPhoto_(id) {
 /** The order confirmation ("confirmed") or the night-before reminder ("tomorrow"), styled like mielhamptons.com. */
 function receiptHtml_(o, kind) {
   const e = htmlEsc_, st = settings_(), c = contactInfo_(), first = String(o.name || '').split(' ')[0];
-  const lines = orderItems_(o);
+  const es = o.lang === 'es', T = function (en, sp) { return es ? sp : en; };
+  const slot = es ? esLabel_(o.slot_label) : o.slot_label;
+  const lines = localItems_(o);
   const cap = function (t) { return '<div style="font:600 11px/1.4 ' + E_.sans + ';letter-spacing:.22em;text-transform:uppercase;color:' + E_.muted + '">' + t + '</div>'; };
   const rows = lines.map(function (l) {
     const photo = breadPhoto_(l.id);
@@ -1263,7 +1320,7 @@ function receiptHtml_(o, kind) {
       '<td width="64" style="padding:10px 12px 10px 0;vertical-align:middle">' +
         (photo ? '<img src="' + e(photo) + '" width="56" height="56" alt="" style="display:block;width:56px;height:56px;object-fit:cover;border-radius:6px;border:0">' : '') + '</td>' +
       '<td style="padding:10px 0;vertical-align:middle"><div style="font:20px/1.15 ' + E_.serif + ';color:' + E_.ink + '">' + e(l.name) + '</div>' +
-        '<div style="font:13px/1.4 ' + E_.sans + ';color:' + E_.muted + '">Qty ' + l.qty + (l.unit_cents ? ' · ' + money_(l.unit_cents) + ' each' : '') + '</div></td>' +
+        '<div style="font:13px/1.4 ' + E_.sans + ';color:' + E_.muted + '">' + T('Qty ', 'Cant. ') + l.qty + (l.unit_cents ? ' · ' + money_(l.unit_cents) + T(' each', ' c/u') : '') + '</div></td>' +
       '<td align="right" style="padding:10px 0;vertical-align:middle;font:15px ' + E_.sans + ';color:' + E_.ink + '">' + (l.unit_cents ? money_(l.unit_cents * l.qty) : '') + '</td></tr>';
   }).join('<tr><td colspan="3" style="border-top:1px solid ' + E_.rule + ';font-size:0;line-height:0">&nbsp;</td></tr>');
   const total = function (label, value, strong) {
@@ -1272,42 +1329,48 @@ function receiptHtml_(o, kind) {
   };
   const sub = Number(o.subtotal_cents) || lines.reduce(function (t, l) { return t + l.unit_cents * l.qty; }, 0);
   const totals = total('Subtotal', money_(sub)) +
-    (Number(o.discount_cents) ? total('Discount (' + e(o.discount_code) + ')', '−' + money_(o.discount_cents)) : '') +
-    total('Delivery', 'Free') + total('Total paid', money_(o.total_cents), true);
-  const contact = 'Questions? Just reply to this email' + (c.phone ? ', or text or call ' + e(c.name || 'us') + ' at <a href="sms:' + c.phone + '" style="color:' + E_.deep + '">' + e(c.phone_pretty) + '</a>' : '') + '.';
-  const heading = kind === 'tomorrow' ? 'See you tomorrow, ' + e(first) + '.' : 'Thank you, ' + e(first) + '.';
+    (Number(o.discount_cents) ? total(T('Discount', 'Descuento') + ' (' + e(o.discount_code) + ')', '−' + money_(o.discount_cents)) : '') +
+    total(T('Delivery', 'Entrega'), T('Free', 'Gratis')) + total(T('Total paid', 'Total pagado'), money_(o.total_cents), true);
+  const phoneLink = c.phone ? '<a href="sms:' + c.phone + '" style="color:' + E_.deep + '">' + e(c.phone_pretty) + '</a>' : '';
+  const contact = es
+    ? '¿Preguntas? Solo responde a este correo' + (c.phone ? ', o escribe o llama a ' + e(c.name || 'nosotros') + ' al ' + phoneLink : '') + '.'
+    : 'Questions? Just reply to this email' + (c.phone ? ', or text or call ' + e(c.name || 'us') + ' at ' + phoneLink : '') + '.';
+  const heading = kind === 'tomorrow' ? T('See you tomorrow, ', 'Nos vemos mañana, ') + e(first) + '.' : T('Thank you, ', 'Gracias, ') + e(first) + '.';
   const intro = kind === 'tomorrow'
-    ? 'Your bread is baked and arrives tomorrow. Won\'t be home? Reply to this email or text us so we can sort it out.'
-    : 'Your order is in. We bake on Sunday and Monday, and bring it to your door on Tuesday.';
+    ? T('Your bread is baked and arrives tomorrow. Won\'t be home? Reply to this email or text us so we can sort it out.',
+        'Tu pan ya está horneado y llega mañana. ¿No vas a estar? Responde a este correo o escríbenos para arreglarlo.')
+    : T('Your order is in. We bake on Sunday and Monday, and bring it to your door on Tuesday.',
+        'Recibimos tu pedido. Horneamos el domingo y el lunes, y lo llevamos a tu puerta el martes.');
   const next = kind === 'tomorrow' ? '' :
-    '<tr><td style="padding:22px 28px 0">' + cap('What happens next') +
+    '<tr><td style="padding:22px 28px 0">' + cap(T('What happens next', 'Qué sigue')) +
       '<ol style="margin:8px 0 0;padding-left:20px;font:14px/1.6 ' + E_.sans + ';color:' + E_.ink + '">' +
-      '<li>Your loaves are made over Sunday and Monday.</li>' +
-      '<li>The evening before, we ' + (o.phone ? 'text' : 'email') + ' you a reminder.</li>' +
-      '<li>We deliver to your door <span style="white-space:nowrap">' + e(o.slot_label) + '</span>.</li></ol></td></tr>';
-  return '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      T('<li>Your loaves are made over Sunday and Monday.</li><li>The evening before, we email you a reminder.</li>' +
+        '<li>We deliver to your door <span style="white-space:nowrap">' + e(slot) + '</span>.</li>',
+        '<li>Tus panes se hacen entre domingo y lunes.</li><li>La noche anterior te mandamos un recordatorio por correo.</li>' +
+        '<li>Lo entregamos en tu puerta el <span style="white-space:nowrap">' + e(slot) + '</span>.</li>') + '</ol></td></tr>';
+  return '<!doctype html><html lang="' + (es ? 'es' : 'en') + '"><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet"></head>' +
     '<body style="margin:0;padding:0;background:' + E_.linen + '">' +
-    '<div style="display:none;max-height:0;overflow:hidden">' + (kind === 'tomorrow' ? 'Arriving ' : 'Order #' + e(o.id) + ' · arriving ') + e(o.slot_label) + '</div>' +
+    '<div style="display:none;max-height:0;overflow:hidden">' + (kind === 'tomorrow' ? T('Arriving ', 'Llega el ') : T('Order #', 'Pedido #') + e(o.id) + T(' · arriving ', ' · llega el ')) + e(slot) + '</div>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' + E_.linen + '"><tr><td align="center" style="padding:28px 12px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">' +
     '<tr><td align="center" style="padding:0 0 18px"><a href="' + SITE_URL + '"><img src="' + SITE_URL + '/img/email/miel-wordmark.png" width="120" alt="' + e(st.business_name || 'Miel') + '" style="display:block;width:120px;height:auto;border:0"></a></td></tr>' +
     '<tr><td style="background:' + E_.paper + ';border:1px solid ' + E_.rule + ';border-top:3px solid ' + E_.teal + ';border-radius:10px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' +
-    '<tr><td style="padding:26px 28px 0">' + cap(kind === 'tomorrow' ? 'Delivery tomorrow' : 'Order confirmed · #' + e(o.id)) +
+    '<tr><td style="padding:26px 28px 0">' + cap(kind === 'tomorrow' ? T('Delivery tomorrow', 'Entrega mañana') : T('Order confirmed · #', 'Pedido confirmado · #') + e(o.id)) +
       '<div style="font:34px/1.1 ' + E_.serif + ';color:' + E_.ink + ';margin:8px 0 8px">' + heading + '</div>' +
       '<div style="font:15px/1.5 ' + E_.sans + ';color:' + E_.muted + '">' + intro + '</div></td></tr>' +
     '<tr><td style="padding:20px 28px 0"><div style="background:' + E_.linen + ';border-left:3px solid ' + E_.teal + ';border-radius:4px;padding:12px 14px">' +
-      '<div style="font:15px ' + E_.sans + ';color:' + E_.ink + '">Arrives <b>' + e(o.slot_label) + '</b></div>' +
+      '<div style="font:15px ' + E_.sans + ';color:' + E_.ink + '">' + T('Arrives', 'Llega el') + ' <b>' + e(slot) + '</b></div>' +
       '<div style="font:14px/1.5 ' + E_.sans + ';color:' + E_.muted + '">' + e(o.address) + ', NY ' + e(o.zip) + '</div>' +
-      (o.notes ? '<div style="font:14px/1.5 ' + E_.sans + ';color:' + E_.muted + '">Note: ' + e(o.notes) + '</div>' : '') + '</div></td></tr>' +
-    '<tr><td style="padding:18px 28px 0">' + cap('Your order') +
+      (o.notes ? '<div style="font:14px/1.5 ' + E_.sans + ';color:' + E_.muted + '">' + T('Note: ', 'Nota: ') + e(o.notes) + '</div>' : '') + '</div></td></tr>' +
+    '<tr><td style="padding:18px 28px 0">' + cap(T('Your order', 'Tu pedido')) +
       '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:4px">' + rows + '</table></td></tr>' +
     '<tr><td style="padding:8px 28px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ' + E_.rule + ';padding-top:8px">' + totals + '</table></td></tr>' +
     next +
     '<tr><td style="padding:22px 28px 26px;font:14px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + contact + '</td></tr>' +
     '</table></td></tr>' +
-    '<tr><td align="center" style="padding:22px 0 0"><a href="' + SITE_URL + '" style="display:inline-block;background:' + E_.deep + ';color:#ffffff;text-decoration:none;font:500 15px ' + E_.sans + ';padding:14px 26px;border-radius:26px">Visit Miel</a></td></tr>' +
-    '<tr><td align="center" style="padding:18px 0 0;font:12px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + e(st.business_name || 'Miel') + ' · Sourdough, delivered in the Hamptons · <a href="' + SITE_URL + '" style="color:' + E_.muted + '">mielhamptons.com</a></td></tr>' +
+    '<tr><td align="center" style="padding:22px 0 0"><a href="' + SITE_URL + '" style="display:inline-block;background:' + E_.deep + ';color:#ffffff;text-decoration:none;font:500 15px ' + E_.sans + ';padding:14px 26px;border-radius:26px">' + T('Visit Miel', 'Visitar Miel') + '</a></td></tr>' +
+    '<tr><td align="center" style="padding:18px 0 0;font:12px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + e(st.business_name || 'Miel') + T(' · Sourdough, delivered in the Hamptons · ', ' · Masa madre, entregada en los Hamptons · ') + '<a href="' + SITE_URL + '" style="color:' + E_.muted + '">mielhamptons.com</a></td></tr>' +
     '</table></td></tr></table></body></html>';
 }
