@@ -24,7 +24,7 @@ const SHEETS = {
               'product_id', 'product_name', 'quantity', 'slot_id', 'slot_label', 'discount_code',
               'subtotal_cents', 'discount_cents', 'total_cents', 'notes', 'stripe_payment_id', 'paid_at',
               'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified', 'lang', 'delivered_at'],
-  Users:     ['uid', 'email', 'name', 'phone', 'address', 'zip', 'updated_at'],
+  Users:     ['uid', 'email', 'name', 'phone', 'address', 'zip', 'updated_at', 'address2', 'contact_email'], // new columns go at the end
   Requests:  ['id', 'created_at', 'status', 'uid', 'name', 'phone', 'email', 'zip', 'product_id', 'preferred', 'notes'],
   TextQueue: ['id', 'created_at', 'order_id', 'phone', 'message', 'status', 'sent_at'],
   Settings:  ['key', 'value'],
@@ -339,7 +339,8 @@ function requestException(req, user) {
 function getProfile(req, user) {
   requireUser_(user);
   const u = findRow_('Users', 'uid', user.uid) || {};
-  return { email: user.email, isAdmin: user.isAdmin, name: u.name || '', phone: u.phone || '', address: u.address || '', zip: u.zip || '' };
+  return { email: user.email, isAdmin: user.isAdmin, name: u.name || '', phone: u.phone || '', address: u.address || '',
+           address2: u.address2 || '', zip: u.zip || '', contact_email: u.contact_email || user.email }; // confirmations go to the sign-in email unless changed
 }
 
 function saveProfile(req, user) {
@@ -356,10 +357,12 @@ function saveProfile(req, user) {
     if (a.verified && a.zip) zip = a.zip;
   }
   const phone = req.phone ? phone_(req.phone) : '';
+  const contact = email_(req.contact_email != null ? req.contact_email : req.email);
   withLock_(function () {
     upsert_('Users', 'uid', {
       uid: user.uid, email: user.email, name: clean_(req.name, 80), phone: phone,
-      address: address, zip: zip, updated_at: now_(),
+      address: address, address2: clean_(req.address2, 60), zip: zip, updated_at: now_(),
+      contact_email: contact && contact !== String(user.email || '').toLowerCase() ? contact : '',
     });
   });
   return getProfile(req, user);

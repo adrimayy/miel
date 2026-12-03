@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-04b"></script>
-<script type="module" src="js/cart.js?v=2026-12-04b"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-04b">
+<script type="module" src="js/i18n.js?v=2026-12-04c"></script>
+<script type="module" src="js/cart.js?v=2026-12-04c"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-04c">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -113,13 +113,13 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-04b";
-import { getLang, t } from "./js/i18n.js?v=2026-12-04b";
+import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-04c";
+import { getLang, t } from "./js/i18n.js?v=2026-12-04c";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-04b";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-04b";
-const appReady = import("./js/app.js?v=2026-12-04b");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-04c";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-04c";
+const appReady = import("./js/app.js?v=2026-12-04c");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -418,10 +418,13 @@ async function init() {
     $("who").textContent = `Signed in as ${user.email}.`;
     $("saveWrap").hidden = false;
     const p = await api("getProfile");
-    for (const k of ["name", "phone", "address", "zip"]) if (p[k] && !$(k).value) $(k).value = p[k].replace(/^\+1/, "");
+    // Signed in: the account's saved details are the source of truth. They replace anything this phone
+    // remembered from before, but never a field the customer has already typed in on this visit.
+    const fromAcct = { name: p.name, phone: p.phone.replace(/^\+1/, ""), email: p.contact_email || p.email,
+      address: p.address, address2: p.address2, zip: p.zip };
+    for (const [k, v] of Object.entries(fromAcct)) if (v && !typed.has(k)) $(k).value = v;
     if ($("phone").value) checkPhone();
-    if (!$("email").value) $("email").value = p.email;
-    checkZip();
+    checkZip(); checkAddressSoon();
   }
 }
 
@@ -438,6 +441,13 @@ $("checkout").addEventListener("keydown", (e) => {
 });
 $("checkout").addEventListener("submit", (e) => { e.preventDefault(); payNow(); });
 $("checkout").addEventListener("input", saveDraft);
+// Fields the customer has typed in during this visit (kept across a reload of the tab).
+const typed = new Set((() => { try { return JSON.parse(sessionStorage.getItem("miel-typed") || "[]"); } catch (_) { return []; } })());
+$("checkout").addEventListener("input", (e) => {
+  if (!e.isTrusted || !e.target.id) return;
+  typed.add(e.target.id);
+  try { sessionStorage.setItem("miel-typed", JSON.stringify([...typed])); } catch (_) {}
+});
 $("checkout").addEventListener("change", saveDraft);
 for (const ev of ["input", "change"]) {
   $("zip").addEventListener(ev, () => {

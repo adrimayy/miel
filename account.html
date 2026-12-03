@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-04b"></script>
-<script type="module" src="js/cart.js?v=2026-12-04b"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-04b">
+<script type="module" src="js/i18n.js?v=2026-12-04c"></script>
+<script type="module" src="js/cart.js?v=2026-12-04c"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-04c">
 <title>Account · Miel</title>
 </head>
 <body>
@@ -62,9 +62,12 @@
     <p class="field-err" id="nameErr" role="alert" hidden></p>
     <p><label>Phone <input id="phone" type="tel" autocomplete="tel"></label></p>
     <p class="field-err" id="phoneErr" role="alert" hidden></p>
+    <p><label>Email, for confirmations <input id="cemail" type="email" autocomplete="email"></label></p>
+    <p class="field-err" id="cemailErr" role="alert" hidden></p>
     <p><label>Street address <input id="address" autocomplete="street-address"></label></p>
     <p class="small addr-msg" id="addrMsg" aria-live="polite" hidden></p>
-    <p><label>ZIP code <input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code"></label></p>
+    <div class="two"><label>Apt / unit <span class="muted">(optional)</span> <input id="address2" autocomplete="address-line2"></label>
+    <label>ZIP code <input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code"></label></div>
     <p class="field-err" id="zipErr" role="alert" hidden></p>
     <p><button type="button" class="btn" id="save">Save</button></p>
   </fieldset>
@@ -78,7 +81,7 @@ import {
   api, auth, onAuthStateChanged, signInGoogle, signInEmail, signUpEmail, resetPassword, logOut,
   sendLink, isLinkSignIn, finishLinkSignIn,
   $, qs, esc, money, authMessage,
-} from "./js/app.js?v=2026-12-04b";
+} from "./js/app.js?v=2026-12-04c";
 
 const msg = (t, bad) => { $("msg").textContent = t; $("msg").classList.toggle("msg-bad", !!(bad && t)); if (bad && t) $("msg").scrollIntoView({ block: "center", behavior: "smooth" }); };
 const next = qs("next");
@@ -175,20 +178,22 @@ async function checkAddr() {
   } catch (_) { showAddr(""); return { ok: true }; }
 }
 ["address", "zip"].forEach((k) => $(k).addEventListener("input", () => { clearTimeout(addrTimer); addrTimer = setTimeout(checkAddr, 700); }));
-["name", "phone"].forEach((k) => $(k).addEventListener("input", () => fieldError(k, "")));
+["name", "phone", "cemail"].forEach((k) => $(k).addEventListener("input", () => fieldError(k, "")));
 $("save").onclick = async () => {
   msg("");
   const errs = {};
   if (!$("name").value.trim()) errs.name = "Please enter your name.";
   if ($("phone").value.trim() && digits10($("phone").value).length !== 10) errs.phone = "Enter a 10-digit US number, like (631) 555-0100.";
-  ["name", "phone"].forEach((k) => fieldError(k, errs[k] || ""));
+  if ($("cemail").value.trim() && !EMAIL_OK.test($("cemail").value.trim())) errs.cemail = "That email doesn't look right.";
+  ["name", "phone", "cemail"].forEach((k) => fieldError(k, errs[k] || ""));
   clearTimeout(addrTimer);
   const a = await checkAddr();
-  const bad = ["name", "phone"].find((k) => errs[k]) || (!a.ok && a.field);
+  const bad = ["name", "phone", "cemail"].find((k) => errs[k]) || (!a.ok && a.field);
   if (bad) { $(bad).focus({ preventScroll: true }); $(bad).scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   $("save").disabled = true; $("save").textContent = "Saving…";
   try {
-    const p = await api("saveProfile", { name: $("name").value, phone: $("phone").value, address: $("address").value, zip: $("zip").value });
+    const p = await api("saveProfile", { name: $("name").value, phone: $("phone").value, contact_email: $("cemail").value.trim() || $("me").textContent,
+      address: $("address").value, address2: $("address2").value, zip: $("zip").value });
     fill(p);
     $("save").textContent = "Saved ✓";
     setTimeout(() => { $("save").textContent = "Save"; }, 1800);
@@ -199,7 +204,8 @@ $("save").onclick = async () => {
 function fill(p) {
   const d = String(p.phone || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
   $("name").value = p.name; $("phone").value = d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : (p.phone || "");
-  $("address").value = p.address; $("zip").value = p.zip;
+  $("address").value = p.address; $("address2").value = p.address2 || ""; $("zip").value = p.zip;
+  $("cemail").value = p.contact_email || p.email || ""; $("cemail").placeholder = p.email || "";
   $("adminLink").innerHTML = p.isAdmin ? '<a href="admin.html">Admin</a>' : "";
 }
 
