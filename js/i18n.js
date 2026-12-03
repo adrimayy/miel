@@ -41,7 +41,7 @@ export function spanishDates(str) {
 /* ---------- Words ---------- */
 const ES = {
   // header, home
-  "All bread": "Panes", "Account": "Cuenta", "Your order": "Tu pedido", "Delivery time": "Hora de entrega", "Free delivery to your door. You can change this again at checkout.": "Entrega gratis a tu puerta. Puedes cambiarlo de nuevo al pagar.", "Close": "Cerrar", "Free delivery to your door.": "Entrega gratis a tu puerta.", "Choose a time": "Elige un horario", "Miel": "Miel",
+  "All bread": "Panes", "Account": "Cuenta", "Your order": "Tu pedido", "Delivery time": "Hora de entrega", "Free delivery to your door. You can change this again at checkout.": "Entrega gratis a tu puerta. Puedes cambiarlo de nuevo al pagar.", "Close": "Cerrar", "Loading your details…": "Cargando tus datos…", "Free delivery to your door.": "Entrega gratis a tu puerta.", "Choose a time": "Elige un horario", "Miel": "Miel",
   "Sourdough · Free Hamptons delivery": "Masa madre · Entrega gratis en los Hamptons",
   "Bread, made slowly.": "Pan, hecho con calma.",
   "Naturally leavened loaves, made over Sunday and Monday, and brought to your door on Tuesday.":
