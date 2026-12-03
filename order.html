@@ -20,14 +20,14 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-03t"></script>
-<script type="module" src="js/cart.js?v=2026-12-03t"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03t">
+<script type="module" src="js/i18n.js?v=2026-12-03w"></script>
+<script type="module" src="js/cart.js?v=2026-12-03w"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03w">
 <title>Checkout · Miel</title>
 </head>
 <body>
 <div class="page checkout">
-<header class="top"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
+<header class="top inner"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
 <div class="cap" style="margin-top:12px">Checkout</div>
 <h1 class="serif" style="font-size:34px">Your order</h1>
 <p class="msg" id="msg">Loading…</p>
@@ -113,13 +113,13 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-03t";
-import { getLang, t } from "./js/i18n.js?v=2026-12-03t";
+import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-03w";
+import { getLang, t } from "./js/i18n.js?v=2026-12-03w";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-03t";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-03t";
-const appReady = import("./js/app.js?v=2026-12-03t");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-03w";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-03w";
+const appReady = import("./js/app.js?v=2026-12-03w");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
