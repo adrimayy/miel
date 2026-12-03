@@ -202,6 +202,9 @@ function createOrder(req, user) {
   const place = checkAddress({ address: address, zip: zip });
   if (!place.ok) throw new Error(place.error);
   if (place.verified) { address = place.street; zip = place.zip; }
+  // Apartment/unit from its own field is kept even when the map tidies the street ("5 Pantigo Rd, East Hampton, Apt 2").
+  const unit = clean_(req.address2, 60);
+  if (unit && address.toLowerCase().indexOf(unit.toLowerCase()) < 0) address = address + ', ' + unit;
   const phone = phone_(req.phone);
   const email = email_(req.email || (user ? user.email : ''));
 
@@ -865,7 +868,7 @@ function zips_() {
   // If the saved list got mangled (e.g. Sheets turned it into one big number), use the default Hamptons list.
   return list.length ? list : DEFAULT_SETTINGS.allowed_zips.split(',');
 }
-function zip_(z) { return String(z || '').trim().slice(0, 5); }
+function zip_(z) { const m = String(z || '').match(/\d{5}/); return m ? m[0] : String(z || '').trim().slice(0, 5); } // "11937-1234" → "11937"
 function clean_(s, max) { return String(s == null ? '' : s).trim().slice(0, max); }
 function phone_(p) {
   let d = String(p || '').replace(/\D/g, '');
@@ -874,7 +877,7 @@ function phone_(p) {
   return '+1' + d;
 }
 function email_(e) {
-  e = clean_(e, 120).toLowerCase();
+  e = clean_(e, 120).toLowerCase().replace(/\s+/g, '');
   if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error('That email address looks wrong.');
   return e;
 }
