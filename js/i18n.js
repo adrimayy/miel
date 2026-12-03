@@ -41,7 +41,7 @@ export function spanishDates(str) {
 /* ---------- Words ---------- */
 const ES = {
   // header, home
-  "All bread": "Todo el pan", "Account": "Cuenta", "Your order": "Tu pedido", "Miel": "Miel",
+  "All bread": "Panes", "Account": "Cuenta", "Your order": "Tu pedido", "Miel": "Miel",
   "Sourdough · Free Hamptons delivery": "Masa madre · Entrega gratis en los Hamptons",
   "Bread, made slowly.": "Pan, hecho con calma.",
   "Naturally leavened loaves, made over Sunday and Monday, and brought to your door on Tuesday.":

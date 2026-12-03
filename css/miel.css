@@ -1,10 +1,10 @@
 /* Miel: linen ground, ink text, Miel teal used sparingly, serif names, spaced caps labels. */
-@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=Josefin+Sans:wght@600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap");
 
 :root {
   --linen: #F5EFE4; --paper: #FBF8F2; --ink: #24302E; --muted: #5A625C; --rule: #E2D9C8;
   --teal: #51A8B1; --deep: #1D6B73; --deep-hover: #124a50;
-  --serif: "Cormorant Garamond", Georgia, serif; --caps: "Josefin Sans", system-ui, sans-serif;
+  --serif: "Cormorant Garamond", Georgia, serif; --caps: Inter, system-ui, -apple-system, sans-serif;
   --sans: Inter, system-ui, -apple-system, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -17,8 +17,8 @@ img { display: block; max-width: 100%; }
 .page { max-width: 520px; margin: 0 auto; padding: 0 22px 140px; }
 .page.wide { max-width: 1100px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 8px; }
-.top .wordmark { height: 46px; width: auto; }
-.top .wordmark.small { height: 34px; }
+.top .wordmark { height: 72px; width: auto; }
+.top .wordmark.small { height: 48px; }
 .icon-btn { width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--rule); background: var(--paper);
   display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-decoration: none; font-weight: 500; font-size: 14px; }
@@ -409,3 +409,9 @@ ul.lines { list-style: none; margin: 0; padding: 0; }
 .acct-order { color: var(--ink); text-decoration: none; }
 .acct-order:hover .line-name { color: var(--deep); }
 .home .bread-foot .amt { font-size: 16px; }
+
+/* Two typefaces only: Cormorant Garamond for headings, Inter for everything else (small caps labels included) */
+.cap, legend, th { letter-spacing: .16em; font-size: 11.5px; }
+@media (min-width: 900px) { .top .wordmark { height: 88px; } .top .wordmark.small { height: 56px; } }
+@media (max-width: 380px) { .top .wordmark.small { height: 42px; } }
+.top .back { white-space: nowrap; }
