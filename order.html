@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02o"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02o">
+<script type="module" src="js/cart.js?v=2026-12-02p"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02p">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -18,14 +18,10 @@
 
 <form id="checkout" class="co" autocomplete="on" novalidate>
 <div class="co-main">
-<fieldset class="o-who">
-  <legend>Who's ordering</legend>
-  <p id="who" class="small" style="margin:4px 0"></p>
-</fieldset>
-
 
 <fieldset class="o-contact">
   <legend>Contact</legend>
+  <p id="who" class="small muted" style="margin:6px 0 0"></p>
   <label>Name <input id="name" name="name" autocomplete="name" autocapitalize="words" enterkeyhint="next" required></label>
   <p class="field-err" id="nameErr" hidden></p>
   <label>Phone, for your order text <input id="phone" name="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="(631) 555-0100" required></label>
@@ -33,6 +29,7 @@
   <label>Email, optional, for a confirmation email <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
   <p class="field-err" id="emailErr" hidden></p>
   <p id="saveWrap" hidden><label class="inline"><input type="checkbox" id="saveProfile" checked> Save these details to my account</label></p>
+  <p id="rememberWrap"><label class="inline small"><input type="checkbox" id="remember" checked> Remember my details on this device for next time</label></p>
 </fieldset>
 
 <fieldset class="o-deliv">
@@ -40,11 +37,15 @@
   <p class="small muted" style="margin:4px 0 0">We deliver on Tuesday, 7–10am or 5–9pm. Orders close Saturday night, since the bread is made over Sunday and Monday.</p>
   <label>Street address <input id="address" name="address-line1" autocomplete="shipping address-line1" placeholder="House number and street" enterkeyhint="next" required></label>
   <p id="addrMsg" class="small addr-msg" aria-live="polite" hidden></p>
-  <label>Apt, suite or unit <span class="muted">(optional)</span> <input id="address2" name="address-line2" autocomplete="shipping address-line2" enterkeyhint="next"></label>
-  <label>ZIP code <input id="zip" name="postal-code" inputmode="numeric" autocomplete="shipping postal-code" enterkeyhint="done" required></label>
+  <div class="two">
+    <label>Apt / unit <span class="muted">(optional)</span> <input id="address2" name="address-line2" autocomplete="shipping address-line2" enterkeyhint="next"></label>
+    <label>ZIP code <input id="zip" name="postal-code" inputmode="numeric" autocomplete="shipping postal-code" enterkeyhint="done" required></label>
+  </div>
   <p id="zipMsg" class="small" style="margin:-4px 0 0;color:var(--deep)"></p>
-  <label>Delivery notes <span class="muted">(gate code, where to leave it)</span> <input id="notes" name="notes" autocomplete="off"></label>
-  <div class="two"><label>Day <select id="date"></select></label><label>Time <select id="time"></select></label></div>
+  <button type="button" class="link-btn small" id="addNotes">+ Add delivery notes (gate code, where to leave it)</button>
+  <label id="notesWrap" hidden>Delivery notes <span class="muted">(gate code, where to leave it)</span> <input id="notes" name="notes" autocomplete="off"></label>
+  <label>Delivery time <select id="time"></select></label>
+  <select id="date" hidden aria-hidden="true" tabindex="-1"></select>
   <button type="button" class="link-btn" id="noTime">None of these times work</button>
   <div id="exception" hidden>
     <label>What day and time would work? <input id="preferred"></label>
@@ -93,11 +94,11 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-02o";
+import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-02p";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02o";
-const appReady = import("./js/app.js?v=2026-12-02o");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02p";
+const appReady = import("./js/app.js?v=2026-12-02p");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -130,6 +131,8 @@ function remember(r, extra) {
   } catch (_) {}
 }
 function goToSuccess(r, paymentIntent) {
+  storeSaved();
+  try { localStorage.setItem("miel-last-items", JSON.stringify(lines().map((l) => ({ id: l.p.id, qty: l.qty })))); } catch (_) {}
   try { sessionStorage.removeItem("miel-checkout-draft"); } catch (_) {}
   busy("Paid! Loading your confirmation…");
   try { const m = JSON.parse(sessionStorage.getItem("miel-last-order")); m.paid = true; sessionStorage.setItem("miel-last-order", JSON.stringify(m)); } catch (_) {}
@@ -176,9 +179,12 @@ function fillDates() {
 }
 
 function fillTimes() {
-  const list = slots.filter((s) => s.date === $("date").value);
-  $("time").innerHTML = list.map((s) =>
-    `<option value="${esc(s.id)}">${esc(s.time_label)}</option>`).join("");
+  const keep = $("time").value;
+  $("time").innerHTML = slots.length
+    ? slots.map((s) => `<option value="${esc(s.id)}">${esc(s.date_label)} · ${esc(s.time_label)}</option>`).join("")
+    : `<option value="">No delivery times open</option>`;
+  const pick = slots.find((s) => s.id === keep) || slots.find((s) => s.date === $("date").value) ;
+  if (pick) $("time").value = pick.id;
   showWhen();
 }
 const slot = () => slots.find((s) => s.id === $("time").value);
@@ -317,6 +323,22 @@ function validate() {
 function saveDraft() {
   try { sessionStorage.setItem(DRAFT, JSON.stringify(Object.fromEntries(FIELDS.map((k) => [k, $(k).value])))); } catch (_) {}
 }
+const SAVED = "miel-my-details";
+const SAVED_FIELDS = ["name", "phone", "email", "address", "address2", "zip"];
+function loadSaved() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SAVED) || "null");
+    if (!d) return false;
+    SAVED_FIELDS.forEach((k) => { if (d[k] && !$(k).value) $(k).value = d[k]; });
+    return true;
+  } catch (_) { return false; }
+}
+function storeSaved() {
+  try {
+    if ($("remember").checked) localStorage.setItem(SAVED, JSON.stringify(Object.fromEntries(SAVED_FIELDS.map((k) => [k, details()[k]]))));
+    else localStorage.removeItem(SAVED);
+  } catch (_) {}
+}
 function loadDraft() {
   try {
     const d = JSON.parse(sessionStorage.getItem(DRAFT) || "{}");
@@ -345,6 +367,8 @@ async function init() {
   if (ws) { $("date").value = ws.date; fillTimes(); $("time").value = ws.id; showWhen(); }
   msg("");
   loadDraft();
+  if (loadSaved()) $("who").textContent = "Welcome back! Your details are filled in. Check them and pay.";
+  if ($("notes").value) { $("notesWrap").hidden = false; $("addNotes").hidden = true; }
   if ($("zip").value || $("address").value) checkZip();
   if ($("phone").value) checkPhone();
   renderLines();
@@ -352,7 +376,7 @@ async function init() {
   setupCard();
   api("ping").catch(() => {}); // wakes the backend up now, so paying later is quicker
   const next = encodeURIComponent("order.html");
-  $("who").innerHTML = `Checking out as a guest. <a href="account.html?next=${next}">Sign in or create an account</a> (optional).`;
+  if (!$("who").textContent) $("who").innerHTML = `No account needed. <a href="account.html?next=${next}">Sign in</a> to use saved details.`;
 
   // Then, in the background: is someone signed in? If so, fill in their saved details.
   user = await (await appReady).whenAuthReady();
@@ -376,7 +400,7 @@ $("checkout").addEventListener("keydown", (e) => {
   if (e.target.id === "code") { quote(); return; }
   const order = ["name", "phone", "email", "address", "address2", "zip", "notes"];
   const next = order[order.indexOf(e.target.id) + 1];
-  if (next) $(next).focus(); else e.target.blur();
+  if (next && !$(next).closest("[hidden]")) $(next).focus(); else e.target.blur();
 });
 $("checkout").addEventListener("submit", (e) => { e.preventDefault(); payNow(); });
 $("checkout").addEventListener("input", saveDraft);
@@ -406,7 +430,8 @@ $("name").addEventListener("input", () => { if ($("name").value.trim().length >=
 // Coming back with the browser's back button (e.g. after paying): don't leave the "working on it" screen up.
 window.addEventListener("pageshow", (e) => { if (e.persisted) { busy(false); $("pay").disabled = false; if (products.length) renderLines(); } });
 $("date").onchange = () => { fillTimes(); chooseSlot($("time").value); };
-$("time").onchange = () => { showWhen(); chooseSlot($("time").value); };
+$("time").onchange = () => { if (slot()) $("date").value = slot().date; showWhen(); chooseSlot($("time").value); };
+$("addNotes").onclick = () => { $("notesWrap").hidden = false; $("addNotes").hidden = true; $("notes").focus(); };
 $("address").onblur = () => { if (addrInput() !== addrKey) { clearTimeout(addrTimer); checkAddressNow(); } };
 $("noTime").onclick = () => { $("exception").hidden = !$("exception").hidden; };
 
@@ -442,9 +467,11 @@ async function payNow() {
   let r = null;
   try {
     // Don't start payment for an address that doesn't exist (the backend checks again too).
-    const place = addrInput() === addrKey ? addrResult : $("address").value.trim() ? await checkAddressNow() : null;
+    const [place, { error: cardError }] = await Promise.all([ // both checks at once
+      addrInput() === addrKey ? addrResult : $("address").value.trim() ? checkAddressNow() : null,
+      cardEls.submit(), // checks the card fields before anything is held
+    ]);
     if (place && !place.ok) { $("address").focus(); throw Object.assign(new Error(place.error), { field: "address" }); }
-    const { error: cardError } = await cardEls.submit(); // checks the card fields before anything is held
     if (cardError) throw cardError;
     busy("Holding your delivery time…");
     if (user && $("saveProfile").checked) api("saveProfile", details()).catch(() => {});
