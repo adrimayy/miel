@@ -54,7 +54,7 @@ async function fetchMenu() {
   return { ...cat, slots };
 }
 
-/** "Questions? Text or call Edna at (631) 555-0100 or email …" from the menu's contact details (blank if none set). */
+/** "Questions? Text or call Lucia at (631) 555-0100 or email …" from the menu's contact details (blank if none set). */
 export function contactLine(c) {
   if (!c || (!c.phone && !c.email)) return "";
   const who = c.name ? esc(c.name) : "us";

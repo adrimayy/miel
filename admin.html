@@ -132,11 +132,11 @@ function renderOrders() {
       const es = o.lang === "es";
       const when = es ? esDates(o.slot_label) : o.slot_label;
       links.push(`<a class="btn small" href="${sms(es
-        ? `¡Hola ${first}! Soy Edna de Miel. Tu pan llega mañana, ${when}, a ${o.address}. ¡Responde aquí si no vas a estar!`
-        : `Hi ${first}! This is Edna from Miel. Your bread arrives tomorrow, ${when}, at ${o.address}. Reply here if you won't be home!`)}">Reminder</a>`);
+        ? `¡Hola ${first}! Soy Lucia de Miel. Tu pan llega mañana, ${when}, a ${o.address}. ¡Responde aquí si no vas a estar!`
+        : `Hi ${first}! This is Lucia from Miel. Your bread arrives tomorrow, ${when}, at ${o.address}. Reply here if you won't be home!`)}">Reminder</a>`);
       links.push(`<a class="btn small outline" href="${sms(es
-        ? `¡Hola ${first}! Soy Edna de Miel. Tu pan va en camino y llega en unos 15 minutos.`
-        : `Hi ${first}! This is Edna from Miel. Your bread is on its way and will be there in about 15 minutes.`)}">On my way</a>`);
+        ? `¡Hola ${first}! Soy Lucia de Miel. Tu pan va en camino y llega en unos 15 minutos.`
+        : `Hi ${first}! This is Lucia from Miel. Your bread is on its way and will be there in about 15 minutes.`)}">On my way</a>`);
       if (es) links.push('<span class="small" style="color:var(--deep);font-weight:600">Español</span>');
       links.push(`<a class="btn small outline" href="sms:${esc(o.phone)}">Text</a>`, `<a class="btn small outline" href="tel:${esc(o.phone)}">Call</a>`);
     }

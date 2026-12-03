@@ -47,8 +47,8 @@ const DEFAULT_SETTINGS = {
   // Google account running this script. Replies go to reply_to (blank = the first ADMIN_EMAILS address).
   email_from: 'Miel <hello@mielhamptons.com>',
   reply_to: '',        // where customer replies go (blank = the first ADMIN_EMAILS address)
-  contact_phone: '6316446390', // shown to customers ("Questions? Text or call Edna at …"); blank hides it
-  contact_name: 'Edna',        // used in "Text Edna at …" and in the reminder texts she sends
+  contact_phone: '6316446390', // shown to customers ("Questions? Text or call Lucia at …"); blank hides it
+  contact_name: 'Lucia',       // used in "Text Lucia at …" and in the reminder texts she sends
   contact_email: '',           // optional address shown to customers on the site (e.g. hello@mielhamptons.com)
   auto_texts: 'FALSE',         // TRUE only if the Mac text relay is running; otherwise customers get emails
   max_quantity: '10',
@@ -121,6 +121,7 @@ function setup() {
     have[r.key] = true;
     // The old placeholder names become Miel (a name you've set yourself is left alone).
     if (r.key === 'business_name' && /^(Sourdough|Miel) \(demo\)$/.test(r.value)) update_('Settings', r._row, { value: 'Miel' });
+    if (r.key === 'contact_name' && r.value === 'Edna') update_('Settings', r._row, { value: 'Lucia' }); // she goes by Lucia
   });
   Object.keys(DEFAULT_SETTINGS).forEach(function (k) {
     if (!have[k]) append_('Settings', { key: k, value: DEFAULT_SETTINGS[k] });
