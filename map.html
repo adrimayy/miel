@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5EFE4">
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03a">
+<title>Opening maps · Miel</title>
+</head>
+<body>
+<div class="page">
+<h1 class="serif" id="title">Opening maps…</h1>
+<p class="small muted" id="addr"></p>
+<p id="links" class="small" hidden>If nothing opened: <a id="apple" href="#">Apple Maps</a> · <a id="google" href="#">Google Maps</a></p>
+</div>
+<script type="module">
+// Links in emails come here, so the address opens in the phone's own maps app.
+import { mapHref, appleMaps, googleMaps, isAndroid } from "./js/maps.js?v=2026-12-03a";
+const p = new URLSearchParams(location.search), a = (p.get("a") || "").slice(0, 300), go = p.get("go") === "1";
+document.getElementById("addr").textContent = a;
+document.getElementById("apple").href = appleMaps(a, go);
+document.getElementById("google").href = googleMaps(a, go);
+if (!a) { document.getElementById("title").textContent = "No address given"; }
+else {
+  location.replace(mapHref(a, go));
+  // Android without a maps app (or a blocked geo: link): fall back to Google Maps.
+  if (isAndroid) setTimeout(() => { if (document.visibilityState === "visible") location.replace(googleMaps(a, go)); }, 1500);
+  setTimeout(() => { document.getElementById("links").hidden = false; }, 1200);
+}
+</script>
+</body>
+</html>

@@ -277,3 +277,12 @@ button, a, .quick-add, .stepper button { touch-action: manipulation; -webkit-tap
   letter-spacing: .02em; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
 .lang-btn:hover { color: var(--deep); text-decoration-color: var(--teal); }
 html.i18n-wait body { visibility: hidden; }
+
+/* Order view page */
+.arrive { background: var(--paper); border-left: 3px solid var(--teal); border-radius: 4px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.arrive .muted, .arrive a.muted { color: var(--muted); font-size: 14px; }
+.totals { border-top: 1px solid var(--rule); margin-top: 4px; padding-top: 8px; }
+.trow { display: flex; justify-content: space-between; padding: 3px 0; font-size: 14px; color: var(--muted); }
+.trow span:last-child { color: var(--ink); }
+.trow.strong { font-weight: 600; font-size: 16px; color: var(--ink); }
+.find-link { text-align: center; margin: 28px 0 0; }
