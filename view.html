@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5EFE4">
+<link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
+<script>try{var q=(location.search.match(/[?&]lang=(es|en)\b/)||[])[1];var l=q||localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
+<script type="module" src="js/i18n.js?v=2026-12-03a"></script>
+<script type="module" src="js/cart.js?v=2026-12-03a"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03a">
+<meta name="robots" content="noindex">
+<title>Your order · Miel</title>
+</head>
+<body>
+<div class="page">
+<header class="top"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
+
+<div id="find" hidden>
+  <div class="cap" style="margin-top:14px">Your order</div>
+  <h1 class="serif">Find your order</h1>
+  <p class="small muted" style="margin:0 0 8px">Your order number is in your confirmation email (for example, #7A7FB11E).</p>
+  <form id="findForm" novalidate>
+    <label>Order number <input id="oid" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" placeholder="7A7FB11E" required></label>
+    <label>Email or phone you ordered with <input id="who" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="go" required></label>
+    <p class="msg" id="findMsg"></p>
+    <button class="btn" id="findBtn" type="submit" style="width:100%">Show my order</button>
+  </form>
+</div>
+
+<div id="view" hidden>
+  <div class="cap" style="margin-top:14px" id="cap"></div>
+  <h1 class="serif" id="title"></h1>
+  <div class="arrive" id="arrive"></div>
+  <div class="rule-top" style="margin-top:18px"><span class="cap">Your order</span></div>
+  <div class="lines" id="lines"></div>
+  <div class="totals" id="totals"></div>
+  <p class="small muted" id="contact" hidden></p>
+  <p style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn outline" href="./">Back to the breads</a><button class="btn outline" id="share" type="button" hidden>Copy link to this order</button></p>
+</div>
+
+<p class="msg" id="loading"><span class="spinner small" aria-hidden="true"></span>Loading your order…</p>
+</div>
+<script type="module">
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-03a";
+import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-03a";
+import { esDates } from "./js/i18n.js?v=2026-12-03a";
+import { mapHref } from "./js/maps.js?v=2026-12-03a";
+
+const menu = loadMenu().catch(() => null);
+const STATUS = { paid: "Confirmed", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded", expired: "Cancelled" };
+
+async function show(o) {
+  const m = await menu;
+  const byId = {}; (m ? m.products : []).forEach((p) => { byId[p.id] = p; });
+  const when = esDates(o.slot_label);
+  $("cap").textContent = `Order #${o.id} · ${STATUS[o.status] || o.status}`;
+  $("title").textContent =
+    o.status === "delivered" ? "Delivered. Enjoy!" :
+    o.status === "paid" ? (o.first_name ? `Thank you, ${o.first_name}.` : "Thank you.") :
+    o.status === "refunded" ? "This order was refunded." : "This order was cancelled.";
+  const addr = `${o.address}, NY ${o.zip}`;
+  $("arrive").innerHTML =
+    (o.status === "paid" ? `<div>Arrives <b>${esc(when)}</b></div>` : o.status === "delivered" ? `<div>Delivered <b>${esc(when)}</b></div>` : `<div class="muted">Was for ${esc(when)}</div>`) +
+    `<div><a class="muted" href="${esc(mapHref(addr, false))}">${esc(addr)}</a></div>` +
+    (o.notes ? `<div class="muted">Note: ${esc(o.notes)}</div>` : "");
+  $("lines").innerHTML = o.items.map((l) => {
+    const p = byId[l.id];
+    const photo = p && p.photos && p.photos[0];
+    const name = p ? p.name : l.name; // the menu's name is already in the page's language
+    return `<div class="line">${photo ? `<img src="${esc(photo)}" alt="">` : `<span class="ph"></span>`}
+      <div class="line-main"><div class="line-top"><span class="line-name">${esc(name)}</span>${l.unit_cents ? `<span>${money(l.unit_cents * l.qty)}</span>` : ""}</div>
+      <span class="small muted">Qty ${l.qty}${l.unit_cents ? ` · ${money(l.unit_cents)} each` : ""}</span></div></div>`;
+  }).join("");
+  const row = (a, b, strong) => `<div class="trow${strong ? " strong" : ""}"><span>${a}</span><span>${b}</span></div>`;
+  $("totals").innerHTML =
+    (o.subtotal_cents ? row("Subtotal", money(o.subtotal_cents)) : "") +
+    (o.discount_cents ? row(`Discount (${esc(o.discount_code)})`, "−" + money(o.discount_cents)) : "") +
+    row("Delivery", "Free") + row(o.status === "refunded" ? "Total refunded" : "Total paid", money(o.total_cents), true);
+  const c = m && contactLine(m.contact); if (c) { $("contact").innerHTML = c; $("contact").hidden = false; }
+  $("loading").hidden = true; $("find").hidden = true; $("view").hidden = false;
+  // Keep a link that works later (and can be shared), without the email or phone in it.
+  if (o.key) {
+    const url = `${location.origin}${location.pathname}?o=${encodeURIComponent(o.id)}&k=${encodeURIComponent(o.key)}`;
+    history.replaceState(null, "", url);
+    if (navigator.clipboard || navigator.share) {
+      const phoneShare = navigator.share && /Mobi|Android|iPhone/.test(navigator.userAgent);
+      if (phoneShare) $("share").textContent = "Share this order";
+      $("share").hidden = false;
+      $("share").onclick = async () => {
+        try { if (phoneShare) await navigator.share({ title: `Miel order #${o.id}`, url }); else { await navigator.clipboard.writeText(url); $("share").textContent = "Link copied"; } } catch (_) {}
+      };
+    }
+  }
+  document.title = `Order #${o.id} · Miel`;
+}
+
+function showFind(message) {
+  $("loading").hidden = true; $("view").hidden = true; $("find").hidden = false;
+  if (qs("o")) $("oid").value = qs("o");
+  if (message) $("findMsg").textContent = message;
+  try { const d = JSON.parse(localStorage.getItem("miel-my-details") || "null"); if (d && !$("who").value) $("who").value = d.email || d.phone || ""; } catch (_) {}
+  ($("oid").value ? $("who") : $("oid")).focus({ preventScroll: true });
+}
+
+$("findForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const id = $("oid").value.replace(/[^a-z0-9]/gi, "").toUpperCase(), who = $("who").value.trim();
+  if (!id) { $("findMsg").textContent = "Add your order number."; $("oid").focus(); return; }
+  if (!who) { $("findMsg").textContent = "Add the email or phone you ordered with."; $("who").focus(); return; }
+  $("findBtn").disabled = true; $("findMsg").innerHTML = '<span class="spinner small" aria-hidden="true"></span>Looking…';
+  try { await show(await api("viewOrder", { order_id: id, contact: who })); }
+  catch (e) { $("findMsg").textContent = e.message; }
+  finally { $("findBtn").disabled = false; }
+};
+
+const id = qs("o"), key = qs("k");
+if (id && key) {
+  try { await show(await api("viewOrder", { order_id: id, key })); }
+  catch (e) { showFind("That link didn't work. Enter your order number and email or phone instead."); }
+} else showFind();
+</script>
+</body>
+</html>
