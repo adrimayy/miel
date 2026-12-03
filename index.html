@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02o"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02o">
+<script type="module" src="js/cart.js?v=2026-12-02p"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02p">
 <title>Miel</title>
 </head>
 <body>
@@ -17,6 +17,7 @@
   <p class="muted small" style="margin:0">Naturally leavened loaves, made over Sunday and Monday, and brought to your door on Tuesday.</p>
   <div class="rule-top" style="display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 14px"><span class="cap" style="color:var(--ink)">This week's loaves</span><span class="small muted" id="count"></span></div>
   <p class="msg" id="msg">Loading…</p>
+  <div class="again" id="again" hidden></div>
   <div class="breads" id="breads"></div>
 </div>
 <div class="bar"><div class="bar-in"><div class="bar-row">
@@ -24,8 +25,8 @@
   <a class="btn" id="orderNow" href="#">Order now</a>
 </div></div></div>
 <script type="module">
-import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-02o";
-import { cartCount } from "./js/cart.js?v=2026-12-02o";
+import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-02p";
+import { cartCount, cartLines, addToCart, setQty } from "./js/cart.js?v=2026-12-02p";
 try {
   const m = await loadMenu();
   document.title = m.business_name;
@@ -37,18 +38,38 @@ try {
   // Once breads are in the order, the button goes straight to it.
   const showButton = () => {
     const n = cartCount();
+    const sum = cartLines(m.products).reduce((t, l) => t + l.p.price_cents * l.qty, 0);
     $("orderNow").href = n ? "order.html" : firstHref;
-    $("orderNow").textContent = n ? `View order (${n})` : "Order now";
+    $("orderNow").textContent = n ? `Checkout · ${money(sum).replace(".00", "")}` : "Order now";
+    // Each card's quick-add button shows how many of that bread are in the order.
+    document.querySelectorAll("[data-add]").forEach((b) => {
+      const q = (cartLines(m.products).find((l) => l.p.id === b.dataset.add) || {}).qty || 0;
+      b.textContent = q ? `✓ ${q} · Add` : "+ Add"; b.classList.toggle("in", !!q);
+    });
   };
   showButton(); window.addEventListener("cartchange", showButton); window.addEventListener("pageshow", showButton);
   $("breads").innerHTML = m.products.map((p) => `
+    <div class="bread-wrap">
+    <button type="button" class="quick-add" data-add="${esc(p.id)}" aria-label="Add one ${esc(p.name)} to your order">+ Add</button>
     <a class="bread" href="product.html?bread=${encodeURIComponent(p.id)}">
       ${p.photos[0] ? `<img src="${esc(p.photos[0])}" alt="${esc(p.name)}" loading="lazy">` : `<img alt="">`}
       <span class="name">${esc(p.name)}</span>
       <span class="small muted">${esc(p.description)}</span>
-      <span class="row"><span>${money(p.price_cents).replace(".00", "")} · free delivery</span><span class="go">Order ›</span></span>
+      <span class="row"><span>${money(p.price_cents).replace(".00", "")} · free delivery</span></span>
       ${first ? `<span class="small muted">Arrives ${esc(first.date_label)}</span>` : ""}
-    </a>`).join("");
+    </a></div>`).join("");
+  document.querySelectorAll("[data-add]").forEach((b) => { b.onclick = () => addToCart(b.dataset.add, 1); });
+  showButton();
+  // Returning customer: one tap puts last time's breads in the order and goes to checkout.
+  try {
+    const last = JSON.parse(localStorage.getItem("miel-last-items") || "[]").filter((x) => m.products.some((p) => p.id === x.id));
+    if (last.length && !cartCount()) {
+      const text = last.map((x) => `${x.qty} × ${esc(m.products.find((p) => p.id === x.id).name)}`).join(", ");
+      $("again").innerHTML = `<span><span class="small muted" style="display:block">Same as last time?</span>${text}</span><button type="button" class="btn small" id="againBtn">Order again</button>`;
+      $("again").hidden = false;
+      $("againBtn").onclick = () => { last.forEach((x) => setQty(x.id, x.qty)); location.href = "order.html"; };
+    }
+  } catch (_) {}
   $("msg").textContent = m.products.length ? "" : "Nothing on the menu right now.";
 } catch (e) { $("msg").textContent = e.message; }
 </script>
