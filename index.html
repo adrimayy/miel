@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-03n"></script>
-<script type="module" src="js/cart.js?v=2026-12-03n"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03n">
+<script type="module" src="js/i18n.js?v=2026-12-03o"></script>
+<script type="module" src="js/cart.js?v=2026-12-03o"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03o">
 <title>Miel · Sourdough delivered in the Hamptons</title>
 </head>
 <body>
@@ -43,8 +43,13 @@
   <p class="small find-link"><a href="view.html">Find my order</a></p>
   <footer class="site-foot"><span>Miel · East Hampton, NY</span><a class="ig" href="https://www.instagram.com/miel.bbs/" target="_blank" rel="noopener" aria-label="Miel on Instagram"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg><span translate="no">@miel.bbs</span></a></footer>
 </div>
+<dialog class="sheet" id="whenSheet" aria-labelledby="whenTitle"><form method="dialog">
+  <div class="sheet-head"><h2 class="serif" id="whenTitle">Delivery time</h2><button class="sheet-x" value="close" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+  <p class="small muted" style="margin:0 0 6px">Free delivery to your door. You can change this again at checkout.</p>
+  <div id="whenList"></div>
+</form></dialog>
 <div class="bar" id="homeBar"><div class="bar-in">
-  <div class="bar-row when"><a class="bar-order" id="barOrder" href="order.html" hidden><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Your order</span><span class="bar-count" id="barCount"></span></a><span id="next" style="font-weight:500">…</span><span class="small muted" id="nextNote">Order by Saturday</span></div>
+  <div class="bar-row when"><a class="bar-order" id="barOrder" href="order.html" hidden><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Your order</span><span class="bar-count" id="barCount"></span></a><button type="button" class="when-btn" id="whenBtn" aria-haspopup="dialog"><span id="next">…</span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="small muted" id="nextNote">Order by Saturday</span></div>
   <a class="btn block" id="orderNow" href="#">Order now</a>
 </div></div>
 <script>
@@ -63,17 +68,35 @@
 })();
 </script>
 <script type="module">
-import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-03n";
+import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-03o";
 const MINUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const PLUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-import { cartCount, cartLines, addToCart, setQty, cartItems } from "./js/cart.js?v=2026-12-03n";
+import { cartCount, cartLines, addToCart, setQty, cartItems, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-03o";
 try {
   const m = await loadMenu();
   if (m.business_name && m.business_name !== "Miel") document.title = `${m.business_name} · Sourdough delivered in the Hamptons`;
-  const first = m.slots.find((s) => s.preferred) || m.slots[0]; // Tuesday morning is the main delivery
+  const def = m.slots.find((s) => s.preferred) || m.slots[0]; // Tuesday morning is the main delivery
   $("count").textContent = m.products.length === 1 ? "1 bread" : `${m.products.length} breads`;
-  $("next").textContent = first ? first.label : "No times open";
-  if (first && first.order_by) $("nextNote").textContent = `Order by ${first.order_by.replace(" night", "")}`.replace(/\((\w+) (\d+)\)/, "($1\u00a0$2)"); // keep "(Dec 5)" together
+  // The bar shows the delivery time the customer picked (or the usual one); tapping it opens the list of times.
+  const showWhen = () => {
+    const first = m.slots.find((s) => s.id === chosenSlot()) || def;
+    $("next").textContent = first ? first.label : "No times open";
+    $("nextNote").textContent = first && first.order_by ? `Order by ${first.order_by.replace(/ (night|en la noche)/, "")}`.replace(/\((\w+) (\d+)\)/, "($1\u00a0$2)") : ""; // keep "(Dec 5)" together
+    $("whenBtn").setAttribute("aria-label", first ? `Delivery: ${first.label}. Change` : "No times open");
+    return first;
+  };
+  showWhen();
+  $("whenBtn").disabled = !m.slots.length;
+  $("whenBtn").onclick = () => {
+    const cur = showWhen(), days = [];
+    m.slots.forEach((x) => { let d = days.find((g) => g.date === x.date); if (!d) days.push(d = { date: x.date, label: x.date_label, by: x.order_by, items: [] }); d.items.push(x); });
+    $("whenList").innerHTML = days.map((d) => `<div class="when-day"><div class="when-date"><span>${esc(d.label)}</span>${d.by ? `<span class="small muted">Order by ${esc(d.by.replace(/ (night|en la noche)/, ""))}</span>` : ""}</div>` +
+      d.items.map((x) => `<button type="button" class="when-opt${cur && x.id === cur.id ? " on" : ""}" data-slot="${esc(x.id)}" aria-pressed="${cur && x.id === cur.id}"><span>${esc(x.time_label)}</span><span class="tick" aria-hidden="true"></span></button>`).join("") + `</div>`).join("");
+    $("whenList").querySelectorAll("[data-slot]").forEach((b) => { b.onclick = () => { chooseSlot(b.dataset.slot); showWhen(); $("whenSheet").close(); }; });
+    if ($("whenSheet").showModal) $("whenSheet").showModal(); else $("whenSheet").setAttribute("open", "");
+    ($("whenList").querySelector(".on") || $("whenList").querySelector("button"))?.focus();
+  };
+  $("whenSheet").addEventListener("click", (e) => { if (e.target === $("whenSheet")) $("whenSheet").close(); }); // tap outside closes
   const maxQty = m.max_quantity || 10;
   const firstHref = m.products.length ? "product.html?bread=" + encodeURIComponent(m.products[0].id) : "#";
   // Once breads are in the order, the button goes straight to it.
