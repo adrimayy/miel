@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-03d"></script>
-<script type="module" src="js/cart.js?v=2026-12-03d"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03d">
+<script type="module" src="js/i18n.js?v=2026-12-03e"></script>
+<script type="module" src="js/cart.js?v=2026-12-03e"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03e">
 <title>Account · Miel</title>
 </head>
 <body>
@@ -39,14 +39,14 @@
   <fieldset>
     <legend>Or use your email</legend>
     <p><label>Email <input id="em" type="email" autocomplete="email"></label></p>
-    <p><button type="button" class="btn outline block" id="emailLink">Email me a sign-in link</button> (no password needed)</p>
+    <p><button type="button" class="btn outline block" id="emailLink">Email me a sign-in link</button><span class="small muted" style="display:block;text-align:center;margin-top:6px">(no password needed)</span></p>
     <p id="finishWrap" hidden><button type="button" class="btn" id="finishLink">Finish signing in</button></p>
     <p><label>Password <input id="pw" type="password" autocomplete="current-password"></label></p>
-    <p>
-      <button type="button" class="btn small" id="signin">Sign in</button>
-      <button type="button" class="btn outline small" id="signup">Create account</button>
-      <button type="button" class="link-btn" id="forgot">Forgot password</button>
-    </p>
+    <div class="two" style="margin-top:14px">
+      <button type="button" class="btn" id="signin">Sign in</button>
+      <button type="button" class="btn outline" id="signup">Create account</button>
+    </div>
+    <p style="text-align:center;margin:6px 0 0"><button type="button" class="link-btn" id="forgot">Forgot password</button></p>
   </fieldset>
 </div>
 
@@ -70,7 +70,7 @@ import {
   api, auth, onAuthStateChanged, signInGoogle, signInEmail, signUpEmail, resetPassword, logOut,
   sendLink, isLinkSignIn, finishLinkSignIn,
   $, qs, esc, money, authMessage,
-} from "./js/app.js?v=2026-12-03d";
+} from "./js/app.js?v=2026-12-03e";
 
 const msg = (t) => { $("msg").textContent = t; };
 const next = qs("next");
@@ -139,10 +139,11 @@ onAuthStateChanged(auth, async (user) => {
     const [p, orders] = await Promise.all([api("getProfile"), api("myOrders")]);
     fill(p);
     $("orders").innerHTML = orders.length
-      ? "<ul>" + orders.map((o) =>
-          `<li>#${esc(o.id)} · ${esc(o.created_at)} · ${esc(o.summary || o.quantity + " × " + o.product_name)} · ` +
-          `delivery ${esc(o.slot_label)} · ${money(o.total_cents)} · ${esc(o.status)} · ` +
-          `<a href="view.html?o=${encodeURIComponent(o.id)}&k=${encodeURIComponent(o.key || "")}">View</a></li>`).join("") + "</ul>"
+      ? '<div class="lines">' + orders.map((o) =>
+          `<a class="line acct-order" href="view.html?o=${encodeURIComponent(o.id)}&k=${encodeURIComponent(o.key || "")}"><div class="line-main">` +
+          `<div class="line-top"><span class="line-name">${esc(o.summary || o.quantity + " × " + o.product_name)}</span><span>${money(o.total_cents)}</span></div>` +
+          `<span class="small muted">${esc(o.slot_label)} · ${({ paid: "Confirmed", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded", expired: "Cancelled" })[o.status] || esc(o.status)}</span>` +
+          `</div></a>`).join("") + "</div>"
       : "<p>No orders yet.</p>";
   } catch (e) { msg(e.message); }
 });

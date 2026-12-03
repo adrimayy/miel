@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-03d"></script>
-<script type="module" src="js/cart.js?v=2026-12-03d"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03d">
+<script type="module" src="js/i18n.js?v=2026-12-03e"></script>
+<script type="module" src="js/cart.js?v=2026-12-03e"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03e">
 <title>Order confirmed · Miel</title>
 </head>
 <body>
@@ -33,25 +33,30 @@
 <p id="status" class="small muted"><span class="spinner small" aria-hidden="true"></span>Confirming with the bakery. This takes a few seconds.</p>
 <div id="out"></div>
 <p id="contact" class="small muted" hidden></p>
-<p style="margin-top:24px"><a class="btn outline" href="./">Back to the breads</a></p>
+<p style="margin-top:22px"><a class="btn outline" href="./">Back to the breads</a></p>
 
 </div>
 <script type="module">
-import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-03d";
-import { clearCart } from "./js/cart.js?v=2026-12-03d";
-import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-03d";
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-03e";
+import { clearCart } from "./js/cart.js?v=2026-12-03e";
+import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-03e";
 // The menu first: it has the contact details and (in Spanish) the breads' Spanish names.
-await loadMenu().then((m) => { const t = contactLine(m.contact); if (t) { $("contact").innerHTML = t; $("contact").hidden = false; } }).catch(() => {});
+let menu = null;
+await loadMenu().then((m) => { menu = m; const t = contactLine(m.contact); if (t) { $("contact").innerHTML = t; $("contact").hidden = false; } }).catch(() => {});
 const pi = qs("payment_intent"), oid = qs("order");
 
 function show(o) {
   $("title").textContent = o.id ? `Order #${o.id} confirmed` : "Order confirmed";
   const ls = o.items && o.items.length ? o.items : [{ qty: o.quantity, name: o.product_name }];
+  const photo = (name) => { const p = (menu ? menu.products : []).find((x) => x.name === name || x.name_en === name); return p && p.photos[0]; };
   $("out").innerHTML =
-    `<ul class="plain">${ls.map((l) => `<li>${l.qty} × ${esc(l.name)}</li>`).join("")}</ul>` +
-    `<p>Delivery: ${esc(o.slot_label)}</p>` +
-    `<p>Total paid: ${money(o.total_cents)}${o.discount_code ? " (code " + esc(o.discount_code) + ")" : ""}</p>` +
-    (o.has_email ? "<p>A confirmation email is on its way, and we'll email you a reminder the evening before.</p>" : "") +
+    `<div class="arrive"><div>Arrives <b>${esc(o.slot_label)}</b></div>` +
+      (o.has_email ? `<div class="muted">A confirmation email is on its way, and we'll email you a reminder the evening before.</div>` : "") + `</div>` +
+    `<div class="rule-top" style="margin-top:18px"><span class="cap">Your order</span></div>` +
+    `<ul class="lines">${ls.map((l) => `<li class="line">${photo(l.name) ? `<img src="${esc(photo(l.name))}" alt="">` : `<span class="ph"></span>`}<div class="line-main"><span class="line-name">${esc(l.name)}</span><span class="small muted">Qty ${l.qty}</span></div></li>`).join("")}</ul>` +
+    `<div class="totals"><div class="trow"><span>Delivery</span><span>Free</span></div>` +
+      (o.discount_code ? `<div class="trow"><span>Discount</span><span translate="no">${esc(o.discount_code)}</span></div>` : "") +
+      `<div class="trow strong"><span>Total paid</span><span>${money(o.total_cents)}</span></div></div>` +
     (o.key ? `<p><a href="view.html?o=${encodeURIComponent(o.id)}&k=${encodeURIComponent(o.key)}">View or share this order</a></p>` : "");
 }
 
