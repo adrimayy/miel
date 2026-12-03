@@ -40,7 +40,7 @@ export function cartLines(products) {
 /** Updates every bag icon's count on the page. */
 export function showCount() {
   const n = cartCount();
-  document.querySelectorAll("[data-cart-count]").forEach((el) => { el.textContent = n; el.hidden = !n; });
+  document.querySelectorAll("[data-cart-count]").forEach((el) => { el.innerHTML = `<span class="num">${n}</span>`; el.hidden = !n; });
   document.querySelectorAll("[data-cart-link]").forEach((el) => el.setAttribute("aria-label", n ? `Your order, ${n} ${n === 1 ? "loaf" : "loaves"}` : "Your order"));
 }
 window.addEventListener("storage", (e) => { if (e.key === KEY) { memory = read(); showCount(); window.dispatchEvent(new Event("cartchange")); } });

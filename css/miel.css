@@ -617,9 +617,9 @@ p, .small, label, .oc-items { text-wrap: pretty; }
   .top.inner > .icons { justify-self: end; }
 }
 /* Count badges: digits optically centred in the circle */
-.bar-count, .bag-count { font-variant-numeric: lining-nums tabular-nums; line-height: 1; padding-top: 0; padding-bottom: 0; text-box: trim-both cap alphabetic; }
+.bar-count, .bag-count { font-variant-numeric: lining-nums tabular-nums; line-height: 1; padding-top: 0; padding-bottom: 0; }
 /* Browsers without text-box trimming draw serif digits a little high on iPhone; nudge them there only */
-@supports not (text-box: trim-both cap alphabetic) { @supports (-webkit-touch-callout: none) { .bar-count, .bag-count { padding-top: 2px; } } }
+
 .bar-count { min-width: 20px; height: 20px; font-size: 12px; border-radius: 10px; }
 .bar-order { align-items: center; }
 /* Home bar: delivery time on one line, the order-by note quietly underneath (left-aligned, both languages) */
@@ -649,3 +649,9 @@ input.invalid, input[aria-invalid="true"] { border-color: #A23B2C !important; bo
 @supports not (text-box: trim-both cap alphabetic) { .btn.google-btn svg { position: relative; top: -1px; } }
 p + p.field-err, p + p.addr-msg { margin-top: -10px; }
 .two .btn { white-space: nowrap; letter-spacing: .1em; padding-left: 10px; padding-right: 10px; }
+/* Header bag badge: centred the same way as the bar badge (grid), not by line height */
+.bag-count { display: grid; place-items: center; line-height: 1; padding: 0 5px; }
+.bag-count[hidden] { display: none; }
+/* The number sits in a box trimmed to the digit's own height, so the circle centres the digit itself (same in Safari and Chrome) */
+.bar-count .num, .bag-count .num { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
+@supports not (text-box: trim-both cap alphabetic) { .bar-count .num, .bag-count .num { position: relative; top: .06em; } }
