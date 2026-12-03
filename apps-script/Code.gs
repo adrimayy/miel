@@ -672,7 +672,7 @@ function contactInfo_() {
            email: String(st.contact_email || '').trim() };
 }
 /** Opens the address in the phone's own maps app (Apple Maps on iPhone/Mac, the default app on Android, else Google Maps). */
-function mapsUrl_(o, pin) { return SITE_URL + '/map.html#' + (pin ? '' : 'go=1&') + 'a=' + encodeURIComponent(o.address + ', NY ' + o.zip); }
+function mapsUrl_(o, pin) { return SITE_URL + '/map.html?' + (pin ? '' : 'go=1&') + 'a=' + encodeURIComponent(o.address + ', NY ' + o.zip); }
 /** All of a day's stops in order, as one Google Maps route from wherever you are. */
 function routeUrl_(orders) {
   const stops = orders.map(function (o) { return o.address + ', NY ' + o.zip; });
@@ -683,8 +683,8 @@ function routeUrl_(orders) {
 /* Texts your mom sends with one tap (they open in Messages, already written). */
 function sender_() { const st = settings_(), n = String(st.contact_name || '').trim(), b = st.business_name || 'Miel'; return n ? n + ' from ' + b : b; }
 /** Gmail blocks sms: links, so email buttons open our text page, which opens Messages with the text written.
- *  Everything after # stays in the phone (never sent to the website), so the customer's details stay private. */
-function smsLink_(phone, text) { return SITE_URL + '/text.html#to=' + encodeURIComponent(phone) + (text ? '&body=' + encodeURIComponent(text) : ''); }
+ *  (Normal ?parameters: Gmail's link redirect drops anything after # on iPhone.) */
+function smsLink_(phone, text) { return SITE_URL + '/text.html?to=' + encodeURIComponent(phone) + (text ? '&body=' + encodeURIComponent(text) : ''); }
 function senderEs_() { const st = settings_(), n = String(st.contact_name || '').trim(), b = st.business_name || 'Miel'; return n ? n + ' de ' + b : b; }
 function reminderText_(o) {
   const f = String(o.name || '').split(' ')[0];
