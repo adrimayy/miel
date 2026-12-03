@@ -272,3 +272,8 @@ input, select, textarea { font-size: 16px; }
 button, a, .quick-add, .stepper button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .contact-links { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-right: 6px; }
 .contact-links .btn.small { min-height: 32px; padding: 0 10px; font-size: 13px; }
+/* Language switch: visible, but quiet */
+.lang-btn { background: none; border: 0; padding: 0 6px; min-height: 44px; color: var(--muted); font: 500 13px var(--sans);
+  letter-spacing: .02em; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.lang-btn:hover { color: var(--deep); text-decoration-color: var(--teal); }
+html.i18n-wait body { visibility: hidden; }

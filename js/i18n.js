@@ -1,0 +1,221 @@
+// English / Spanish. The page is written in English; when Spanish is chosen, every bit of English text
+// (including text the page adds later) is swapped for its Spanish version below. Dates and times are
+// rewritten too ("Tue, Dec 8, 7am–10am" → "mar 8 de dic, 7–10 a. m.").
+const KEY = "miel-lang";
+
+function pick() {
+  try { const s = localStorage.getItem(KEY); if (s === "en" || s === "es") return s; } catch (_) {}
+  return /^es\b/i.test(navigator.language || "") ? "es" : "en";
+}
+const lang = pick();
+export const getLang = () => lang;
+export function setLang(l) { try { localStorage.setItem(KEY, l); } catch (_) {} location.reload(); }
+
+/* ---------- Dates and times ---------- */
+const WD = { Mon: "lun", Tue: "mar", Wed: "mié", Thu: "jue", Fri: "vie", Sat: "sáb", Sun: "dom" };
+const WDL = { Monday: "lunes", Tuesday: "martes", Wednesday: "miércoles", Thursday: "jueves", Friday: "viernes", Saturday: "sábado", Sunday: "domingo" };
+const MO = { Jan: "ene", Feb: "feb", Mar: "mar", Apr: "abr", May: "may", Jun: "jun", Jul: "jul", Aug: "ago", Sep: "sept", Oct: "oct", Nov: "nov", Dec: "dic" };
+const T = "(\\d{1,2})(?::(\\d\\d))?(am|pm)";
+function esTime(str) {
+  return str.replace(new RegExp(T + "\\s*[–-]\\s*" + T, "g"), (_, h1, m1, a1, h2, m2, a2) => {
+    const t = (h, m) => h + (m ? ":" + m : ""), mer = (a) => (a === "am" ? "a. m." : "p. m.");
+    return a1 === a2 ? `${t(h1, m1)}–${t(h2, m2)} ${mer(a2)}` : `${t(h1, m1)} ${mer(a1)}–${t(h2, m2)} ${mer(a2)}`;
+  }).replace(new RegExp("\\b" + T + "\\b", "g"), (_, h, m, a) => `${h}${m ? ":" + m : ""} ${a === "am" ? "a. m." : "p. m."}`);
+}
+/** Any English date/time pieces in a string, in Spanish (only when the page is in Spanish). */
+export function esDates(str) { return lang === "es" ? spanishDates(str) : str; }
+/** Same, always (e.g. a text to a Spanish-speaking customer from the English admin page). */
+export function spanishDates(str) {
+  if (!str) return str;
+  return esTime(String(str)
+    .replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\b/g, (_, w, m, d) => `${WD[w]} ${d} de ${MO[m]}`)
+    .replace(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) night \((Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\)/g,
+      (_, w, m, d) => `${WDL[w]} en la noche (${d} de ${MO[m]})`)
+    .replace(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) ([\d:apm]+) \((Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\)/g,
+      (_, w, t, m, d) => `${WDL[w]} ${t} (${d} de ${MO[m]})`));
+}
+
+/* ---------- Words ---------- */
+const ES = {
+  // header, home
+  "All bread": "Todo el pan", "Account": "Cuenta", "Your order": "Tu pedido", "Miel": "Miel",
+  "Sourdough · Free Hamptons delivery": "Masa madre · Entrega gratis en los Hamptons",
+  "Bread, made slowly.": "Pan, hecho con calma.",
+  "Naturally leavened loaves, made over Sunday and Monday, and brought to your door on Tuesday.":
+    "Panes de fermentación natural, hechos entre domingo y lunes, y llevados a tu puerta el martes.",
+  "This week's loaves": "Los panes de esta semana", "Loading…": "Cargando…", "Order now": "Ordenar ahora",
+  "No times open": "No hay horarios disponibles", "Tuesday delivery · Order by Saturday night": "Entrega el martes · Pide antes del sábado en la noche",
+  "Same as last time?": "¿Lo mismo que la última vez?", "Order again": "Pedir de nuevo", "1 bread": "1 pan",
+  "Nothing on the menu right now.": "No hay panes en el menú por ahora.",
+  // product
+  "Naturally leavened": "Fermentación natural", "Change": "Cambiar", "Day": "Día", "Time": "Hora",
+  "No delivery times are open right now.": "No hay horarios de entrega disponibles ahora.", "Ask for another time": "Pide otro horario",
+  "Add to order": "Agregar al pedido", "Mix any breads in one order": "Combina panes en un solo pedido",
+  "Free delivery · No fees": "Entrega gratis · Sin cargos", "Ingredients": "Ingredientes", "Size": "Tamaño", "Keeps": "Se conserva",
+  "One fewer": "Uno menos", "One more": "Uno más", "Close": "Cerrar", "Previous": "Anterior", "Next": "Siguiente", "Photos": "Fotos",
+  "Play video": "Reproducir video", "Video": "Video",
+  // checkout
+  "Checkout": "Finalizar pedido", "Contact": "Contacto", "Name": "Nombre", "Phone, for delivery day": "Teléfono, para el día de entrega",
+  "Email, for your confirmation": "Correo, para tu confirmación", "Save these details to my account": "Guardar estos datos en mi cuenta",
+  "Remember my details on this device for next time": "Recordar mis datos en este dispositivo para la próxima vez",
+  "Delivery · Hamptons only": "Entrega · Solo en los Hamptons",
+  "We deliver on Tuesday, 7–10am or 5–9pm. Orders close Saturday night, since the bread is made over Sunday and Monday.":
+    "Entregamos el martes, de 7 a 10 a. m. o de 5 a 9 p. m. Los pedidos cierran el sábado en la noche, porque el pan se hace entre domingo y lunes.",
+  "Street address": "Dirección", "House number and street": "Número y calle", "Apt / unit": "Apto / unidad", "(optional)": "(opcional)",
+  "ZIP code": "Código postal", "+ Add delivery notes (gate code, where to leave it)": "+ Agregar notas de entrega (código del portón, dónde dejarlo)",
+  "Delivery notes": "Notas de entrega", "(gate code, where to leave it)": "(código del portón, dónde dejarlo)",
+  "Delivery time": "Horario de entrega", "None of these times work": "Ninguno de estos horarios me funciona",
+  "What day and time would work?": "¿Qué día y hora te funcionan?",
+  "We'll use your name, ZIP, phone and email from this page to get back to you.": "Usaremos tu nombre, código postal, teléfono y correo de esta página para responderte.",
+  "Send request": "Enviar solicitud", "Sending…": "Enviando…", "Sent! We'll get back to you about that time.": "¡Enviado! Te responderemos sobre ese horario.",
+  "Breads": "Panes", "Your order is empty.": "Tu pedido está vacío.", "Choose your bread": "Elige tu pan", "+ Add another bread": "+ Agregar otro pan",
+  "Remove": "Quitar", "Express checkout · delivers": "Pago rápido · entrega", "(change below)": "(cámbialo abajo)", "or enter your details": "o escribe tus datos",
+  "Total": "Total", "Discount code": "Código de descuento", "Apply": "Aplicar", "Checking code…": "Revisando el código…",
+  "Payment": "Pago", "Loading the card form…": "Cargando el formulario de tarjeta…", "Pay": "Pagar",
+  "No account needed · Secure payment by Stripe": "Sin cuenta · Pago seguro con Stripe",
+  "No account needed.": "No necesitas cuenta.", "Sign in": "Inicia sesión", "to use saved details.": "para usar tus datos guardados.",
+  "Welcome back! Your details are filled in. Check them and pay.": "¡Qué gusto verte de nuevo! Tus datos ya están llenos. Revísalos y paga.",
+  "We deliver there.": "Entregamos ahí.", "Sorry, Hamptons only for now.": "Lo sentimos, por ahora solo en los Hamptons.",
+  "Checking address…": "Revisando la dirección…", "Add your 5-digit ZIP code.": "Agrega tu código postal de 5 dígitos.",
+  "Add your street address with the house number.": "Agrega tu dirección con el número de casa.",
+  "Please enter your name.": "Escribe tu nombre.", "Enter a 10-digit US number, like (631) 555-0100.": "Escribe un número de 10 dígitos, como (631) 555-0100.",
+  "We'll use this to reach you on delivery day.": "Lo usaremos para contactarte el día de la entrega.",
+  "We send your confirmation here.": "Aquí te mandamos la confirmación.", "That email doesn't look right.": "Ese correo no parece correcto.",
+  "Did you mean": "¿Quisiste decir", "Please check the highlighted details above.": "Revisa los datos marcados arriba.",
+  "Pick a delivery time first.": "Primero elige un horario de entrega.",
+  "Pick a delivery time, or use \"None of these times work\".": "Elige un horario de entrega, o usa \"Ninguno de estos horarios me funciona\".",
+  "The card form is still loading. Try again in a second.": "El formulario de tarjeta todavía está cargando. Intenta en un segundo.",
+  "Checking your details…": "Revisando tus datos…", "Holding your delivery time…": "Apartando tu horario de entrega…",
+  "Processing payment…": "Procesando el pago…", "Placing your order…": "Haciendo tu pedido…",
+  "Paid! Loading your confirmation…": "¡Pagado! Cargando tu confirmación…",
+  "This usually takes a few seconds. Please keep this page open.": "Normalmente tarda unos segundos. Por favor no cierres esta página.",
+  "Payment didn't go through.": "El pago no se completó.", "Payment didn't go through. No money was taken.": "El pago no se completó. No se cobró nada.",
+  "We couldn't reach the bakery. Check your connection and try again.": "No pudimos conectar con la panadería. Revisa tu conexión e intenta de nuevo.",
+  "The bakery's server is taking too long. Please try again.": "El servidor de la panadería está tardando. Intenta de nuevo.",
+  "The card form didn't load. Check your connection and refresh.": "El formulario de tarjeta no cargó. Revisa tu conexión y recarga la página.",
+  // messages from the backend
+  "Please add your email so we can send your confirmation.": "Agrega tu correo para mandarte la confirmación.",
+  "Please add your name.": "Escribe tu nombre.", "Please add your street address.": "Agrega tu dirección.",
+  "Please include the house number.": "Incluye el número de casa.",
+  "We couldn't find that address. Check the house number and street name.": "No encontramos esa dirección. Revisa el número y el nombre de la calle.",
+  "Sorry, we only deliver in the Hamptons right now.": "Lo sentimos, por ahora solo entregamos en los Hamptons.",
+  "Please enter a 10-digit US phone number.": "Escribe un teléfono de EE. UU. de 10 dígitos.",
+  "That email address looks wrong.": "Ese correo parece incorrecto.",
+  "That delivery time just filled up. Please pick another.": "Ese horario de entrega se acaba de llenar. Elige otro.",
+  "One of those breads is no longer available.": "Uno de esos panes ya no está disponible.",
+  "Each bread needs a quantity of at least 1.": "Cada pan necesita una cantidad de al menos 1.",
+  "That discount code is not valid.": "Ese código de descuento no es válido.", "That discount code has been used up.": "Ese código de descuento ya se usó por completo.",
+  "Your card was declined.": "Tu tarjeta fue rechazada.",
+  // confirmation
+  "Confirming your order…": "Confirmando tu pedido…", "Confirming with the bakery. This takes a few seconds.": "Confirmando con la panadería. Tarda unos segundos.",
+  "Back to the breads": "Volver a los panes", "Order confirmed": "Pedido confirmado", "Payment still processing": "El pago todavía se está procesando",
+  "Your bank is still confirming the payment. Refresh this page in a minute.": "Tu banco todavía está confirmando el pago. Recarga esta página en un minuto.",
+  "No money was taken.": "No se cobró nada.", "Try again": "Intenta de nuevo", "We couldn't find that order": "No encontramos ese pedido",
+  "✓ All set. Thank you!": "✓ Todo listo. ¡Gracias!",
+  "A confirmation email is on its way, and we'll email you a reminder the evening before.":
+    "Tu correo de confirmación va en camino, y te mandaremos un recordatorio la noche anterior.",
+  "Your payment went through. If this page doesn't update, your confirmation text and email will still arrive.":
+    "Tu pago se completó. Si esta página no se actualiza, igual te llegará la confirmación por correo.",
+  "or email": "o escribe a",
+  // account
+  "An account is optional: you can always check out as a guest.": "La cuenta es opcional: siempre puedes pedir como invitado.",
+  "Continue with Google": "Continuar con Google", "Or use your email": "O usa tu correo", "Email": "Correo",
+  "Email me a sign-in link": "Mándame un enlace para entrar", "(no password needed)": "(sin contraseña)", "Finish signing in": "Terminar de entrar",
+  "Password": "Contraseña", "Create account": "Crear cuenta", "Forgot password": "Olvidé mi contraseña", "Sign out": "Cerrar sesión",
+  "Signed in as": "Sesión iniciada como", "Saved delivery details": "Datos de entrega guardados", "Phone": "Teléfono", "Save": "Guardar",
+  "Saving…": "Guardando…", "Saved.": "Guardado.", "Your orders": "Tus pedidos", "No orders yet.": "Todavía no hay pedidos.",
+  "Enter your email first.": "Primero escribe tu correo.", "If that email has an account, a reset link is on its way.": "Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.",
+  "Enter the email you used, then tap Finish signing in.": "Escribe el correo que usaste y toca Terminar de entrar.",
+};
+// Bread names learned from the menu (English → Spanish), so "2 × Country Loaf" becomes "2 × Pan de campo".
+const TERMS = {};
+export function addTerms(map) { Object.assign(TERMS, map); }
+const RULES = [
+  [/^(\d+) × (.+)$/, (m) => `${m[1]} × ${m[2].split(", ").map((x) => TERMS[x] || x).join(", ")}`],
+  [/^(\d+) breads$/, (m) => `${m[1]} panes`],
+  [/^Checkout · (.+?)( ›)?$/, (m) => `Pagar · ${m[1]}${m[2] || ""}`],
+  [/^View order \((\d+)\)(.*)$/, (m) => `Ver pedido (${m[1]})${m[2]}`],
+  [/^Order by (.+) · Free delivery$/, (m) => `Pide antes del ${esDates(m[1])} · Entrega gratis`],
+  [/^Order by (.+)$/, (m) => `Pide antes del ${esDates(m[1])}`],
+  [/^Arrives(?: (.+))?$/, (m) => (m[1] ? `Llega el ${esDates(m[1])}` : "Llega el")],
+  [/^Add to order · (.+)$/, (m) => `Agregar al pedido · ${m[1]}`],
+  [/^Added (\d+) to your order ✓$/, (m) => `${m[1]} agregado${m[1] === "1" ? "" : "s"} a tu pedido ✓`],
+  [/^Add one (.+) to your order$/, (m) => `Agregar un ${m[1]} a tu pedido`],
+  [/^(\d+) (.+) in your order\. Add one more$/, (m) => `${m[1]} ${m[2]} en tu pedido. Agregar otro`],
+  [/^Your order, (\d+) loa(f|ves)$/, (m) => `Tu pedido, ${m[1]} ${m[1] === "1" ? "pan" : "panes"}`],
+  [/^Show (photo|video) (\d+)$/, (m) => `Ver ${m[1] === "photo" ? "foto" : "video"} ${m[2]}`],
+  [/^(.+), (photo|video) (\d+) of (\d+)$/, (m) => `${m[1]}, ${m[2] === "photo" ? "foto" : "video"} ${m[3]} de ${m[4]}`],
+  [/^One (fewer|more) (.+)$/, (m) => `${m[1] === "fewer" ? "Uno menos de" : "Uno más de"} ${m[2]}`],
+  [/^Up to (\d+) loaves per delivery\.$/, (m) => `Hasta ${m[1]} panes por entrega.`],
+  [/^You can order up to (\d+) loaves per delivery\.$/, (m) => `Puedes pedir hasta ${m[1]} panes por entrega.`],
+  [/^That address is in ZIP (\d+), outside our delivery area\.$/, (m) => `Esa dirección está en el código postal ${m[1]}, fuera de nuestra zona de entrega.`],
+  [/^Pay (\$[\d.,]+)$/, (m) => `Pagar ${m[1]}`],
+  [/^Subtotal (\S+)(?: · (\S+) −(\S+))? · Total (\S+) · Delivery included$/, (m) => `Subtotal ${m[1]}${m[2] ? ` · ${m[2]} −${m[3]}` : ""} · Total ${m[4]} · Entrega incluida`],
+  [/^Signed in as (.+)\.$/, (m) => `Sesión iniciada como ${m[1]}.`],
+  [/^Questions\? Text or call us at$/, () => "¿Preguntas? Escríbenos o llámanos al"],
+  [/^Questions\? Text or call (.+) at$/, (m) => `¿Preguntas? Escribe o llama a ${m[1]} al`],
+  [/^Questions\? Email$/, () => "¿Preguntas? Escribe a"],
+  [/^Order #(\w+) confirmed$/, (m) => `Pedido #${m[1]} confirmado`],
+  [/^Delivery: (.+)$/, (m) => `Entrega: ${esDates(m[1])}`],
+  [/^Total paid: (\S+)(?: \(code (.+)\))?$/, (m) => `Total pagado: ${m[1]}${m[2] ? ` (código ${m[2]})` : ""}`],
+  [/^Check (.+) for a sign-in link\.$/, (m) => `Revisa ${m[1]}: te mandamos un enlace para entrar.`],
+  [/^Express checkout · delivers$/, () => "Pago rápido · entrega"],
+];
+/** English → Spanish for one piece of text (or the text unchanged in English, or if there's no translation). */
+export function t(s) {
+  if (lang !== "es" || s == null) return s;
+  const str = String(s), core = str.trim();
+  if (!core) return str;
+  let out = ES[core] ?? TERMS[core];
+  if (out == null) for (const [re, fn] of RULES) { const m = core.match(re); if (m) { out = fn(m); break; } }
+  if (out == null) out = esDates(core);
+  return out === core ? str : str.replace(core, out);
+}
+
+/* ---------- Apply to the page, now and whenever the page changes ---------- */
+const ATTRS = ["placeholder", "aria-label", "title"];
+const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA"]);
+function doText(n) {
+  const p = n.parentElement;
+  if (!p || SKIP.has(p.tagName) || p.closest("[translate=no], .notranslate")) return;
+  const v = t(n.nodeValue);
+  if (v !== n.nodeValue) n.nodeValue = v;
+}
+function doEl(el) {
+  if (el.closest && el.closest("[translate=no], .notranslate")) return;
+  for (const a of ATTRS) if (el.hasAttribute && el.hasAttribute(a)) { const v = t(el.getAttribute(a)); if (v !== el.getAttribute(a)) el.setAttribute(a, v); }
+}
+function walk(root) {
+  if (root.nodeType === 3) return doText(root);
+  if (root.nodeType !== 1 || SKIP.has(root.tagName)) return;
+  doEl(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) n.nodeType === 3 ? doText(n) : doEl(n);
+}
+function langLink() {
+  const box = document.querySelector(".top .icons");
+  if (!box || box.querySelector(".lang-btn")) return;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "lang-btn notranslate";
+  b.textContent = lang === "es" ? "English" : "Español";
+  b.lang = lang === "es" ? "en" : "es";
+  b.setAttribute("aria-label", lang === "es" ? "Switch to English" : "Ver en español");
+  b.onclick = () => setLang(lang === "es" ? "en" : "es");
+  box.prepend(b);
+}
+function start() {
+  document.documentElement.lang = lang;
+  langLink();
+  if (lang === "es") {
+    walk(document.body);
+    new MutationObserver((list) => {
+      for (const m of list) {
+        if (m.type === "characterData") doText(m.target);
+        else if (m.type === "attributes") doEl(m.target);
+        else m.addedNodes.forEach(walk);
+      }
+    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+  document.documentElement.classList.remove("i18n-wait");
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
