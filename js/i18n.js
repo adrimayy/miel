@@ -143,7 +143,10 @@ const ES = {
   "This order was cancelled.": "Este pedido fue cancelado.", "Total refunded": "Total reembolsado",
   "Copy link to this order": "Copiar el enlace de este pedido", "Link copied": "Enlace copiado", "Share this order": "Compartir este pedido", "View or share this order": "Ver o compartir este pedido",
   "View": "Ver", "Opening maps…": "Abriendo mapas…", "No address given": "No hay dirección",
-  "If nothing opened:": "Si no se abrió nada:", "Delivery": "Entrega", "Free": "Gratis", "Total paid": "Total pagado",
+  "If nothing opened:": "Si no se abrió nada:", "Miel · Sourdough delivered in the Hamptons": "Miel · Masa madre a domicilio en los Hamptons",
+  "Order bread · Miel": "Pedir pan · Miel", "Your Miel order": "Tu pedido de Miel", "Page not found · Miel": "Página no encontrada · Miel",
+  "This page isn't here.": "Esta página no existe.", "The link may be old or mistyped.": "Puede que el enlace sea viejo o tenga un error.",
+  "See this week's bread": "Ver el pan de esta semana", "Miel · Sourdough bread": "Miel · Pan de masa madre", "Delivery": "Entrega", "Free": "Gratis", "Total paid": "Total pagado",
   // admin
   "Admin · Miel": "Administración · Miel", "View site": "Ver el sitio", "Orders": "Pedidos", "Menu": "Menú", "Times": "Horarios", "Codes": "Códigos",
   "Settings": "Ajustes", "To deliver": "Por entregar", "Delivered": "Entregado", "Delivered on": "Entregado el", "All": "Todos",
@@ -281,6 +284,9 @@ function start() {
   langLink();
   if (lang === "es") {
     walk(document.body);
+    // The tab title too, including when a page changes it later.
+    const tt = () => { const x = t(document.title); if (x !== document.title) document.title = x; };
+    tt(); const ti = document.querySelector("title"); if (ti) new MutationObserver(tt).observe(ti, { childList: true, characterData: true, subtree: true });
     new MutationObserver((list) => {
       for (const m of list) {
         if (m.type === "characterData") doText(m.target);
