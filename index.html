@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02s"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02s">
+<script type="module" src="js/cart.js?v=2026-12-02t"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02t">
 <title>Miel</title>
 </head>
 <body>
@@ -25,8 +25,9 @@
   <a class="btn" id="orderNow" href="#">Order now</a>
 </div></div></div>
 <script type="module">
-import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-02s";
-import { cartCount, cartLines, addToCart, setQty } from "./js/cart.js?v=2026-12-02s";
+import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-02t";
+const PLUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+import { cartCount, cartLines, addToCart, setQty } from "./js/cart.js?v=2026-12-02t";
 try {
   const m = await loadMenu();
   document.title = m.business_name;
@@ -44,7 +45,8 @@ try {
     // Each card's quick-add button shows how many of that bread are in the order.
     document.querySelectorAll("[data-add]").forEach((b) => {
       const q = (cartLines(m.products).find((l) => l.p.id === b.dataset.add) || {}).qty || 0;
-      b.textContent = q ? String(q) : "+"; b.classList.toggle("in", !!q);
+      if (q) b.textContent = String(q); else b.innerHTML = PLUS; // a drawn plus is exactly centered; a typed "+" sits low
+      b.classList.toggle("in", !!q);
       b.setAttribute("aria-label", q ? `${q} ${b.dataset.name} in your order. Add one more` : `Add one ${b.dataset.name} to your order`);
     });
   };
@@ -59,7 +61,7 @@ try {
     <div class="bread-foot">
       <a class="price" href="product.html?bread=${encodeURIComponent(p.id)}" tabindex="-1"><b class="amt">${money(p.price_cents).replace(".00", "")}</b>
         ${first ? `<span class="small muted" style="display:block">Arrives ${esc(first.date_label)}</span>` : ""}</a>
-      <button type="button" class="quick-add" data-add="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="Add one ${esc(p.name)} to your order">+</button>
+      <button type="button" class="quick-add" data-add="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="Add one ${esc(p.name)} to your order"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
     </div></div>`).join("");
   document.querySelectorAll("[data-add]").forEach((b) => { b.onclick = () => addToCart(b.dataset.add, 1); });
   showButton();
