@@ -480,3 +480,16 @@ input, select, textarea { font-family: var(--sans); }
   .bread img { aspect-ratio: 5 / 4; }
   .bread .name { font-size: 22px; }
 }
+
+/* Home on phones: a calm first screen (logo, a shorter photo, the headline), the order bar arrives with the breads */
+@media (max-width: 899px) {
+  .page.home .top .wordmark { height: 102px; }
+  .page.home .hero img { aspect-ratio: 4 / 3; object-position: 50% 50%; }
+  .page.home .hero-text .cap { margin-top: 18px !important; }
+  .page.home .hero-text h1.serif { margin: 6px 0 8px; }
+  .page.home .icon-btn { border-color: transparent; background: none; }
+  .page.home + .bar { transition: transform .3s ease, visibility 0s linear 0s; }
+  .page.home + .bar.tucked { transform: translateY(110%); visibility: hidden; box-shadow: none;
+    transition: transform .3s ease, visibility 0s linear .3s; }
+}
+@media (prefers-reduced-motion: reduce) { .page.home + .bar, .page.home + .bar.tucked { transition: none; } }
