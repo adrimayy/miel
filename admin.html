@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02w"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02w">
+<script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
+<script type="module" src="js/i18n.js?v=2026-12-02x"></script>
+<script type="module" src="js/cart.js?v=2026-12-02x"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02x">
 <title>Admin · Miel</title>
 </head>
 <body>
@@ -42,7 +44,8 @@
 
 </div>
 <script type="module">
-import { api, whenAuthReady, $, esc, money } from "./js/app.js?v=2026-12-02w";
+import { api, whenAuthReady, $, esc, money } from "./js/app.js?v=2026-12-02x";
+import { spanishDates as esDates } from "./js/i18n.js?v=2026-12-02x";
 
 let data = null;
 const msg = (t) => { $("msg").textContent = t; };
@@ -57,6 +60,8 @@ const SPEC = {
       { k: "name", label: "Name" },
       { k: "description", label: "Description" },
       { k: "price", label: "Price ($)", type: "number", get: (r) => dollars(r.price_cents), set: (o, v) => { o.price_cents = Math.round(Number(v) * 100); } },
+      { k: "name_es", label: "Name in Spanish" },
+      { k: "description_es", label: "Description in Spanish" },
       { k: "ingredients", label: "Ingredients" },
       { k: "size", label: "Size" },
       { k: "storage", label: "Keeps" },
@@ -122,10 +127,17 @@ function renderOrders() {
     const first = String(o.name || "").split(" ")[0];
     const links = [];
     if (o.phone) {
-      const from = "Edna from Miel";
       const sms = (t) => `sms:${esc(o.phone)}?&body=${encodeURIComponent(t)}`;
-      links.push(`<a class="btn small" href="${sms(`Hi ${first}! This is ${from}. Your bread arrives tomorrow, ${o.slot_label}, at ${o.address}. Reply here if you won't be home!`)}">Reminder</a>`);
-      links.push(`<a class="btn small outline" href="${sms(`Hi ${first}! This is ${from}. Your bread is on its way and will be there in about 15 minutes.`)}">On my way</a>`);
+      // In the customer's own language (they picked it on the site).
+      const es = o.lang === "es";
+      const when = es ? esDates(o.slot_label) : o.slot_label;
+      links.push(`<a class="btn small" href="${sms(es
+        ? `¡Hola ${first}! Soy Edna de Miel. Tu pan llega mañana, ${when}, a ${o.address}. ¡Responde aquí si no vas a estar!`
+        : `Hi ${first}! This is Edna from Miel. Your bread arrives tomorrow, ${when}, at ${o.address}. Reply here if you won't be home!`)}">Reminder</a>`);
+      links.push(`<a class="btn small outline" href="${sms(es
+        ? `¡Hola ${first}! Soy Edna de Miel. Tu pan va en camino y llega en unos 15 minutos.`
+        : `Hi ${first}! This is Edna from Miel. Your bread is on its way and will be there in about 15 minutes.`)}">On my way</a>`);
+      if (es) links.push('<span class="small" style="color:var(--deep);font-weight:600">Español</span>');
       links.push(`<a class="btn small outline" href="sms:${esc(o.phone)}">Text</a>`, `<a class="btn small outline" href="tel:${esc(o.phone)}">Call</a>`);
     }
     if (o.email) links.push(`<a class="btn small outline" href="mailto:${esc(o.email)}?subject=${encodeURIComponent("Your Miel order #" + o.id)}">Email</a>`);
