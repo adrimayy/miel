@@ -1,0 +1,1103 @@
+/**
+ * Sourdough ordering site — TEST backend.
+ * A Google Apps Script bound to the Google Sheet that acts as the database.
+ * See SETUP.md. Script properties it needs:
+ *   STRIPE_SECRET_KEY       sk_test_...  (this build refuses live keys)
+ *   STRIPE_PUBLISHABLE_KEY  pk_test_...  (sent to the order page so it can show the payment form)
+ *   FIREBASE_API_KEY   the apiKey from your Firebase web config
+ *   ADMIN_EMAILS       comma-separated admin emails (must be a verified email, e.g. Google sign-in)
+ *   RELAY_SECRET       optional: any long random string, used by the Mac text relay
+ *   GITHUB_TOKEN       fine-grained GitHub token with Contents: read and write on the site repo, so the
+ *                      backend can publish menu.json (what makes the pages load instantly)
+ *   SPREADSHEET_ID     only if this script was NOT opened from the Sheet's Extensions menu:
+ *                      the long ID in the Sheet's URL (between /d/ and /edit)
+ *
+ * Order statuses: pending_payment -> paid -> delivered, or cancelled / expired / refunded.
+ */
+
+const SHEETS = {
+  Products:  ['id', 'name', 'description', 'price_cents', 'sort', 'active', 'ingredients', 'size', 'storage', 'photos'],
+  Slots:     ['id', 'date', 'start', 'end', 'capacity', 'booked', 'active'],
+  Discounts: ['code', 'type', 'amount', 'max_uses', 'uses', 'active'],
+  Orders:    ['id', 'created_at', 'status', 'account_type', 'uid', 'name', 'phone', 'email', 'address', 'zip',
+              'product_id', 'product_name', 'quantity', 'slot_id', 'slot_label', 'discount_code',
+              'subtotal_cents', 'discount_cents', 'total_cents', 'notes', 'stripe_payment_id', 'paid_at',
+              'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified'],
+  Users:     ['uid', 'email', 'name', 'phone', 'address', 'zip', 'updated_at'],
+  Requests:  ['id', 'created_at', 'status', 'uid', 'name', 'phone', 'email', 'zip', 'product_id', 'preferred', 'notes'],
+  TextQueue: ['id', 'created_at', 'order_id', 'phone', 'message', 'status', 'sent_at'],
+  Settings:  ['key', 'value'],
+};
+
+const DEFAULT_SETTINGS = {
+  business_name: 'Miel',
+  // Hamptons-area ZIP codes. Edit this row in the Settings tab to change where you deliver.
+  allowed_zips: '11930,11932,11937,11942,11946,11954,11959,11960,11962,11963,11968,11975,11976,11977,11978',
+  min_days_ahead: '1',  // 1 = earliest delivery is tomorrow
+  // Weekly delivery times (the bread takes Sunday and Monday). Format: "Day HH:MM-HH:MM", separated by commas.
+  delivery_times: 'Tuesday 07:00-10:00, Tuesday 17:00-21:00',
+  preferred_day: 'Tuesday',  // picked by default on the site
+  delivery_capacity: '15',   // orders per delivery time; change it here or on the admin page's Slots table
+  order_cutoff_day: 'Saturday',
+  order_cutoff_time: '23:59',
+  weeks_ahead: '4',          // how many weeks ahead are open for ordering
+  delivery_note: 'Delivered Tuesday, 7–10am or 5–9pm · Order by Saturday night',
+  max_quantity: '10',
+  nightly_hour: '18', // 24-hour clock: when buyers get their night-before reminder and you get tomorrow's list
+};
+
+const ADMIN_PAGE = 'https://mielhamptons.com/admin.html';
+
+// Where the static menu file is published (GitHub Pages serves it next to the pages).
+const MENU_REPO = 'adrimayy/miel';
+const MENU_BRANCH = 'main';
+const MENU_PATH = 'menu.json';
+const MENU_SHEETS = { Products: true, Slots: true, Settings: true }; // edits here may change the menu
+
+const ACTIONS = {
+  // anyone
+  getCatalog: getCatalog, getSlots: getSlots, quote: quote, checkAddress: checkAddress,
+  ping: function () { return true; }, notifyOrder: notifyOrder,
+  createOrder: createOrder, confirmOrder: confirmOrder, cancelOrder: cancelOrder,
+  requestException: requestException,
+  // signed-in buyers
+  getProfile: getProfile, saveProfile: saveProfile, myOrders: myOrders,
+  // admins
+  adminData: adminData, adminSaveProduct: adminSaveProduct, adminRemoveProduct: adminRemoveProduct,
+  adminSaveSlot: adminSaveSlot, adminRemoveSlot: adminRemoveSlot,
+  adminSaveDiscount: adminSaveDiscount, adminRemoveDiscount: adminRemoveDiscount,
+  adminSetOrderStatus: adminSetOrderStatus, adminRefund: adminRefund,
+  adminSetRequestStatus: adminSetRequestStatus, adminSaveSetting: adminSaveSetting,
+  // Mac text relay
+  relayPull: relayPull, relayDone: relayDone,
+};
+
+/* ===================== HTTP entry points ===================== */
+
+function doGet() {
+  return ContentService.createTextOutput('Sourdough test API is running.');
+}
+
+function doPost(e) {
+  let out;
+  try {
+    const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const fn = ACTIONS[req.action];
+    if (!fn) throw new Error('Unknown action.');
+    const user = req.idToken ? verifyUser_(req.idToken) : null;
+    const data = fn(req, user);
+    if (data && data.__text !== undefined) return ContentService.createTextOutput(data.__text);
+    out = { ok: true, data: data };
+  } catch (err) {
+    out = { ok: false, error: String((err && err.message) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ===================== One-time setup ===================== */
+
+/** Run once from the Apps Script editor. Safe to run again. */
+function setup() {
+  const ss = ss_();
+  Object.keys(SHEETS).forEach(function (name) {
+    const s = ss.getSheetByName(name) || ss.insertSheet(name);
+    s.getRange('A:Z').setNumberFormat('@'); // keep everything as plain text (no auto dates)
+    s.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]);
+    s.setFrozenRows(1);
+  });
+
+  const have = {};
+  readAll_('Settings').forEach(function (r) {
+    have[r.key] = true;
+    // The old placeholder names become Miel (a name you've set yourself is left alone).
+    if (r.key === 'business_name' && /^(Sourdough|Miel) \(demo\)$/.test(r.value)) update_('Settings', r._row, { value: 'Miel' });
+  });
+  Object.keys(DEFAULT_SETTINGS).forEach(function (k) {
+    if (!have[k]) append_('Settings', { key: k, value: DEFAULT_SETTINGS[k] });
+  });
+
+  if (!readAll_('Products').length) {
+    append_('Products', { id: 'country-loaf', name: 'Country Loaf', description: 'Classic white sourdough.', price_cents: 1400, sort: 1, active: 'TRUE' });
+    append_('Products', { id: 'whole-wheat', name: 'Whole Wheat', description: 'Whole wheat sourdough.', price_cents: 1400, sort: 2, active: 'TRUE' });
+  }
+  // Earlier placeholder wording becomes the current one (wording you've written yourself is left alone).
+  readAll_('Settings').forEach(function (r) {
+    const old = { delivery_note: ['Delivered Tuesday mornings · Order by Saturday night', 'Delivered Tuesday morning or Monday night · Order by Saturday night'],
+                  delivery_times: ['Tuesday 08:00-12:00, Monday 18:00-21:00'] };
+    if (old[r.key] && old[r.key].indexOf(r.value) >= 0) { update_('Settings', r._row, { value: DEFAULT_SETTINGS[r.key] }); SETTINGS_CACHE = null; }
+  });
+  // Stop selling old times that aren't one of the weekly delivery times (any with orders stay as they are).
+  const weekly = weeklyTimes_().map(function (t) { return t.weekday + ' ' + t.start; });
+  readAll_('Slots').forEach(function (sl) {
+    if (isOn_(sl.active) && Number(sl.booked || 0) === 0 && weekly.indexOf(weekdayOf_(sl.date) + ' ' + hhmm_(sl.start)) < 0) update_('Slots', sl._row, { active: 'FALSE' });
+  });
+  ensureWeeklySlots_();
+  // The old sample "Seeded Rye" is really whole wheat: rename it once.
+  readAll_('Products').forEach(function (p) {
+    if (p.id === 'seeded-rye') update_('Products', p._row, { id: 'whole-wheat', name: 'Whole Wheat', description: 'Whole wheat sourdough.', photos: 'img/wheat-slices.jpg' });
+  });
+  // The "Raisin" loaf is really cranberry and walnut; it and Pepper Jack are $16 (a price you've changed yourself is left alone).
+  readAll_('Products').forEach(function (p) {
+    if (p.id === 'raisin') update_('Products', p._row, { id: 'cranberry-walnut', name: 'Cranberry Walnut',
+      description: 'Sourdough with dried cranberries and walnuts.', price_cents: Number(p.price_cents) === 1400 ? 1600 : p.price_cents,
+      photos: /raisin/.test(p.photos || '') ? 'img/cranberry.jpg|img/cranberry-loaf.jpg' : p.photos });
+    if (p.id === 'pepper-jack' && Number(p.price_cents) === 1400) update_('Products', p._row, { price_cents: 1600 });
+  });
+  // Add the Pepper Jack and Cranberry Walnut loaves if they aren't there yet.
+  const ids = readAll_('Products').map(function (p) { return p.id; });
+  if (ids.indexOf('pepper-jack') < 0) append_('Products', { id: 'pepper-jack', name: 'Pepper Jack', description: 'Sourdough with pepper jack cheese baked in.', price_cents: 1600, sort: 3, active: 'TRUE' });
+  if (ids.indexOf('cranberry-walnut') < 0) append_('Products', { id: 'cranberry-walnut', name: 'Cranberry Walnut', description: 'Sourdough with dried cranberries and walnuts.', price_cents: 1600, sort: 4, active: 'TRUE' });
+  // Sample photos (files live in the site's img folder) for the sample breads, if none set yet.
+  const samplePhotos = { 'country-loaf': 'img/country-1.jpg|img/country-2.jpg|img/country-video.mp4|img/country-video-2.mp4', 'whole-wheat': 'img/wheat-slices.jpg',
+                         'pepper-jack': 'img/pepperjack.jpg|img/pepperjack-2.jpg', 'cranberry-walnut': 'img/cranberry.jpg|img/cranberry-loaf.jpg' };
+  readAll_('Products').forEach(function (p) {
+    if (!p.photos && samplePhotos[p.id]) update_('Products', p._row, { photos: samplePhotos[p.id] });
+  });
+  if (!readAll_('Discounts').length) {
+    append_('Discounts', { code: 'TEST10', type: 'percent', amount: 10, max_uses: '', uses: 0, active: 'TRUE' });
+  }
+
+  const handlers = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  if (handlers.indexOf('reconcile') < 0) ScriptApp.newTrigger('reconcile').timeBased().everyMinutes(10).create();
+  if (handlers.indexOf('publishMenu') < 0) ScriptApp.newTrigger('publishMenu').timeBased().everyMinutes(1).create();
+  if (handlers.indexOf('nightly') < 0) ScriptApp.newTrigger('nightly').timeBased().everyHours(1).create();
+  markMenuDirty_();
+  console.log('publishMenu: ' + publishMenu());
+}
+
+/* ===================== Public actions ===================== */
+
+function getCatalog() {
+  const s = settings_();
+  const products = readAll_('Products')
+    .filter(function (p) { return isOn_(p.active); })
+    .sort(function (a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0); })
+    .map(function (p) {
+      return { id: p.id, name: p.name, description: p.description, price_cents: Number(p.price_cents),
+               ingredients: p.ingredients, size: p.size, storage: p.storage,
+               photos: String(p.photos || '').split(/[|\n]+/).map(function (x) { return x.trim(); }).filter(Boolean) };
+    });
+  return { business_name: s.business_name, delivery_note: s.delivery_note || '', products: products, allowed_zips: zips_(), max_quantity: Number(s.max_quantity) || 10,
+           stripe_publishable_key: publishableKey_() };
+}
+
+function getSlots() {
+  return availableSlots_();
+}
+
+function quote(req) {
+  const q = price_(req, req.discount_code);
+  return { subtotal_cents: q.subtotal, discount_cents: q.discount, total_cents: q.total, discount_code: q.code };
+}
+
+function createOrder(req, user) {
+  const q = price_(req, req.discount_code);
+  let zip = zip_(req.zip);
+  if (zips_().indexOf(zip) < 0) throw new Error('Sorry, we only deliver in the Hamptons right now.');
+  const name = clean_(req.name, 80);
+  let address = clean_(req.address, 200);
+  if (!name) throw new Error('Please add your name.');
+  if (!address) throw new Error('Please add your street address.');
+  // Make sure it's a real street address in our area; save it the way the map writes it.
+  const place = checkAddress({ address: address, zip: zip });
+  if (!place.ok) throw new Error(place.error);
+  if (place.verified) { address = place.street; zip = place.zip; }
+  const phone = phone_(req.phone);
+  const email = email_(req.email || (user ? user.email : ''));
+
+  const id = newId_();
+  let slotLabel;
+  withLock_(function () {
+    const avail = availableSlots_().filter(function (x) { return x.id === req.slot_id; })[0];
+    const slot = findRow_('Slots', 'id', req.slot_id);
+    if (!avail || !slot) throw new Error('That delivery time just filled up. Please pick another.');
+    update_('Slots', slot._row, { booked: Number(slot.booked || 0) + 1 });
+    slotLabel = avail.label;
+    append_('Orders', {
+      id: id, created_at: now_(), status: 'pending_payment',
+      account_type: user ? (user.isAdmin ? 'admin' : 'buyer') : 'guest', uid: user ? user.uid : '',
+      name: name, phone: phone, email: email, address: address, zip: zip, address_check: place.verified ? 'verified' : 'not checked',
+      product_id: q.lines.map(function (l) { return l.id; }).join(','), product_name: q.summary, quantity: q.qty,
+      items: JSON.stringify(q.lines.map(function (l) { return { id: l.id, name: l.name, qty: l.qty, unit_cents: l.unit_cents }; })),
+      slot_id: req.slot_id, slot_label: slotLabel, discount_code: q.code,
+      subtotal_cents: q.subtotal, discount_cents: q.discount, total_cents: q.total,
+      notes: clean_(req.notes, 300), email_sent: 'FALSE', text_queued: 'FALSE',
+    });
+  });
+
+  // 100%-off orders skip Stripe entirely.
+  if (q.total === 0) {
+    finalize_(id);
+    return { order_id: id, free: true };
+  }
+
+  try {
+    if (q.total < 50) throw new Error('Card payments must be at least $0.50.');
+    const params = {
+      'amount': String(q.total),
+      'currency': 'usd',
+      'automatic_payment_methods[enabled]': 'true', // cards, Apple Pay, Google Pay, Link: whatever is on in Stripe
+      'description': q.summary + ' (order #' + id + '), delivery ' + slotLabel,
+      'metadata[order_id]': id,
+    };
+    if (email) params['receipt_email'] = email;
+    const pi = stripe_('post', 'payment_intents', params);
+    const o = findRow_('Orders', 'id', id);
+    update_('Orders', o._row, { stripe_payment_id: pi.id });
+    return { order_id: id, client_secret: pi.client_secret, total_cents: q.total };
+  } catch (err) {
+    releaseOrder_(id, 'cancelled');
+    throw err;
+  }
+}
+
+/** Called by success.html. Checks with Stripe that the order really is paid. */
+function confirmOrder(req) {
+  if (req.payment_intent) {
+    const pi = stripe_('get', 'payment_intents/' + encodeURIComponent(req.payment_intent));
+    const id = pi.metadata && pi.metadata.order_id;
+    const o = findRow_('Orders', 'id', id);
+    if (!o || o.stripe_payment_id !== pi.id) throw new Error('Order not found.');
+    if (pi.status === 'succeeded') finalize_(id);
+    const out = publicOrder_(findRow_('Orders', 'id', id));
+    out.payment_status = pi.status;
+    return out;
+  }
+  const o = findRow_('Orders', 'id', String(req.order_id || ''));
+  if (!o || o.status === 'pending_payment') throw new Error('Order not found.');
+  return publicOrder_(o);
+}
+
+/** Called when the buyer goes back to edit their order before paying: frees their delivery time. */
+function cancelOrder(req) {
+  const o = findRow_('Orders', 'id', String(req.order_id || ''));
+  if (!o || o.status !== 'pending_payment') return { status: o ? o.status : 'unknown' };
+  if (o.stripe_payment_id) {
+    const pi = stripe_('get', 'payment_intents/' + o.stripe_payment_id);
+    if (pi.status === 'succeeded') { finalize_(o.id); return { status: 'paid' }; }
+    if (pi.status === 'processing') return { status: 'pending_payment' };
+    if (pi.status !== 'canceled') stripe_('post', 'payment_intents/' + o.stripe_payment_id + '/cancel', {});
+  }
+  releaseOrder_(o.id, 'cancelled');
+  return { status: 'cancelled' };
+}
+
+/** "None of these times work" button. */
+function requestException(req, user) {
+  const zip = zip_(req.zip);
+  if (zips_().indexOf(zip) < 0) throw new Error('Sorry, we only deliver in the Hamptons right now.');
+  const name = clean_(req.name, 80);
+  const preferred = clean_(req.preferred, 200);
+  if (!name) throw new Error('Please add your name.');
+  if (!preferred) throw new Error('Tell us what day and time would work.');
+  const email = email_(req.email || (user ? user.email : ''));
+  const phone = req.phone ? phone_(req.phone) : '';
+  if (!email && !phone) throw new Error('Add a phone number or email so we can reply.');
+  const id = newId_();
+  append_('Requests', {
+    id: id, created_at: now_(), status: 'open', uid: user ? user.uid : '', name: name, phone: phone, email: email,
+    zip: zip, product_id: clean_(req.product_id, 60), preferred: preferred, notes: clean_(req.notes, 300),
+  });
+  const admins = adminEmails_();
+  if (admins.length) {
+    tryMail_(admins.join(','), 'New delivery-time request #' + id,
+      name + ' asked for: ' + preferred + '\nZIP ' + zip + '\nPhone: ' + (phone || '-') + '\nEmail: ' + (email || '-') +
+      '\nBread: ' + (req.product_id || '-') + '\nNotes: ' + (clean_(req.notes, 300) || '-'));
+  }
+  return { id: id };
+}
+
+/* ===================== Signed-in buyers ===================== */
+
+function getProfile(req, user) {
+  requireUser_(user);
+  const u = findRow_('Users', 'uid', user.uid) || {};
+  return { email: user.email, isAdmin: user.isAdmin, name: u.name || '', phone: u.phone || '', address: u.address || '', zip: u.zip || '' };
+}
+
+function saveProfile(req, user) {
+  requireUser_(user);
+  withLock_(function () {
+    upsert_('Users', 'uid', {
+      uid: user.uid, email: user.email, name: clean_(req.name, 80), phone: req.phone ? phone_(req.phone) : '',
+      address: clean_(req.address, 200), zip: zip_(req.zip), updated_at: now_(),
+    });
+  });
+  return getProfile(req, user);
+}
+
+function myOrders(req, user) {
+  requireUser_(user);
+  return readAll_('Orders').filter(function (o) { return o.uid === user.uid && o.status !== 'pending_payment'; })
+    .reverse().map(publicOrder_);
+}
+
+/* ===================== Admin ===================== */
+
+function adminData(req, user) {
+  requireAdmin_(user);
+  const strip = function (rows) { return rows.map(function (r) { delete r._row; return r; }); };
+  const settings = {};
+  readAll_('Settings').forEach(function (r) { settings[r.key] = r.value; });
+  return {
+    products: strip(readAll_('Products')),
+    slots: strip(readAll_('Slots')).sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); }),
+    discounts: strip(readAll_('Discounts')),
+    orders: strip(readAll_('Orders')).reverse().slice(0, 300),
+    requests: strip(readAll_('Requests')).reverse().slice(0, 200),
+    settings: settings,
+  };
+}
+
+function adminSaveProduct(req, user) {
+  requireAdmin_(user);
+  const p = req.item || {};
+  const name = clean_(p.name, 80);
+  if (!name) throw new Error('A product needs a name.');
+  const price = Math.round(Number(p.price_cents));
+  if (!(price >= 0)) throw new Error('Price must be a number.');
+  withLock_(function () {
+    let id = clean_(p.id, 60);
+    if (!id) {
+      id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'bread';
+      if (findRow_('Products', 'id', id)) id += '-' + newId_().toLowerCase().slice(0, 4);
+    }
+    upsert_('Products', 'id', {
+      id: id, name: name, description: clean_(p.description, 300), price_cents: price,
+      sort: Number(p.sort) || 0, active: isOn_(p.active) ? 'TRUE' : 'FALSE',
+      ingredients: clean_(p.ingredients, 300), size: clean_(p.size, 80), storage: clean_(p.storage, 200),
+      photos: clean_(p.photos, 1000),
+    });
+  });
+  return adminData(req, user);
+}
+
+function adminRemoveProduct(req, user) {
+  requireAdmin_(user);
+  withLock_(function () {
+    const p = findRow_('Products', 'id', req.id);
+    if (p) deleteRow_('Products', p._row); // past orders keep the product name, so this is safe
+  });
+  return adminData(req, user);
+}
+
+function adminSaveSlot(req, user) {
+  requireAdmin_(user);
+  const s = req.item || {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.date || '')) throw new Error('Date must look like 2026-12-05.');
+  if (!/^\d{2}:\d{2}$/.test(s.start || '') || !/^\d{2}:\d{2}$/.test(s.end || '')) throw new Error('Times must look like 09:00.');
+  if (s.end <= s.start) throw new Error('End time must be after start time.');
+  const cap = Math.floor(Number(s.capacity));
+  if (!(cap >= 0)) throw new Error('Capacity must be a number.');
+  withLock_(function () {
+    const existing = s.id ? findRow_('Slots', 'id', s.id) : null;
+    upsert_('Slots', 'id', {
+      id: existing ? existing.id : 'S' + newId_(), date: s.date, start: s.start, end: s.end, capacity: cap,
+      booked: existing ? existing.booked : 0, active: isOn_(s.active) ? 'TRUE' : 'FALSE',
+    });
+  });
+  return adminData(req, user);
+}
+
+function adminRemoveSlot(req, user) {
+  requireAdmin_(user);
+  withLock_(function () {
+    const s = findRow_('Slots', 'id', req.id);
+    if (!s) return;
+    if (Number(s.booked) > 0) throw new Error('This time has orders. Uncheck "Active" instead to stop new bookings.');
+    deleteRow_('Slots', s._row);
+  });
+  return adminData(req, user);
+}
+
+function adminSaveDiscount(req, user) {
+  requireAdmin_(user);
+  const d = req.item || {};
+  const code = String(d.code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{2,30}$/.test(code)) throw new Error('Codes use letters and numbers only.');
+  if (['percent', 'dollars'].indexOf(d.type) < 0) throw new Error('Type must be percent or dollars.');
+  const amount = Number(d.amount);
+  if (!(amount > 0) || (d.type === 'percent' && amount > 100)) throw new Error('Amount looks wrong.');
+  const maxUses = String(d.max_uses || '').trim();
+  if (maxUses && !(Number(maxUses) >= 1)) throw new Error('Max uses must be blank or a number.');
+  withLock_(function () {
+    const existing = findRow_('Discounts', 'code', code);
+    upsert_('Discounts', 'code', {
+      code: code, type: d.type, amount: amount, max_uses: maxUses, uses: existing ? existing.uses : 0,
+      active: isOn_(d.active) ? 'TRUE' : 'FALSE',
+    });
+  });
+  return adminData(req, user);
+}
+
+function adminRemoveDiscount(req, user) {
+  requireAdmin_(user);
+  withLock_(function () {
+    const d = findRow_('Discounts', 'code', req.code);
+    if (d) deleteRow_('Discounts', d._row);
+  });
+  return adminData(req, user);
+}
+
+function adminSetOrderStatus(req, user) {
+  requireAdmin_(user);
+  const o = findRow_('Orders', 'id', req.id);
+  if (!o) throw new Error('Order not found.');
+  if (req.status === 'delivered') {
+    if (o.status !== 'paid') throw new Error('Only paid orders can be marked delivered.');
+    update_('Orders', o._row, { status: 'delivered' });
+  } else if (req.status === 'cancelled') {
+    releaseOrder_(o.id, 'cancelled'); // note: does NOT refund — use Refund for paid orders
+  } else {
+    throw new Error('Unknown status.');
+  }
+  return adminData(req, user);
+}
+
+function adminRefund(req, user) {
+  requireAdmin_(user);
+  const o = findRow_('Orders', 'id', req.id);
+  if (!o || (o.status !== 'paid' && o.status !== 'delivered')) throw new Error('Only paid orders can be refunded.');
+  if (!o.stripe_payment_id) throw new Error('This order was free, so there is nothing to refund.');
+  stripe_('post', 'refunds', { payment_intent: o.stripe_payment_id });
+  releaseOrder_(o.id, 'refunded');
+  return adminData(req, user);
+}
+
+function adminSetRequestStatus(req, user) {
+  requireAdmin_(user);
+  const r = findRow_('Requests', 'id', req.id);
+  if (!r) throw new Error('Request not found.');
+  update_('Requests', r._row, { status: req.status === 'open' ? 'open' : 'handled' });
+  return adminData(req, user);
+}
+
+function adminSaveSetting(req, user) {
+  requireAdmin_(user);
+  if (!(req.key in DEFAULT_SETTINGS)) throw new Error('Unknown setting.');
+  withLock_(function () { upsert_('Settings', 'key', { key: req.key, value: clean_(req.value, 2000) }); });
+  return adminData(req, user);
+}
+
+/* ===================== Mac text relay ===================== */
+
+function relayPull(req) {
+  relayAuth_(req);
+  let lines = [];
+  withLock_(function () {
+    readAll_('TextQueue').filter(function (t) { return t.status === 'queued'; }).slice(0, 20).forEach(function (t) {
+      update_('TextQueue', t._row, { status: 'sending' });
+      lines.push([t.id, t.phone, t.message.replace(/[\t\r\n]+/g, ' ')].join('\t'));
+    });
+  });
+  return { __text: lines.join('\n') };
+}
+
+function relayDone(req) {
+  relayAuth_(req);
+  const t = findRow_('TextQueue', 'id', req.id);
+  if (t) update_('TextQueue', t._row, { status: req.status === 'sent' ? 'sent' : 'failed', sent_at: now_() });
+  return { __text: 'ok' };
+}
+
+function relayAuth_(req) {
+  const secret = prop_('RELAY_SECRET');
+  if (String(req.secret || '') !== secret) throw new Error('Not allowed.');
+}
+
+/* ===================== Payment bookkeeping ===================== */
+
+/** Time-driven (every 10 min, installed by setup): catches payments whose buyer closed the tab,
+ *  and frees delivery times held by checkouts abandoned for 30+ minutes. */
+function reconcile() {
+  readAll_('Orders').filter(function (o) { return o.status === 'pending_payment'; }).forEach(function (o) {
+    try {
+      const age = ageMinutes_(o.created_at);
+      if (!o.stripe_payment_id) {
+        if (age > 10) releaseOrder_(o.id, 'cancelled');
+        return;
+      }
+      const pi = stripe_('get', 'payment_intents/' + o.stripe_payment_id);
+      if (pi.status === 'succeeded') {
+        finalize_(o.id);
+      } else if (pi.status === 'canceled') {
+        releaseOrder_(o.id, 'expired');
+      } else if (pi.status !== 'processing' && age > 30) {
+        stripe_('post', 'payment_intents/' + o.stripe_payment_id + '/cancel', {});
+        releaseOrder_(o.id, 'expired');
+      }
+    } catch (err) {
+      console.error('reconcile ' + o.id + ': ' + err);
+    }
+  });
+  readAll_('Orders').filter(needsNotify_).forEach(function (o) {
+    try { sendNotifications_(o.id); } catch (err) { console.error('notify ' + o.id + ': ' + err); }
+  });
+}
+
+/** Marks an order paid exactly once. The emails and text go out right after, from notifyOrder
+ *  (the confirmation page calls it) or the 10-minute check, so paying isn't slowed down by email. */
+function finalize_(orderId) {
+  let o = null;
+  withLock_(function () {
+    const cur = findRow_('Orders', 'id', orderId);
+    if (!cur || cur.status !== 'pending_payment') return;
+    update_('Orders', cur._row, { status: 'paid', paid_at: now_() });
+    if (cur.discount_code) {
+      const d = findRow_('Discounts', 'code', cur.discount_code);
+      if (d) update_('Discounts', d._row, { uses: Number(d.uses || 0) + 1 });
+    }
+    o = cur;
+  });
+  return o;
+}
+
+/** Sends the confirmation email, text and your alert for a paid order, exactly once. */
+function notifyOrder(req) {
+  const o = req.order_id ? findRow_('Orders', 'id', String(req.order_id))
+                         : findRow_('Orders', 'stripe_payment_id', String(req.payment_intent || ''));
+  if (!o) throw new Error('Order not found.');
+  return { sent: sendNotifications_(o.id) };
+}
+function sendNotifications_(orderId) {
+  let o = null;
+  withLock_(function () {
+    const cur = findRow_('Orders', 'id', orderId);
+    if (!cur || cur.status !== 'paid' || cur.notified) return;
+    update_('Orders', cur._row, { notified: 'sending' }); // claim it so two callers can't both send
+    o = cur;
+  });
+  if (!o) return false;
+  notify_(o);
+  const row = findRow_('Orders', 'id', orderId);
+  if (row) update_('Orders', row._row, { notified: 'TRUE' });
+  return true;
+}
+/** Paid in the last two days and nothing sent yet (older orders were notified the old way). */
+function needsNotify_(o) {
+  return o.status === 'paid' && !o.notified && o.email_sent !== 'TRUE' && o.text_queued !== 'TRUE' && ageMinutes_(o.paid_at || o.created_at) < 2880;
+}
+
+function notify_(o) {
+  const biz = settings_().business_name;
+  const summary = orderText_(o) + ', delivered ' + o.slot_label + '. Total ' + money_(o.total_cents) + '.';
+  const patch = {};
+  if (o.email) {
+    const ok = tryMail_(o.email, biz + ': order #' + o.id + ' confirmed',
+      'Thanks, ' + o.name + '!\n\nOrder #' + o.id + '\n' + summary + '\nDelivering to: ' + o.address + ', ' + o.zip +
+      (o.discount_code ? '\nDiscount: ' + o.discount_code + ' (−' + money_(o.discount_cents) + ')' : ''));
+    patch.email_sent = ok ? 'TRUE' : 'FAILED';
+  }
+  if (o.phone) {
+    append_('TextQueue', {
+      id: 'T' + newId_(), created_at: now_(), order_id: o.id, phone: o.phone, status: 'queued', sent_at: '',
+      message: biz + ': order #' + o.id + ' confirmed! ' + summary,
+    });
+    patch.text_queued = 'TRUE';
+  }
+  const row = findRow_('Orders', 'id', o.id);
+  if (row) update_('Orders', row._row, patch);
+
+  // Alert you (every address in ADMIN_EMAILS).
+  const admins = adminEmails_();
+  if (admins.length) {
+    tryMail_(admins.join(','), 'New order #' + o.id + ': ' + orderText_(o) + ', ' + o.slot_label,
+      orderLines_(o) + '\nPaid: ' + money_(o.total_cents) + (o.discount_code ? ' (code ' + o.discount_code + ')' : '') +
+      '\nAccount: ' + o.account_type + '\n\nAll orders: ' + ADMIN_PAGE);
+  }
+}
+
+/** The details you need to deliver an order, as plain-text lines. */
+function orderLines_(o) {
+  return '#' + o.id + '  ' + orderText_(o) + '\n' +
+    o.name + ' · ' + (o.phone || 'no phone') + (o.email ? ' · ' + o.email : '') + '\n' +
+    o.address + ', ' + o.zip + (o.notes ? '\nNotes: ' + o.notes : '') + '\n';
+}
+
+/* ===================== Night-before reminders + tomorrow's list ===================== */
+
+/** Time-driven every hour (installed by setup); does its work once a day at the Settings "nightly_hour".
+ *  Texts/emails each buyer delivering tomorrow, and emails you tomorrow's bake list and route. */
+function nightly(force) {
+  const props = PropertiesService.getScriptProperties();
+  const now = new Date();
+  const today = Utilities.formatDate(now, tz_(), 'yyyy-MM-dd');
+  const hour = Number(Utilities.formatDate(now, tz_(), 'H'));
+  if (force !== true) {
+    if (hour !== Number(settings_().nightly_hour || 18) || props.getProperty('NIGHTLY_DAY') === today) return 'not now';
+  }
+  props.setProperty('NIGHTLY_DAY', today);
+  try { ensureWeeklySlots_(); } catch (e) { console.error('weekly times: ' + e); }
+  const tomorrow = Utilities.formatDate(new Date(now.getTime() + 864e5), tz_(), 'yyyy-MM-dd');
+  return sendTomorrow_(tomorrow);
+}
+
+/** Run this by hand from the editor to preview tonight's emails and reminders right now. */
+function nightlyNow() { return nightly(true); }
+
+function sendTomorrow_(date) {
+  const slots = {};
+  readAll_('Slots').forEach(function (s) { slots[s.id] = s; });
+  const orders = readAll_('Orders')
+    .filter(function (o) { return o.status === 'paid' && slots[o.slot_id] && slots[o.slot_id].date === date; })
+    .sort(function (a, b) { return slots[a.slot_id].start.localeCompare(slots[b.slot_id].start) || a.created_at.localeCompare(b.created_at); });
+
+  // 1. Reminders to buyers (once per order).
+  const biz = settings_().business_name;
+  let reminded = 0;
+  orders.forEach(function (o) {
+    if (o.reminder_sent === 'TRUE') return;
+    const text = biz + ': your bread arrives tomorrow, ' + o.slot_label + ', at ' + o.address +
+      '. Won\'t be home? Reply to this message so we can sort it out. (Order #' + o.id + ')';
+    if (o.phone) {
+      append_('TextQueue', { id: 'T' + newId_(), created_at: now_(), order_id: o.id, phone: o.phone, message: text, status: 'queued', sent_at: '' });
+    }
+    if (o.email) tryMail_(o.email, biz + ': delivery tomorrow, ' + o.slot_label, text);
+    update_('Orders', o._row, { reminder_sent: 'TRUE' });
+    reminded++;
+  });
+
+  // 2. Tomorrow's list to you.
+  const admins = adminEmails_();
+  if (admins.length && orders.length) {
+    const bake = {};
+    orders.forEach(function (o) { orderItems_(o).forEach(function (l) { bake[l.name] = (bake[l.name] || 0) + l.qty; }); });
+    let body = 'BAKE\n' + Object.keys(bake).map(function (k) { return '  ' + bake[k] + ' × ' + k; }).join('\n') + '\n';
+    let lastSlot = '';
+    orders.forEach(function (o) {
+      const s = slots[o.slot_id];
+      const win = time12_(s.start) + '–' + time12_(s.end);
+      if (win !== lastSlot) { body += '\n' + win.toUpperCase() + '\n'; lastSlot = win; }
+      body += orderLines_(o);
+    });
+    body += '\nReminders went to ' + reminded + ' buyer(s) just now.\nAll orders: ' + ADMIN_PAGE;
+    tryMail_(admins.join(','), 'Tomorrow (' + dateLabel_(date) + '): ' + orders.length + ' deliveries', body);
+  }
+  return { date: date, deliveries: orders.length, reminded: reminded };
+}
+
+/** Sets a new status and gives the delivery time back if the order was holding one. */
+function releaseOrder_(orderId, newStatus) {
+  withLock_(function () {
+    const o = findRow_('Orders', 'id', orderId);
+    if (!o) return;
+    if (o.status === 'pending_payment' || o.status === 'paid') {
+      const s = findRow_('Slots', 'id', o.slot_id);
+      if (s) update_('Slots', s._row, { booked: Math.max(0, Number(s.booked || 0) - 1) });
+    }
+    update_('Orders', o._row, { status: newStatus });
+  });
+}
+
+function publicOrder_(o) {
+  return {
+    id: o.id, created_at: o.created_at, status: o.status, product_name: o.product_name, quantity: Number(o.quantity),
+    items: orderItems_(o).map(function (l) { return { name: l.name, qty: l.qty }; }), summary: orderText_(o),
+    slot_label: o.slot_label, total_cents: Number(o.total_cents), discount_code: o.discount_code,
+    has_email: !!o.email, has_phone: !!o.phone,
+  };
+}
+
+/* ===================== Pricing, slots, validation ===================== */
+
+/** Prices an order of one or more breads. Takes req.items = [{product_id, quantity}, ...]
+ *  (or the older single product_id + quantity). Every price comes from the Sheet, never from the browser. */
+function price_(req, code) {
+  let items = req.items;
+  if (typeof items === 'string') { try { items = JSON.parse(items); } catch (e) { items = null; } }
+  if (!Array.isArray(items) || !items.length) items = [{ product_id: req.product_id, quantity: req.quantity }];
+  if (items.length > 30) throw new Error('Too many breads in one order.');
+  const products = readAll_('Products').filter(function (x) { return isOn_(x.active); });
+  const merged = {}, order = [];
+  items.forEach(function (it) {
+    const id = String((it && (it.product_id || it.id)) || '');
+    const n = Math.floor(Number(it && (it.quantity || it.qty)));
+    const p = products.filter(function (x) { return x.id === id; })[0];
+    if (!p) throw new Error('One of those breads is no longer available.');
+    if (!(n >= 1)) throw new Error('Each bread needs a quantity of at least 1.');
+    if (!merged[id]) { merged[id] = { id: p.id, name: p.name, qty: 0, unit_cents: Math.round(Number(p.price_cents)) }; order.push(id); }
+    merged[id].qty += n;
+  });
+  const lines = order.map(function (id) { const l = merged[id]; l.line_cents = l.unit_cents * l.qty; return l; });
+  const qty = lines.reduce(function (t, l) { return t + l.qty; }, 0);
+  const max = Number(settings_().max_quantity) || 10;
+  if (qty > max) throw new Error('You can order up to ' + max + ' loaves per delivery.');
+  const subtotal = lines.reduce(function (t, l) { return t + l.line_cents; }, 0);
+  let discount = 0, usedCode = '';
+  code = String(code || '').trim().toUpperCase();
+  if (code) {
+    const d = readAll_('Discounts').filter(function (x) { return x.code.toUpperCase() === code && isOn_(x.active); })[0];
+    if (!d) throw new Error('That discount code is not valid.');
+    if (d.max_uses && Number(d.uses || 0) >= Number(d.max_uses)) throw new Error('That discount code has been used up.');
+    discount = d.type === 'percent' ? Math.round(subtotal * Number(d.amount) / 100) : Math.round(Number(d.amount) * 100);
+    discount = Math.min(discount, subtotal);
+    usedCode = d.code;
+  }
+  const summary = lines.map(function (l) { return l.qty + ' × ' + l.name; }).join(', ');
+  return { lines: lines, product: lines[0], qty: qty, subtotal: subtotal, discount: discount, total: subtotal - discount, code: usedCode, summary: summary };
+}
+
+/** The breads in an order: from the items column, or the older single-bread columns. */
+function orderItems_(o) {
+  if (o.items) { try { const a = JSON.parse(o.items); if (Array.isArray(a) && a.length) return a.map(function (l) { return { name: l.name, qty: Number(l.qty) }; }); } catch (e) {} }
+  return [{ name: o.product_name, qty: Number(o.quantity) }];
+}
+function orderText_(o) {
+  if (!o.items && /×/.test(o.product_name || '')) return o.product_name; // multi-bread order before the items column existed
+  return orderItems_(o).map(function (l) { return l.qty + ' × ' + l.name; }).join(', ');
+}
+
+function availableSlots_() {
+  const minDays = Number(settings_().min_days_ahead);
+  const first = Utilities.formatDate(new Date(Date.now() + (isNaN(minDays) ? 1 : minDays) * 864e5), tz_(), 'yyyy-MM-dd');
+  return readAll_('Slots')
+    .filter(function (s) { return isOn_(s.active) && s.date >= first && Number(s.capacity) - Number(s.booked || 0) > 0 && !pastCutoff_(s.date); })
+    .sort(function (a, b) { return (a.date + a.start).localeCompare(b.date + b.start); })
+    .map(function (s) {
+      const day = dateLabel_(s.date), time = time12_(s.start) + '–' + time12_(s.end);
+      return { id: s.id, date: s.date, date_label: day, time_label: time, label: day + ', ' + time,
+               order_by: cutoffLabel_(s.date), preferred: weekdayOf_(s.date) === weekday_(settings_().preferred_day || 'Tuesday'),
+               remaining: Number(s.capacity) - Number(s.booked || 0) };
+    });
+}
+
+/* ---------- Weekly schedule: deliver on one weekday, stop taking orders a few days before ---------- */
+const WEEKDAYS_ = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+function weekday_(name) { const i = WEEKDAYS_.indexOf(String(name || '').trim().toLowerCase()); return i < 0 ? 2 : i; }
+function weekdayOf_(ymd) { const p = ymd.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)).getUTCDay(); }
+function addDays_(ymd, n) {
+  const p = ymd.split('-').map(Number);
+  return Utilities.formatDate(new Date(Date.UTC(p[0], p[1] - 1, p[2], 12) + n * 864e5), 'GMT', 'yyyy-MM-dd');
+}
+/** The last moment to order for a delivery date: the Saturday (order_cutoff_day) before it, at order_cutoff_time. */
+function cutoffOf_(ymd) {
+  const st = settings_();
+  const back = (weekdayOf_(ymd) - weekday_(st.order_cutoff_day || 'Saturday') + 7) % 7 || 7;
+  return { date: addDays_(ymd, -back), time: hhmm_(st.order_cutoff_time || '23:59') };
+}
+function pastCutoff_(ymd) {
+  const c = cutoffOf_(ymd);
+  return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd HH:mm') > c.date + ' ' + c.time;
+}
+function cutoffLabel_(ymd) {
+  const c = cutoffOf_(ymd);
+  const d = new Date(Date.UTC(+c.date.slice(0, 4), +c.date.slice(5, 7) - 1, +c.date.slice(8, 10), 12));
+  const day = Utilities.formatDate(d, 'GMT', 'EEEE'), md = Utilities.formatDate(d, 'GMT', 'MMM d');
+  return c.time >= '20:00' ? day + ' night (' + md + ')' : day + ' ' + time12_(c.time) + ' (' + md + ')';
+}
+/** The weekly delivery times from Settings, e.g. "Tuesday 08:00-12:00, Monday 18:00-21:00". */
+function weeklyTimes_() {
+  const st = settings_();
+  let txt = String(st.delivery_times || '');
+  if (!txt.trim() && st.delivery_weekday) txt = st.delivery_weekday + ' ' + (st.delivery_start || '08:00') + '-' + (st.delivery_end || '12:00');
+  const out = [];
+  txt.split(/[,;\n]+/).forEach(function (part) {
+    const m = part.trim().match(/^([A-Za-z]+)\s+(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})$/);
+    if (m && WEEKDAYS_.indexOf(m[1].toLowerCase()) >= 0) out.push({ weekday: weekday_(m[1]), start: hhmm_(m[2]), end: hhmm_(m[3]) });
+  });
+  return out.length ? out : [{ weekday: 2, start: '08:00', end: '12:00' }];
+}
+/** Makes sure each weekly delivery time has an open slot for the next few weeks (runs from setup and every night). */
+function ensureWeeklySlots_() {
+  const st = settings_(), weeks = Math.max(1, Number(st.weeks_ahead) || 4);
+  const have = {};
+  readAll_('Slots').forEach(function (sl) { have[sl.date + ' ' + hhmm_(sl.start)] = true; });
+  const today = Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd');
+  let added = 0;
+  weeklyTimes_().forEach(function (t) {
+    let d = addDays_(today, (t.weekday - weekdayOf_(today) + 7) % 7);
+    for (let i = 0; i < weeks; i++, d = addDays_(d, 7)) {
+      if (have[d + ' ' + t.start]) continue; // already there (even if you turned it off)
+      append_('Slots', { id: 'S' + newId_(), date: d, start: t.start, end: t.end,
+                         capacity: Number(st.delivery_capacity) || 15, booked: 0, active: 'TRUE' });
+      have[d + ' ' + t.start] = true;
+      added++;
+    }
+  });
+  if (added) markMenuDirty_();
+  return added;
+}
+
+/** Checks a street address with Google Maps (built into Apps Script, free up to about 1,000 lookups a day).
+ *  Returns { ok, verified, street, zip, formatted } or { ok: false, error }.
+ *  If the daily limit is used up, the order still goes through, marked "not checked" in the Orders tab. */
+function checkAddress(req) {
+  const address = clean_(req.address, 200), zip = zip_(req.zip);
+  if (!address) return { ok: false, error: 'Please add your street address.' };
+  if (!/\d/.test(address)) return { ok: false, error: 'Please include the house number.' };
+  const key = 'addr:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, (address + '|' + zip).toLowerCase(), Utilities.Charset.UTF_8));
+  const cache = CacheService.getScriptCache(), hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  let res;
+  try {
+    res = Maps.newGeocoder().setRegion('us').geocode(address + ', NY ' + zip + ', USA');
+  } catch (e) {
+    console.warn('Address check skipped: ' + e.message);
+    return { ok: true, verified: false };
+  }
+  const out = judgeAddress_(res, zip);
+  cache.put(key, JSON.stringify(out), 21600);
+  return out;
+}
+function judgeAddress_(res, zip) {
+  const r = (res && res.results || [])[0];
+  const notFound = { ok: false, error: "We couldn't find that address. Check the house number and street name." };
+  if (!r || (res.status && res.status !== 'OK')) return notFound;
+  const part = function (type, short) {
+    const c = (r.address_components || []).filter(function (x) { return (x.types || []).indexOf(type) >= 0; })[0];
+    return c ? (short ? c.short_name : c.long_name) : '';
+  };
+  const number = part('street_number'), route = part('route', true), unit = part('subpremise');
+  if (!number || !route) return notFound; // only a street, town or ZIP matched, not a house
+  if (part('country', true) !== 'US') return notFound;
+  const foundZip = part('postal_code');
+  if (foundZip && zips_().indexOf(foundZip) < 0) {
+    return { ok: false, error: 'That address is in ZIP ' + foundZip + ', outside our delivery area.' };
+  }
+  const town = part('locality') || part('sublocality') || part('neighborhood') || part('administrative_area_level_3');
+  const street = number + ' ' + route + (unit ? ' #' + unit : '') + (town ? ', ' + town : '');
+  return { ok: true, verified: true, street: street, zip: foundZip || zip,
+           formatted: street + ', NY ' + (foundZip || zip), corrected_zip: !!(foundZip && foundZip !== zip) };
+}
+
+function zips_() {
+  const list = String(settings_().allowed_zips || '').split(/[\s,]+/).filter(function (z) { return /^\d{5}$/.test(z); });
+  // If the saved list got mangled (e.g. Sheets turned it into one big number), use the default Hamptons list.
+  return list.length ? list : DEFAULT_SETTINGS.allowed_zips.split(',');
+}
+function zip_(z) { return String(z || '').trim().slice(0, 5); }
+function clean_(s, max) { return String(s == null ? '' : s).trim().slice(0, max); }
+function phone_(p) {
+  let d = String(p || '').replace(/\D/g, '');
+  if (d.length === 11 && d[0] === '1') d = d.slice(1);
+  if (d.length !== 10) throw new Error('Please enter a 10-digit US phone number.');
+  return '+1' + d;
+}
+function email_(e) {
+  e = clean_(e, 120).toLowerCase();
+  if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error('That email address looks wrong.');
+  return e;
+}
+function isOn_(v) { return String(v).toUpperCase() === 'TRUE'; }
+function money_(c) { return '$' + (Number(c) / 100).toFixed(2); }
+
+/* ===================== Auth (Firebase) ===================== */
+
+/** Asks Firebase whether the ID token is real and unexpired; caches the answer for 5 minutes. */
+function verifyUser_(idToken) {
+  const cache = CacheService.getScriptCache();
+  const key = 'tok_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, idToken));
+  const hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  const res = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + prop_('FIREBASE_API_KEY'), {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify({ idToken: idToken }), muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() !== 200) throw new Error('Your sign-in expired. Please sign in again.');
+  const u = (JSON.parse(res.getContentText()).users || [])[0];
+  if (!u) throw new Error('Your sign-in expired. Please sign in again.');
+  const email = String(u.email || '').toLowerCase();
+  const user = { uid: u.localId, email: email, emailVerified: !!u.emailVerified,
+                 isAdmin: !!u.emailVerified && adminEmails_().indexOf(email) >= 0 };
+  cache.put(key, JSON.stringify(user), 300);
+  return user;
+}
+function adminEmails_() {
+  return prop_('ADMIN_EMAILS', false).toLowerCase().split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+}
+function requireUser_(user) { if (!user) throw new Error('Please sign in first.'); }
+function requireAdmin_(user) { requireUser_(user); if (!user.isAdmin) throw new Error('This page is for admins only.'); }
+
+/* ===================== Static menu (instant page loads) ===================== */
+
+/** The public menu the pages read: breads, prices, ZIPs, open delivery times. No discount codes. */
+function menu_() {
+  const m = getCatalog();
+  m.slots = availableSlots_().map(function (s) {
+    return { id: s.id, date: s.date, date_label: s.date_label, time_label: s.time_label, label: s.label, order_by: s.order_by, preferred: s.preferred };
+  });
+  return m;
+}
+
+function markMenuDirty_() {
+  PropertiesService.getScriptProperties().setProperty('MENU_DIRTY', '1');
+}
+
+/** Time-driven every minute (installed by setup). Republishes menu.json only when the menu actually changed:
+ *  after admin edits, when a delivery time fills up or reopens, or when a new day starts. */
+function publishMenu() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('GITHUB_TOKEN')) return 'skipped: no GITHUB_TOKEN';
+  const today = Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd');
+  if (props.getProperty('MENU_DIRTY') !== '1' && props.getProperty('MENU_DAY') === today) return 'unchanged';
+  props.setProperty('MENU_DIRTY', '0'); // cleared first, so a change made while publishing marks it again
+  SETTINGS_CACHE = null;
+  const body = JSON.stringify(menu_());
+  const hash = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, body, Utilities.Charset.UTF_8));
+  if (hash === props.getProperty('MENU_HASH')) { props.setProperty('MENU_DAY', today); return 'same'; }
+  try {
+    const out = JSON.parse(body);
+    out.published_at = now_();
+    githubPut_(MENU_PATH, JSON.stringify(out, null, 1), 'Update menu');
+  } catch (err) {
+    markMenuDirty_(); // try again next minute
+    throw err;
+  }
+  props.setProperties({ MENU_HASH: hash, MENU_DAY: today });
+  return 'published';
+}
+
+function githubPut_(path, text, message) {
+  const url = 'https://api.github.com/repos/' + MENU_REPO + '/contents/' + path;
+  const headers = { Authorization: 'Bearer ' + prop_('GITHUB_TOKEN'), Accept: 'application/vnd.github+json' };
+  const cur = UrlFetchApp.fetch(url + '?ref=' + MENU_BRANCH, { headers: headers, muteHttpExceptions: true });
+  const payload = { message: message, branch: MENU_BRANCH, content: Utilities.base64Encode(text, Utilities.Charset.UTF_8) };
+  if (cur.getResponseCode() === 200) payload.sha = JSON.parse(cur.getContentText()).sha;
+  const res = UrlFetchApp.fetch(url, {
+    method: 'put', headers: headers, contentType: 'application/json', payload: JSON.stringify(payload), muteHttpExceptions: true,
+  });
+  if (res.getResponseCode() >= 300) {
+    throw new Error('Publishing the menu to GitHub failed (' + res.getResponseCode() + '): ' + res.getContentText().slice(0, 200));
+  }
+}
+
+/* ===================== Stripe ===================== */
+
+function stripe_(method, path, params) {
+  const key = prop_('STRIPE_SECRET_KEY');
+  if (key.indexOf('sk_test_') !== 0) throw new Error('This test build only runs with a Stripe TEST key (sk_test_...).');
+  const opts = { method: method, headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true };
+  if (params) {
+    opts.payload = params; // sent form-encoded, which is what Stripe expects
+  }
+  const res = UrlFetchApp.fetch('https://api.stripe.com/v1/' + path, opts);
+  const body = JSON.parse(res.getContentText());
+  if (res.getResponseCode() >= 300) throw new Error('Payment error: ' + ((body.error && body.error.message) || res.getResponseCode()));
+  return body;
+}
+
+function publishableKey_() {
+  const pk = prop_('STRIPE_PUBLISHABLE_KEY');
+  if (pk.indexOf('pk_test_') !== 0) throw new Error('This test build only runs with a Stripe TEST publishable key (pk_test_...).');
+  return pk;
+}
+
+/* ===================== Sheet helpers ===================== */
+
+let SETTINGS_CACHE = null;
+function settings_() {
+  if (!SETTINGS_CACHE) {
+    SETTINGS_CACHE = {};
+    Object.keys(DEFAULT_SETTINGS).forEach(function (k) { SETTINGS_CACHE[k] = DEFAULT_SETTINGS[k]; });
+    readAll_('Settings').forEach(function (r) { if (r.value !== '') SETTINGS_CACHE[r.key] = r.value; });
+  }
+  return SETTINGS_CACHE;
+}
+
+/** The Sheet this backend uses: the one named by SPREADSHEET_ID, or the one it's attached to. */
+let SS_CACHE = null, SHEET_CACHE = {};
+function ss_() {
+  if (SS_CACHE) return SS_CACHE;
+  const id = prop_('SPREADSHEET_ID', false);
+  if (id) return (SS_CACHE = SpreadsheetApp.openById(id.trim()));
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('No Sheet found. Add a SPREADSHEET_ID script property (see the comment at the top of Code.gs).');
+  return ss;
+}
+
+function sh_(name) {
+  if (SHEET_CACHE[name]) return SHEET_CACHE[name];
+  const s = (SHEET_CACHE[name] = ss_().getSheetByName(name));
+  if (!s) throw new Error('Missing sheet "' + name + '". Run setup() first.');
+  return s;
+}
+
+function readAll_(name) {
+  const head = SHEETS[name];
+  const values = sh_(name).getDataRange().getDisplayValues().slice(1);
+  const rows = [];
+  values.forEach(function (r, i) {
+    const o = { _row: i + 2 };
+    let any = false;
+    head.forEach(function (h, j) {
+      o[h] = r[j] == null ? '' : String(r[j]).replace(/^'/, ''); // undo safe_() if Sheets kept the '
+      if (o[h] !== '') any = true;
+    });
+    if (name === 'Slots') { o.start = hhmm_(o.start); o.end = hhmm_(o.end); } // Sheets may turn 09:00 into 9:00
+    if (any) rows.push(o);
+  });
+  return rows;
+}
+
+function findRow_(name, key, value) {
+  if (value == null || value === '') return null;
+  return readAll_(name).filter(function (r) { return r[key] === String(value); })[0] || null;
+}
+
+/** Stores text with a leading ' whenever Sheets might reinterpret it: formulas (= + - @), and anything
+ *  that looks like a number, date or time ("11930,11932" would become one huge number, "09:00" a time). */
+function safe_(v) {
+  v = v == null ? '' : String(v);
+  return /^[=+\-@]/.test(v) || /^[\d\s.,:\/]+$/.test(v) ? "'" + v : v;
+}
+
+function append_(name, obj) {
+  sh_(name).appendRow(SHEETS[name].map(function (h) { return safe_(obj[h]); }));
+  if (MENU_SHEETS[name]) markMenuDirty_();
+}
+
+function deleteRow_(name, row) {
+  sh_(name).deleteRow(row);
+  if (MENU_SHEETS[name]) markMenuDirty_();
+}
+
+function update_(name, row, patch) {
+  const head = SHEETS[name];
+  const range = sh_(name).getRange(row, 1, 1, head.length);
+  const cur = range.getDisplayValues()[0];
+  const next = head.map(function (h, j) { return safe_(h in patch ? patch[h] : cur[j]); });
+  range.setValues([next]);
+  if (MENU_SHEETS[name]) markMenuDirty_();
+}
+
+function upsert_(name, key, obj) {
+  const row = findRow_(name, key, obj[key]);
+  if (row) update_(name, row._row, obj); else append_(name, obj);
+}
+
+/** Script locks are not re-entrant, so helpers that lock are never called from inside another lock. */
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+/* ===================== Misc ===================== */
+
+function prop_(k, required) {
+  const v = PropertiesService.getScriptProperties().getProperty(k);
+  if (!v && required !== false) throw new Error('The server is missing the setting ' + k + ' (see SETUP.md).');
+  return v || '';
+}
+function tz_() { return Session.getScriptTimeZone(); }
+function now_() { return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd HH:mm:ss'); }
+function newId_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 8).toUpperCase(); }
+function ageMinutes_(stamp) {
+  const t = Utilities.parseDate(stamp, tz_(), 'yyyy-MM-dd HH:mm:ss');
+  return (Date.now() - t.getTime()) / 60000;
+}
+function dateLabel_(ymd) {
+  const p = ymd.split('-').map(Number);
+  return Utilities.formatDate(new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)), 'GMT', 'EEE, MMM d');
+}
+function hhmm_(t) {
+  const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+  return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : String(t || '');
+}
+function time12_(hhmm) {
+  const p = hhmm.split(':').map(Number);
+  return ((p[0] + 11) % 12 + 1) + (p[1] ? ':' + String(p[1]).padStart(2, '0') : '') + (p[0] < 12 ? 'am' : 'pm');
+}
+function tryMail_(to, subject, body) {
+  try { MailApp.sendEmail({ to: to, subject: subject, body: body }); return true; }
+  catch (err) { console.error('mail: ' + err); return false; }
+}

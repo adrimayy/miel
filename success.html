@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5EFE4">
+<link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
+<script type="module" src="js/cart.js?v=2026-12-02n"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02n">
+<title>Order confirmed · Miel</title>
+</head>
+<body>
+<div class="page">
+<header class="top"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
+
+<h1 id="title" class="serif">Confirming your order…</h1>
+<p id="status" class="small muted"><span class="spinner small" aria-hidden="true"></span>Confirming with the bakery. This takes a few seconds.</p>
+<div id="out"></div>
+<p style="margin-top:24px"><a class="btn outline" href="./">Back to the breads</a></p>
+
+</div>
+<script type="module">
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-02n";
+import { clearCart } from "./js/cart.js?v=2026-12-02n";
+const pi = qs("payment_intent"), oid = qs("order");
+
+function show(o) {
+  $("title").textContent = o.id ? `Order #${o.id} confirmed` : "Order confirmed";
+  const ls = o.items && o.items.length ? o.items : [{ qty: o.quantity, name: o.product_name }];
+  $("out").innerHTML =
+    `<ul class="plain">${ls.map((l) => `<li>${l.qty} × ${esc(l.name)}</li>`).join("")}</ul>` +
+    `<p>Delivery: ${esc(o.slot_label)}</p>` +
+    `<p>Total paid: ${money(o.total_cents)}${o.discount_code ? " (code " + esc(o.discount_code) + ")" : ""}</p>` +
+    (o.has_phone ? "<p>We'll text you a confirmation.</p>" : "") +
+    (o.has_email ? "<p>A confirmation email is on its way.</p>" : "");
+}
+
+// Paid on the last page? Show the order straight away while the backend records it.
+let saved = null;
+try { saved = JSON.parse(sessionStorage.getItem("miel-last-order") || "null"); } catch (_) {}
+if (saved && saved.paid && ((pi && saved.payment_intent === pi) || (oid && saved.order_id === oid))) {
+  show({ id: saved.order_id, items: saved.lines, slot_label: saved.slot_label, total_cents: saved.total_cents,
+         discount_code: saved.discount_code, has_phone: saved.has_phone, has_email: saved.has_email });
+  clearCart();
+}
+
+try {
+  const o = await api("confirmOrder", pi ? { payment_intent: pi } : { order_id: oid });
+  if (o.status === "pending_payment" && o.payment_status === "processing") {
+    $("title").textContent = "Payment still processing";
+    $("out").innerHTML = "<p>Your bank is still confirming the payment. Refresh this page in a minute.</p>";
+    $("status").hidden = true;
+  } else if (o.status === "pending_payment") {
+    $("title").textContent = "Payment didn't go through";
+    $("out").innerHTML = '<p>No money was taken. <a href="order.html">Try again</a>.</p>';
+    $("status").hidden = true;
+  } else {
+    if (o.status === "paid") clearCart(); // the order is placed, so start fresh
+    show(o);
+    $("status").textContent = "✓ All set. Thank you!";
+    try { sessionStorage.removeItem("miel-last-order"); } catch (_) {}
+    // Sends the confirmation email and text (only the first time this runs for an order).
+    api("notifyOrder", pi ? { payment_intent: pi } : { order_id: oid }).catch(() => {});
+  }
+} catch (e) {
+  if (saved && saved.paid) { $("status").textContent = "Your payment went through. If this page doesn't update, your confirmation text and email will still arrive."; }
+  else { $("title").textContent = "We couldn't find that order"; $("out").textContent = e.message; $("status").hidden = true; }
+}
+</script>
+</body>
+</html>

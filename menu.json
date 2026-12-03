@@ -1,0 +1,153 @@
+{
+ "business_name": "Miel",
+ "delivery_note": "Delivered Tuesday, 7\u201310am or 5\u20139pm \u00b7 Order by Saturday night",
+ "products": [
+  {
+   "id": "country-loaf",
+   "name": "Country Loaf",
+   "description": "Classic white sourdough.",
+   "price_cents": 1400,
+   "ingredients": "",
+   "size": "",
+   "storage": "",
+   "photos": [
+    "img/country-1.jpg",
+    "img/country-2.jpg",
+    "img/country-video.mp4",
+    "img/country-video-2.mp4"
+   ]
+  },
+  {
+   "id": "whole-wheat",
+   "name": "Whole Wheat",
+   "description": "Whole wheat sourdough.",
+   "price_cents": 1400,
+   "ingredients": "",
+   "size": "",
+   "storage": "",
+   "photos": [
+    "img/wheat-slices.jpg"
+   ]
+  },
+  {
+   "id": "pepper-jack",
+   "name": "Pepper Jack",
+   "description": "Sourdough with pepper jack cheese baked in.",
+   "price_cents": 1600,
+   "ingredients": "",
+   "size": "",
+   "storage": "",
+   "photos": [
+    "img/pepperjack.jpg",
+    "img/pepperjack-2.jpg"
+   ]
+  },
+  {
+   "id": "cranberry-walnut",
+   "name": "Cranberry Walnut",
+   "description": "Sourdough with dried cranberries and walnuts.",
+   "price_cents": 1600,
+   "ingredients": "",
+   "size": "",
+   "storage": "",
+   "photos": [
+    "img/cranberry.jpg",
+    "img/cranberry-loaf.jpg"
+   ]
+  }
+ ],
+ "allowed_zips": [
+  "11930",
+  "11932",
+  "11937",
+  "11942",
+  "11946",
+  "11954",
+  "11959",
+  "11960",
+  "11962",
+  "11963",
+  "11968",
+  "11975",
+  "11976",
+  "11977",
+  "11978"
+ ],
+ "max_quantity": 10,
+ "stripe_publishable_key": "pk_test_51UhIXdRlOk79tKR7zYFylLzZZi9LrOlpOEzq8Jut4IapTgJG76miPsYQIRELTLBl16GMW3zU3y85YfApN6S63qat00IG4Bbuq5",
+ "slots": [
+  {
+   "id": "S2CBAD71D",
+   "date": "2026-12-07",
+   "date_label": "Mon, Dec 7",
+   "time_label": "6pm\u20139pm",
+   "label": "Mon, Dec 7, 6pm\u20139pm",
+   "order_by": "Saturday night (Dec 5)",
+   "preferred": false
+  },
+  {
+   "id": "SE41DB421",
+   "date": "2026-12-08",
+   "date_label": "Tue, Dec 8",
+   "time_label": "8am\u201312pm",
+   "label": "Tue, Dec 8, 8am\u201312pm",
+   "order_by": "Saturday night (Dec 5)",
+   "preferred": true
+  },
+  {
+   "id": "SEC45069A",
+   "date": "2026-12-14",
+   "date_label": "Mon, Dec 14",
+   "time_label": "6pm\u20139pm",
+   "label": "Mon, Dec 14, 6pm\u20139pm",
+   "order_by": "Saturday night (Dec 12)",
+   "preferred": false
+  },
+  {
+   "id": "SF789D09F",
+   "date": "2026-12-15",
+   "date_label": "Tue, Dec 15",
+   "time_label": "8am\u201312pm",
+   "label": "Tue, Dec 15, 8am\u201312pm",
+   "order_by": "Saturday night (Dec 12)",
+   "preferred": true
+  },
+  {
+   "id": "S7EC8AF9F",
+   "date": "2026-12-21",
+   "date_label": "Mon, Dec 21",
+   "time_label": "6pm\u20139pm",
+   "label": "Mon, Dec 21, 6pm\u20139pm",
+   "order_by": "Saturday night (Dec 19)",
+   "preferred": false
+  },
+  {
+   "id": "SB746D271",
+   "date": "2026-12-22",
+   "date_label": "Tue, Dec 22",
+   "time_label": "8am\u201312pm",
+   "label": "Tue, Dec 22, 8am\u201312pm",
+   "order_by": "Saturday night (Dec 19)",
+   "preferred": true
+  },
+  {
+   "id": "S1D55B345",
+   "date": "2026-12-28",
+   "date_label": "Mon, Dec 28",
+   "time_label": "6pm\u20139pm",
+   "label": "Mon, Dec 28, 6pm\u20139pm",
+   "order_by": "Saturday night (Dec 26)",
+   "preferred": false
+  },
+  {
+   "id": "S40372B8C",
+   "date": "2026-12-29",
+   "date_label": "Tue, Dec 29",
+   "time_label": "8am\u201312pm",
+   "label": "Tue, Dec 29, 8am\u201312pm",
+   "order_by": "Saturday night (Dec 26)",
+   "preferred": true
+  }
+ ],
+ "published_at": "2026-12-02 22:11:16"
+}
