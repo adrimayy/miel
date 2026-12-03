@@ -579,3 +579,33 @@ fieldset.loading .btn { opacity: .5; }
 .pill { flex: none; font-size: 12px; font-weight: 500; letter-spacing: .04em; padding: 3px 9px; border-radius: 10px; background: #E6EFEE; color: var(--deep); }
 .pill-delivered { background: #EAE6DA; color: #4E5A4B; }
 .pill-cancelled, .pill-expired, .pill-refunded { background: #EEE9E2; color: var(--muted); }
+
+/* ---- Text polish pass ---- */
+/* Headings break into even lines; paragraphs avoid a lone last word */
+h1, h2, h3, .cap { text-wrap: balance; }
+p, .small, label, .oc-items { text-wrap: pretty; }
+/* Dates, times, prices and button labels never break in the middle */
+#next, #when, #price, .price, .amt, .oc-when, .when-date > span, .pill, .bag-count, .bar-count, #add, .bar .btn, a[href^="tel:"] { white-space: nowrap; }
+/* Home bar: the time and the order-by note each stay whole; if both don't fit, the note drops to its own line */
+.bar-row.when { flex-wrap: wrap; row-gap: 2px; }
+.bar-row.when > * { white-space: nowrap; }
+.bar-row.when #nextNote { margin-left: auto; }
+/* Delivery-time sheet: the order-by note moves under the date when there isn't room */
+.when-date { flex-wrap: wrap; column-gap: 12px; row-gap: 2px; }
+/* Bread page: price stays on the name's first line; button label fits beside the stepper */
+#add { min-width: 0; overflow: hidden; }
+#add.tight { letter-spacing: .07em; padding-left: 10px; padding-right: 10px; }
+/* Inner-page headers: plain icons like the home page, so the row fits on small phones */
+.icon-btn { border-color: transparent !important; background: none !important; }
+@media (max-width: 360px) {
+  .top { gap: 6px; }
+  .icons { gap: 2px; }
+  .top .wordmark.small { height: 40px; }
+  .lang-btn { padding: 0 4px; }
+  .cap { letter-spacing: .14em; }
+}
+.acct-who { margin-bottom: 4px; overflow-wrap: anywhere; }
+.acct-links { display: flex; gap: 18px; align-items: center; margin-top: 0; }
+.acct-links a, .acct-links .link-btn { min-height: 0; padding: 0; }
+.nw { white-space: nowrap; }
+.acct-links a { text-decoration: none; font-weight: 500; }
