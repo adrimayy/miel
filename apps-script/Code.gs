@@ -471,6 +471,9 @@ function adminSetOrderStatus(req, user) {
   if (req.status === 'delivered') {
     if (o.status !== 'paid') throw new Error('Only paid orders can be marked delivered.');
     update_('Orders', o._row, { status: 'delivered' });
+  } else if (req.status === 'paid') { // undo a tap on "Mark delivered"
+    if (o.status !== 'delivered') throw new Error('Only delivered orders can be moved back.');
+    update_('Orders', o._row, { status: 'paid' });
   } else if (req.status === 'cancelled') {
     releaseOrder_(o.id, 'cancelled'); // note: does NOT refund — use Refund for paid orders
   } else {
