@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02n"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02n">
+<script type="module" src="js/cart.js?v=2026-12-02o"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02o">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -16,20 +16,34 @@
 <h1 class="serif" style="font-size:34px">Your order</h1>
 <p class="msg" id="msg">Loading…</p>
 
-<div class="co">
+<form id="checkout" class="co" autocomplete="on" novalidate>
 <div class="co-main">
 <fieldset class="o-who">
   <legend>Who's ordering</legend>
   <p id="who" class="small" style="margin:4px 0"></p>
 </fieldset>
 
+
+<fieldset class="o-contact">
+  <legend>Contact</legend>
+  <label>Name <input id="name" name="name" autocomplete="name" autocapitalize="words" enterkeyhint="next" required></label>
+  <p class="field-err" id="nameErr" hidden></p>
+  <label>Phone, for your order text <input id="phone" name="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="(631) 555-0100" required></label>
+  <p class="field-err" id="phoneErr" hidden></p>
+  <label>Email, optional, for a confirmation email <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
+  <p class="field-err" id="emailErr" hidden></p>
+  <p id="saveWrap" hidden><label class="inline"><input type="checkbox" id="saveProfile" checked> Save these details to my account</label></p>
+</fieldset>
+
 <fieldset class="o-deliv">
   <legend>Delivery · Hamptons only</legend>
   <p class="small muted" style="margin:4px 0 0">We deliver on Tuesday, 7–10am or 5–9pm. Orders close Saturday night, since the bread is made over Sunday and Monday.</p>
-  <label>ZIP code <input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code"></label>
-  <p id="zipMsg" class="small" style="margin:-4px 0 0;color:var(--deep)"></p>
-  <label>Street address <input id="address" autocomplete="street-address" placeholder="House number and street"></label>
+  <label>Street address <input id="address" name="address-line1" autocomplete="shipping address-line1" placeholder="House number and street" enterkeyhint="next" required></label>
   <p id="addrMsg" class="small addr-msg" aria-live="polite" hidden></p>
+  <label>Apt, suite or unit <span class="muted">(optional)</span> <input id="address2" name="address-line2" autocomplete="shipping address-line2" enterkeyhint="next"></label>
+  <label>ZIP code <input id="zip" name="postal-code" inputmode="numeric" autocomplete="shipping postal-code" enterkeyhint="done" required></label>
+  <p id="zipMsg" class="small" style="margin:-4px 0 0;color:var(--deep)"></p>
+  <label>Delivery notes <span class="muted">(gate code, where to leave it)</span> <input id="notes" name="notes" autocomplete="off"></label>
   <div class="two"><label>Day <select id="date"></select></label><label>Time <select id="time"></select></label></div>
   <button type="button" class="link-btn" id="noTime">None of these times work</button>
   <div id="exception" hidden>
@@ -37,15 +51,6 @@
     <p class="small muted">We'll use your name, ZIP, phone and email from this page to get back to you.</p>
     <button type="button" class="btn outline small" id="sendRequest">Send request</button> <span id="reqMsg" class="small"></span>
   </div>
-</fieldset>
-
-<fieldset class="o-contact">
-  <legend>Contact</legend>
-  <label>Name <input id="name" autocomplete="name"></label>
-  <label>Phone, for your order text <input id="phone" type="tel" autocomplete="tel"></label>
-  <label>Email, optional, for a confirmation email <input id="email" type="email" autocomplete="email"></label>
-  <label>Delivery notes <input id="notes"></label>
-  <p id="saveWrap" hidden><label class="inline"><input type="checkbox" id="saveProfile" checked> Save these details to my account</label></p>
 </fieldset>
 </div>
 <aside class="co-side">
@@ -71,11 +76,12 @@
 <fieldset class="o-pay" id="paymentBox">
   <legend>Payment</legend>
   <div id="payment-element"><p class="small muted">Loading the card form…</p></div>
-  <button type="button" class="btn block" id="pay" style="margin-top:14px">Pay</button>
+  <button type="submit" class="btn block" id="pay" style="margin-top:14px">Pay</button>
+  <p class="pay-msg" id="payMsg" role="alert" hidden></p>
   <p class="small muted" style="text-align:center">No account needed · Secure payment by Stripe</p>
 </fieldset>
 </aside>
-</div>
+</form>
 
 </div>
 
@@ -87,12 +93,20 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-02n";
+import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-02o";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02n";
-const appReady = import("./js/app.js?v=2026-12-02n");
-async function api(action, data) { return (await appReady).api(action, data); }
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02o";
+const appReady = import("./js/app.js?v=2026-12-02o");
+async function api(action, data) {
+  const call = (await appReady).api(action, data);
+  const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
+  try { return await Promise.race([call, timeout]); }
+  catch (e) {
+    if (e instanceof TypeError || /fetch|network|load failed/i.test(e.message)) throw new Error("We couldn't reach the bakery. Check your connection and try again.");
+    throw e;
+  }
+}
 
 let products = [], slots = [], allowedZips = [], user = null, publishableKey = "", maxQty = 10, locked = false;
 let lastTotal = 0, express = null, cardEls = null;
@@ -116,6 +130,7 @@ function remember(r, extra) {
   } catch (_) {}
 }
 function goToSuccess(r, paymentIntent) {
+  try { sessionStorage.removeItem("miel-checkout-draft"); } catch (_) {}
   busy("Paid! Loading your confirmation…");
   try { const m = JSON.parse(sessionStorage.getItem("miel-last-order")); m.paid = true; sessionStorage.setItem("miel-last-order", JSON.stringify(m)); } catch (_) {}
   location.href = paymentIntent ? "success.html?payment_intent=" + encodeURIComponent(paymentIntent.id)
@@ -177,10 +192,11 @@ function checkZip() {
 
 // Checks that the street address is real (and in our area) a moment after you stop typing.
 let addrTimer, addrResult = null, addrKey = "";
-const addrInput = () => `${$("address").value.trim()}|${$("zip").value.trim()}`;
+const addrInput = () => `${$("address").value.trim()}|${zip5($("zip").value)}`;
 function showAddr(text, good) {
   $("addrMsg").hidden = !text; $("addrMsg").textContent = text || "";
   $("addrMsg").classList.toggle("good", !!good); $("addrMsg").classList.toggle("bad", !good && !!text);
+  $("address").classList.toggle("invalid", !good && !!text);
 }
 function checkAddressSoon() {
   clearTimeout(addrTimer);
@@ -235,9 +251,81 @@ async function quote() {
 
 function details() {
   return {
-    name: $("name").value, phone: $("phone").value, email: $("email").value,
-    address: $("address").value, zip: $("zip").value, notes: $("notes").value,
+    name: $("name").value.trim(), phone: $("phone").value.trim(), email: $("email").value.trim().toLowerCase(),
+    address: $("address").value.trim(), address2: $("address2").value.trim(), zip: zip5($("zip").value), notes: $("notes").value.trim(),
   };
+}
+
+/* ---------- Fields: tidy what autofill or typing puts in, check it, and remember it ---------- */
+const FIELDS = ["name", "phone", "email", "address", "address2", "zip", "notes", "code"];
+const DRAFT = "miel-checkout-draft";
+const zip5 = (v) => (String(v).match(/\d{5}/) || [String(v).replace(/\D/g, "").slice(0, 5)])[0];
+const digits10 = (v) => { let d = String(v).replace(/\D/g, ""); if (d.length === 11 && d[0] === "1") d = d.slice(1); return d; };
+function prettyPhone(v) {
+  const d = digits10(v);
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : v;
+}
+// Common email typos ("gmial.com", "yahoo.con") get a one-tap fix.
+const TYPO = { "gmial.com": "gmail.com", "gmai.com": "gmail.com", "gnail.com": "gmail.com", "gmail.co": "gmail.com", "gmail.con": "gmail.com",
+  "gamil.com": "gmail.com", "gmal.com": "gmail.com", "hotmial.com": "hotmail.com", "hotmail.con": "hotmail.com", "yaho.com": "yahoo.com",
+  "yahoo.con": "yahoo.com", "yahooo.com": "yahoo.com", "iclod.com": "icloud.com", "icloud.con": "icloud.com", "outlok.com": "outlook.com" };
+const EMAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
+function fieldError(id, text) {
+  const el = $(id), err = $(id + "Err");
+  el.classList.toggle("invalid", !!text); el.setAttribute("aria-invalid", text ? "true" : "false");
+  if (err && err.innerHTML !== (text || "")) err.innerHTML = text || ""; // unchanged = no redraw, so a tap on a suggestion isn't lost
+  if (err) err.hidden = !text;
+}
+function checkEmail() {
+  const v = $("email").value.trim().toLowerCase();
+  if ($("email").value !== v) $("email").value = v;
+  if (!v) return fieldError("email", ""), true;
+  if (!EMAIL_OK.test(v)) return fieldError("email", "That email doesn't look right."), false;
+  const dom = v.split("@")[1], fix = TYPO[dom];
+  if (fix) {
+    const better = v.split("@")[0] + "@" + fix;
+    fieldError("email", `Did you mean <button type="button" class="suggest" id="emailFix" data-fix="${esc(better)}">${esc(better)}</button>?`);
+  } else fieldError("email", "");
+  return true; // a suggestion never blocks paying
+}
+function checkPhone() {
+  const v = $("phone").value.trim();
+  if (!v) return fieldError("phone", ""), false;
+  if (digits10(v).length !== 10) return fieldError("phone", "Enter a 10-digit US number, like (631) 555-0100."), false;
+  $("phone").value = prettyPhone(v); fieldError("phone", ""); return true;
+}
+function checkName() {
+  const ok = $("name").value.trim().length >= 2;
+  fieldError("name", ok || !$("name").value ? "" : "Please enter your name.");
+  return ok;
+}
+// Everything needed before a card can be charged. Shows what's missing next to the field and returns the first one.
+function validate() {
+  let first = null;
+  const need = (ok, id, text) => { if (!ok) { if (id && text) fieldError(id, text); first = first || id; } };
+  need($("name").value.trim().length >= 2, "name", "Please enter your name.");
+  const ph = digits10($("phone").value).length === 10;
+  need(ph, "phone", $("phone").value.trim() ? "Enter a 10-digit US number, like (631) 555-0100." : "We text your order confirmation here.");
+  need(checkEmail(), "email");
+  need(/\d/.test($("address").value) && $("address").value.trim().length >= 5, "address", null);
+  if (!(/\d/.test($("address").value) && $("address").value.trim().length >= 5)) showAddr("Add your street address with the house number.", false);
+  const z = zip5($("zip").value);
+  need(allowedZips.includes(z), "zip", null);
+  if (!allowedZips.includes(z)) $("zipMsg").textContent = z.length < 5 ? "Add your 5-digit ZIP code." : "Sorry, Hamptons only for now.";
+  return first;
+}
+function saveDraft() {
+  try { sessionStorage.setItem(DRAFT, JSON.stringify(Object.fromEntries(FIELDS.map((k) => [k, $(k).value])))); } catch (_) {}
+}
+function loadDraft() {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT) || "{}");
+    FIELDS.forEach((k) => { if (d[k] && !$(k).value) $(k).value = d[k]; });
+  } catch (_) {}
+}
+function payError(text) {
+  $("payMsg").hidden = !text; $("payMsg").textContent = text || "";
+  if (text) $("payMsg").scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
 async function init() {
@@ -256,6 +344,9 @@ async function init() {
   const ws = slots.find((x) => x.id === chosenSlot()) || slots.find((x) => x.preferred);
   if (ws) { $("date").value = ws.date; fillTimes(); $("time").value = ws.id; showWhen(); }
   msg("");
+  loadDraft();
+  if ($("zip").value || $("address").value) checkZip();
+  if ($("phone").value) checkPhone();
   renderLines();
   setupExpress();
   setupCard();
@@ -270,6 +361,7 @@ async function init() {
     $("saveWrap").hidden = false;
     const p = await api("getProfile");
     for (const k of ["name", "phone", "address", "zip"]) if (p[k] && !$(k).value) $(k).value = p[k].replace(/^\+1/, "");
+    if ($("phone").value) checkPhone();
     if (!$("email").value) $("email").value = p.email;
     checkZip();
   }
@@ -277,10 +369,44 @@ async function init() {
 
 $("code").oninput = quoteSoon;
 $("apply").onclick = quote;
+// Enter/Go on the keyboard moves to the next field (or applies the code) instead of paying by accident.
+$("checkout").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+  e.preventDefault();
+  if (e.target.id === "code") { quote(); return; }
+  const order = ["name", "phone", "email", "address", "address2", "zip", "notes"];
+  const next = order[order.indexOf(e.target.id) + 1];
+  if (next) $(next).focus(); else e.target.blur();
+});
+$("checkout").addEventListener("submit", (e) => { e.preventDefault(); payNow(); });
+$("checkout").addEventListener("input", saveDraft);
+$("checkout").addEventListener("change", saveDraft);
+for (const ev of ["input", "change"]) {
+  $("zip").addEventListener(ev, () => {
+    const z = zip5($("zip").value);
+    if (ev === "change" || /\D/.test($("zip").value) || $("zip").value.length > 5) $("zip").value = z; // "11937-1234" → "11937"
+    checkZip();
+  });
+  $("address").addEventListener(ev, checkAddressSoon);
+}
+$("phone").addEventListener("change", checkPhone);
+$("phone").addEventListener("blur", checkPhone);
+$("phone").addEventListener("input", () => { if (digits10($("phone").value).length === 10) fieldError("phone", ""); });
+$("email").addEventListener("change", checkEmail);
+// The suggestion button: pressing it mustn't count as leaving the email box first.
+$("emailErr").addEventListener("pointerdown", (e) => { if (e.target.dataset.fix) e.preventDefault(); });
+$("emailErr").addEventListener("click", (e) => {
+  if (!e.target.dataset.fix) return;
+  $("email").value = e.target.dataset.fix; fieldError("email", ""); saveDraft();
+});
+$("email").addEventListener("blur", checkEmail);
+$("name").addEventListener("blur", checkName);
+$("name").addEventListener("change", checkName);
+$("name").addEventListener("input", () => { if ($("name").value.trim().length >= 2) fieldError("name", ""); });
+// Coming back with the browser's back button (e.g. after paying): don't leave the "working on it" screen up.
+window.addEventListener("pageshow", (e) => { if (e.persisted) { busy(false); $("pay").disabled = false; if (products.length) renderLines(); } });
 $("date").onchange = () => { fillTimes(); chooseSlot($("time").value); };
 $("time").onchange = () => { showWhen(); chooseSlot($("time").value); };
-$("zip").oninput = checkZip;
-$("address").oninput = checkAddressSoon;
 $("address").onblur = () => { if (addrInput() !== addrKey) { clearTimeout(addrTimer); checkAddressNow(); } };
 $("noTime").onclick = () => { $("exception").hidden = !$("exception").hidden; };
 
@@ -299,22 +425,30 @@ $("sendRequest").onclick = async () => {
 // While the payment form is showing, the order details are locked (the delivery time is being held).
 
 // One step: the card form is already on the page, so Pay holds the time, charges the card and confirms.
-$("pay").onclick = async () => {
-  if (!lines().length) return msg("Your order is empty.");
-  if (!$("time").value) return msg("Pick a delivery time, or use \"None of these times work\".");
-  if (!cardEls) return msg("The card form is still loading. Try again in a second.");
-  $("pay").disabled = true; msg("");
+let paying = false;
+async function payNow() {
+  if (paying) return; // a double tap only pays once
+  payError("");
+  if (!lines().length) return payError("Your order is empty.");
+  const bad = validate();
+  if (bad) {
+    $(bad).focus(); $(bad).scrollIntoView({ block: "center", behavior: "smooth" });
+    return payError("Please check the highlighted details above.");
+  }
+  if (!$("time").value) return payError("Pick a delivery time, or use \"None of these times work\".");
+  if (!cardEls) return payError("The card form is still loading. Try again in a second.");
+  paying = true; $("pay").disabled = true; msg("");
   busy("Checking your details…");
   let r = null;
   try {
     // Don't start payment for an address that doesn't exist (the backend checks again too).
     const place = addrInput() === addrKey ? addrResult : $("address").value.trim() ? await checkAddressNow() : null;
-    if (place && !place.ok) { $("address").focus(); throw new Error(place.error); }
+    if (place && !place.ok) { $("address").focus(); throw Object.assign(new Error(place.error), { field: "address" }); }
     const { error: cardError } = await cardEls.submit(); // checks the card fields before anything is held
     if (cardError) throw cardError;
     busy("Holding your delivery time…");
     if (user && $("saveProfile").checked) api("saveProfile", details()).catch(() => {});
-    r = await api("createOrder", { ...details(), items: items(), slot_id: $("time").value, discount_code: $("code").value });
+    r = await api("createOrder", { ...details(), items: items(), slot_id: $("time").value, discount_code: $("code").value.trim() });
     remember(r, { has_phone: !!$("phone").value.trim(), has_email: !!$("email").value.trim() });
     if (r.free) return goToSuccess(r);
     busy("Processing payment…");
@@ -326,13 +460,15 @@ $("pay").onclick = async () => {
     goToSuccess(r, paymentIntent);
   } catch (e) {
     busy(false);
-    msg(e.message || "Payment didn't go through. No money was taken.");
-    $("pay").disabled = false;
+    const text = e.message || "Payment didn't go through. No money was taken.";
+    if (e.field === "address") { showAddr(text, false); $("address").scrollIntoView({ block: "center", behavior: "smooth" }); }
+    payError(text);
+    paying = false; $("pay").disabled = false;
     // Free the delivery time held for this attempt (the 30-minute cleanup would too).
     if (r && r.order_id && !r.free) api("cancelOrder", { order_id: r.order_id }).catch(() => {});
     if (r) { try { slots = await api("getSlots"); fillDates(); } catch (_) {} }
   }
-};
+}
 
 // The card form shows right away (it doesn't need an order yet).
 async function setupCard() {
