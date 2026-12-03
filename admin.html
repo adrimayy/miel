@@ -395,7 +395,7 @@ document.addEventListener("click", (e) => {
   const card = b.closest("[data-order]");
   if (card) {
     const id = card.dataset.order, o = data.orders.find((x) => x.id === id);
-    if (act === "delivered") run("adminSetOrderStatus", { id, status: "delivered" }, { done: `${String(o.name).split(" ")[0]}'s order marked delivered`, el: b });
+    if (act === "delivered") run("adminSetOrderStatus", { id, status: "delivered" }, { done: `${String(o.name).split(" ")[0]}'s order marked delivered${o.email && !o.delivered_at ? " · we emailed them" : ""}`, el: b });
     if (act === "undeliver") run("adminSetOrderStatus", { id, status: "paid" }, { done: "Moved back to To deliver", el: b });
     if (act === "cancel") run("adminSetOrderStatus", { id, status: "cancelled" }, { confirmText: `Cancel ${o.name}'s order? This frees the delivery time but does NOT refund the money. Use Refund for that.`, done: "Order cancelled", el: b });
     if (act === "refund") run("adminRefund", { id }, { confirmText: `Refund ${money(o.total_cents)} to ${o.name}? The full amount goes back to their card.`, done: "Refunded", el: b });
