@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-02x"></script>
-<script type="module" src="js/cart.js?v=2026-12-02x"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02x">
+<script type="module" src="js/i18n.js?v=2026-12-03a"></script>
+<script type="module" src="js/cart.js?v=2026-12-03a"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03a">
 <title>Account · Miel</title>
 </head>
 <body>
@@ -20,6 +20,7 @@
 <p class="msg" id="msg"></p>
 
 <div id="signedOut" hidden>
+  <p class="small muted">Ordered without an account? <a href="view.html">Find your order</a> with its number.</p>
   <p><button type="button" class="btn block" id="google">Continue with Google</button></p>
   <fieldset>
     <legend>Or use your email</legend>
@@ -55,7 +56,7 @@ import {
   api, auth, onAuthStateChanged, signInGoogle, signInEmail, signUpEmail, resetPassword, logOut,
   sendLink, isLinkSignIn, finishLinkSignIn,
   $, qs, esc, money, authMessage,
-} from "./js/app.js?v=2026-12-02x";
+} from "./js/app.js?v=2026-12-03a";
 
 const msg = (t) => { $("msg").textContent = t; };
 const next = qs("next");
@@ -126,7 +127,8 @@ onAuthStateChanged(auth, async (user) => {
     $("orders").innerHTML = orders.length
       ? "<ul>" + orders.map((o) =>
           `<li>#${esc(o.id)} · ${esc(o.created_at)} · ${esc(o.summary || o.quantity + " × " + o.product_name)} · ` +
-          `delivery ${esc(o.slot_label)} · ${money(o.total_cents)} · ${esc(o.status)}</li>`).join("") + "</ul>"
+          `delivery ${esc(o.slot_label)} · ${money(o.total_cents)} · ${esc(o.status)} · ` +
+          `<a href="view.html?o=${encodeURIComponent(o.id)}&k=${encodeURIComponent(o.key || "")}">View</a></li>`).join("") + "</ul>"
       : "<p>No orders yet.</p>";
   } catch (e) { msg(e.message); }
 });

@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-02x"></script>
-<script type="module" src="js/cart.js?v=2026-12-02x"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02x">
+<script type="module" src="js/i18n.js?v=2026-12-03a"></script>
+<script type="module" src="js/cart.js?v=2026-12-03a"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03a">
 <title>Order confirmed · Miel</title>
 </head>
 <body>
@@ -23,9 +23,9 @@
 
 </div>
 <script type="module">
-import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-02x";
-import { clearCart } from "./js/cart.js?v=2026-12-02x";
-import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-02x";
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-03a";
+import { clearCart } from "./js/cart.js?v=2026-12-03a";
+import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-03a";
 // The menu first: it has the contact details and (in Spanish) the breads' Spanish names.
 await loadMenu().then((m) => { const t = contactLine(m.contact); if (t) { $("contact").innerHTML = t; $("contact").hidden = false; } }).catch(() => {});
 const pi = qs("payment_intent"), oid = qs("order");
@@ -37,7 +37,8 @@ function show(o) {
     `<ul class="plain">${ls.map((l) => `<li>${l.qty} × ${esc(l.name)}</li>`).join("")}</ul>` +
     `<p>Delivery: ${esc(o.slot_label)}</p>` +
     `<p>Total paid: ${money(o.total_cents)}${o.discount_code ? " (code " + esc(o.discount_code) + ")" : ""}</p>` +
-    (o.has_email ? "<p>A confirmation email is on its way, and we'll email you a reminder the evening before.</p>" : "");
+    (o.has_email ? "<p>A confirmation email is on its way, and we'll email you a reminder the evening before.</p>" : "") +
+    (o.key ? `<p><a href="view.html?o=${encodeURIComponent(o.id)}&k=${encodeURIComponent(o.key)}">View or share this order</a></p>` : "");
 }
 
 // Paid on the last page? Show the order straight away while the backend records it.
