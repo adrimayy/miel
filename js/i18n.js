@@ -143,7 +143,7 @@ const ES = {
   "This order was cancelled.": "Este pedido fue cancelado.", "Total refunded": "Total reembolsado",
   "Copy link to this order": "Copiar el enlace de este pedido", "Link copied": "Enlace copiado", "Share this order": "Compartir este pedido", "View or share this order": "Ver o compartir este pedido",
   "View": "Ver", "Opening maps…": "Abriendo mapas…", "No address given": "No hay dirección",
-  "If nothing opened:": "Si no se abrió nada:", "Discount": "Descuento", "If you paid, your confirmation email has a link to your order.": "Si pagaste, tu correo de confirmación tiene un enlace a tu pedido.",
+  "If nothing opened:": "Si no se abrió nada:", "Miel · East Hampton, NY": "Miel · East Hampton, NY", "Discount": "Descuento", "If you paid, your confirmation email has a link to your order.": "Si pagaste, tu correo de confirmación tiene un enlace a tu pedido.",
   "Tell us what day and time would work.": "Dinos qué día y hora te funcionan.", "Add a phone number or email so we can reply.": "Agrega un teléfono o correo para responderte.",
   "Order not found.": "No encontramos ese pedido.", "Card payments must be at least $0.50.": "Los pagos con tarjeta deben ser de al menos $0.50.",
   "Too many breads in one order.": "Demasiados panes en un pedido.", "Please sign in first.": "Primero inicia sesión.",

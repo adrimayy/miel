@@ -20,31 +20,37 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-03h"></script>
-<script type="module" src="js/cart.js?v=2026-12-03h"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03h">
+<script type="module" src="js/i18n.js?v=2026-12-03i"></script>
+<script type="module" src="js/cart.js?v=2026-12-03i"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03i">
 <title>Miel · Sourdough delivered in the Hamptons</title>
 </head>
 <body>
 <div class="page home">
   <header class="top"><img class="wordmark" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
-  <div class="cap" style="margin-top:14px">Sourdough · Free Hamptons delivery</div>
+  <section class="hero-wrap">
+  <figure class="hero"><img src="img/hero.jpg" srcset="img/hero-700.jpg 700w, img/hero.jpg 1200w" sizes="(min-width: 900px) 1120px, 100vw" alt="A Miel country loaf cut open, showing its open crumb" fetchpriority="high"></figure>
+  <div class="hero-text">
+  <div class="cap" style="margin-top:22px">Sourdough · Free Hamptons delivery</div>
   <h1 class="serif">Bread, made slowly.</h1>
   <p class="muted small" style="margin:0">Naturally leavened loaves, made over Sunday and Monday, and brought to your door on Tuesday.</p>
+  </div>
+  </section>
   <div class="rule-top" style="display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 14px"><span class="cap" style="color:var(--ink)">This week's loaves</span><span class="small muted" id="count"></span></div>
   <p class="msg" id="msg">Loading…</p>
   <div class="again" id="again" hidden></div>
   <div class="breads" id="breads"></div>
   <p class="small find-link"><a href="view.html">Find my order</a></p>
+  <footer class="site-foot"><span>Miel · East Hampton, NY</span><a class="ig" href="https://www.instagram.com/miel.bbs/" target="_blank" rel="noopener" aria-label="Miel on Instagram"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg><span translate="no">@miel.bbs</span></a></footer>
 </div>
 <div class="bar"><div class="bar-in">
   <div class="bar-row when"><span id="next" style="font-weight:500">…</span><span class="small muted" id="nextNote">Order by Saturday</span></div>
   <a class="btn block" id="orderNow" href="#">Order now</a>
 </div></div>
 <script type="module">
-import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-03h";
+import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-03i";
 const PLUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-import { cartCount, cartLines, addToCart, setQty } from "./js/cart.js?v=2026-12-03h";
+import { cartCount, cartLines, addToCart, setQty } from "./js/cart.js?v=2026-12-03i";
 try {
   const m = await loadMenu();
   if (m.business_name && m.business_name !== "Miel") document.title = `${m.business_name} · Sourdough delivered in the Hamptons`;
