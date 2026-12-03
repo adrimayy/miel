@@ -672,7 +672,7 @@ function contactInfo_() {
            email: String(st.contact_email || '').trim() };
 }
 /** Opens the address in the phone's own maps app (Apple Maps on iPhone/Mac, the default app on Android, else Google Maps). */
-function mapsUrl_(o, pin) { return SITE_URL + '/map.html?' + (pin ? '' : 'go=1&') + 'a=' + encodeURIComponent(o.address + ', NY ' + o.zip); }
+function mapsUrl_(o, pin) { return SITE_URL + '/map.html#' + (pin ? '' : 'go=1&') + 'a=' + encodeURIComponent(o.address + ', NY ' + o.zip); }
 /** All of a day's stops in order, as one Google Maps route from wherever you are. */
 function routeUrl_(orders) {
   const stops = orders.map(function (o) { return o.address + ', NY ' + o.zip; });
@@ -682,7 +682,9 @@ function routeUrl_(orders) {
 }
 /* Texts your mom sends with one tap (they open in Messages, already written). */
 function sender_() { const st = settings_(), n = String(st.contact_name || '').trim(), b = st.business_name || 'Miel'; return n ? n + ' from ' + b : b; }
-function smsLink_(phone, text) { return 'sms:' + phone + '?&body=' + encodeURIComponent(text); }
+/** Gmail blocks sms: links, so email buttons open our text page, which opens Messages with the text written.
+ *  Everything after # stays in the phone (never sent to the website), so the customer's details stay private. */
+function smsLink_(phone, text) { return SITE_URL + '/text.html#to=' + encodeURIComponent(phone) + (text ? '&body=' + encodeURIComponent(text) : ''); }
 function senderEs_() { const st = settings_(), n = String(st.contact_name || '').trim(), b = st.business_name || 'Miel'; return n ? n + ' de ' + b : b; }
 function reminderText_(o) {
   const f = String(o.name || '').split(' ')[0];
@@ -714,7 +716,7 @@ function orderCardHtml_(o, deliveryDay) {
     } else {
       btns.push('<a href="' + smsLink_(o.phone, thanksText_(o)) + '" style="' + solid + '">Text a thank-you</a>');
     }
-    btns.push('<a href="sms:' + o.phone + '" style="' + BTN_ + '">Text</a>');
+    btns.push('<a href="' + smsLink_(o.phone, '') + '" style="' + BTN_ + '">Text</a>');
     btns.push('<a href="tel:' + o.phone + '" style="' + BTN_ + '">Call</a>');
   }
   if (o.email) btns.push('<a href="mailto:' + htmlEsc_(o.email) + '?subject=' + encodeURIComponent('Your ' + biz + ' order #' + o.id) + '" style="' + BTN_ + '">Email</a>');
@@ -1396,7 +1398,7 @@ function receiptHtml_(o, kind) {
   const totals = total('Subtotal', money_(sub)) +
     (Number(o.discount_cents) ? total(T('Discount', 'Descuento') + ' (' + e(o.discount_code) + ')', '−' + money_(o.discount_cents)) : '') +
     total(T('Delivery', 'Entrega'), T('Free', 'Gratis')) + total(T('Total paid', 'Total pagado'), money_(o.total_cents), true);
-  const phoneLink = c.phone ? '<a href="sms:' + c.phone + '" style="color:' + E_.deep + '">' + e(c.phone_pretty) + '</a>' : '';
+  const phoneLink = c.phone ? '<a href="' + e(smsLink_(c.phone, '')) + '" style="color:' + E_.deep + '">' + e(c.phone_pretty) + '</a>' : '';
   const contact = es
     ? '¿Preguntas? Solo responde a este correo' + (c.phone ? ', o escribe o llama a ' + e(c.name || 'nosotros') + ' al ' + phoneLink : '') + '.'
     : 'Questions? Just reply to this email' + (c.phone ? ', or text or call ' + e(c.name || 'us') + ' at ' + phoneLink : '') + '.';
