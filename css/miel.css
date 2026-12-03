@@ -430,7 +430,7 @@ input, select, textarea { font-family: var(--sans); }
 .page.home .top .wordmark { height: 120px; align-self: center; margin-top: -4px; }
 .page.home .top .icons { justify-content: flex-end; }
 .page.home .top .icons .lang-btn { margin-right: auto; padding-left: 0; }
-.page.home > .cap:first-of-type, .page.home h1.serif, .page.home h1.serif + p { text-align: center; }
+.page.home .hero-text .cap, .page.home h1.serif, .page.home h1.serif + p { text-align: center; }
 @media (min-width: 900px) { .page.home .top .wordmark { height: 150px; } }
 
 /* Buttons: squared, quiet spaced capitals */
@@ -448,3 +448,21 @@ input, select, textarea { font-family: var(--sans); }
 .bar-row.when .small { text-align: right; }
 .bar .bar-in > a.btn.block { width: 100%; }
 @media (min-width: 900px) { .page.home + .bar { box-shadow: none; } .page.home + .bar .bar-in { max-width: 520px; } }
+
+/* Home: a full-width photo under the logo, like the link preview */
+.hero { margin: 6px -22px 0; }
+.hero img { display: block; width: 100%; aspect-ratio: 8 / 7; object-fit: cover; object-position: 50% 45%; }
+@media (min-width: 900px) {
+  .hero-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; margin-top: 14px; }
+  .hero { margin: 0; order: 2; }
+  .hero img { aspect-ratio: 4 / 4.2; border-radius: 3px; }
+  .page.home .hero-text, .page.home .hero-text > * { text-align: left; }
+  .page.home .hero-text h1.serif { font-size: 56px; margin: 10px 0 14px; }
+  .page.home .hero-text p { font-size: 17px; max-width: 30em; }
+}
+/* Footer with Instagram */
+.site-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 28px 0 0; padding: 16px 0 4px;
+  border-top: 1px solid var(--rule); font-size: 14px; color: var(--muted); }
+.site-foot .ig { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: var(--deep); text-decoration: none; }
+.site-foot .ig:hover span { text-decoration: underline; }
+.page.home .find-link { margin-top: 22px; }
