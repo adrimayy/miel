@@ -262,3 +262,5 @@ input:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgb
   .page.home { padding-bottom: 40px; }
 }
 @media (min-width: 900px) { .bread img { aspect-ratio: 1 / 1; } }
+.quick-add svg { display: block; }
+.quick-add { padding: 0; line-height: 1; }
