@@ -79,8 +79,8 @@ DNS for mielhamptons.com (at the registrar): four **A** records on the bare doma
 - Admin: sign in on `account.html` with Google using your `ADMIN_EMAILS` address. An **Admin** link appears.
 - Instagram links: bio → `https://mielhamptons.com`; story or highlight → `https://mielhamptons.com/product.html?bread=country-loaf`. The ID is shown on the admin page.
 
-## 8. Optional: order texts as iMessages
-Paid orders add a row to the **TextQueue** tab. To send these from your Mac, put the `/exec` URL and `RELAY_SECRET` into `mac-relay/relay.sh`, then run `while true; do bash relay.sh; sleep 60; done` in Terminal and allow it to control Messages. Texts come from your own number, and only while the Mac is awake.
+## 8. Optional: automatic texts as iMessages (off by default)
+Customers get emails by default, and the night-before list gives you a ready-made reminder text for each customer. To send texts automatically instead, set `auto_texts` to TRUE in Settings; paid orders then add a row to the **TextQueue** tab. To send these from your Mac, put the `/exec` URL and `RELAY_SECRET` into `mac-relay/relay.sh`, then run `while true; do bash relay.sh; sleep 60; done` in Terminal and allow it to control Messages. Texts come from your own number, and only while the Mac is awake.
 
 ## How it behaves
 - **You get an email for every paid order** (to everyone in `ADMIN_EMAILS`), with the buyer's address, phone and notes.

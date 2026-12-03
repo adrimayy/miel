@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02v"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02v">
+<script type="module" src="js/cart.js?v=2026-12-02w"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02w">
 <title>Admin · Miel</title>
 </head>
 <body>
@@ -42,7 +42,7 @@
 
 </div>
 <script type="module">
-import { api, whenAuthReady, $, esc, money } from "./js/app.js?v=2026-12-02v";
+import { api, whenAuthReady, $, esc, money } from "./js/app.js?v=2026-12-02w";
 
 let data = null;
 const msg = (t) => { $("msg").textContent = t; };
@@ -122,7 +122,10 @@ function renderOrders() {
     const first = String(o.name || "").split(" ")[0];
     const links = [];
     if (o.phone) {
-      links.push(`<a class="btn small outline" href="sms:${esc(o.phone)}?&body=${encodeURIComponent(`Hi ${first}, this is Miel! Your bread is on its way and will be there in about 15 minutes.`)}">On my way</a>`);
+      const from = "Edna from Miel";
+      const sms = (t) => `sms:${esc(o.phone)}?&body=${encodeURIComponent(t)}`;
+      links.push(`<a class="btn small" href="${sms(`Hi ${first}! This is ${from}. Your bread arrives tomorrow, ${o.slot_label}, at ${o.address}. Reply here if you won't be home!`)}">Reminder</a>`);
+      links.push(`<a class="btn small outline" href="${sms(`Hi ${first}! This is ${from}. Your bread is on its way and will be there in about 15 minutes.`)}">On my way</a>`);
       links.push(`<a class="btn small outline" href="sms:${esc(o.phone)}">Text</a>`, `<a class="btn small outline" href="tel:${esc(o.phone)}">Call</a>`);
     }
     if (o.email) links.push(`<a class="btn small outline" href="mailto:${esc(o.email)}?subject=${encodeURIComponent("Your Miel order #" + o.id)}">Email</a>`);

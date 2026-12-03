@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02v"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02v">
+<script type="module" src="js/cart.js?v=2026-12-02w"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02w">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -24,9 +24,9 @@
   <p id="who" class="small muted" style="margin:6px 0 0"></p>
   <label>Name <input id="name" name="name" autocomplete="name" autocapitalize="words" enterkeyhint="next" required></label>
   <p class="field-err" id="nameErr" hidden></p>
-  <label>Phone, for your order text <input id="phone" name="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="(631) 555-0100" required></label>
+  <label>Phone, for delivery day <input id="phone" name="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="(631) 555-0100" required></label>
   <p class="field-err" id="phoneErr" hidden></p>
-  <label>Email, optional, for a confirmation email <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
+  <label>Email, for your confirmation <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" required></label>
   <p class="field-err" id="emailErr" hidden></p>
   <p id="saveWrap" hidden><label class="inline"><input type="checkbox" id="saveProfile" checked> Save these details to my account</label></p>
   <p id="rememberWrap"><label class="inline small"><input type="checkbox" id="remember" checked> Remember my details on this device for next time</label></p>
@@ -95,11 +95,11 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-02v";
+import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-02w";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02v";
-const appReady = import("./js/app.js?v=2026-12-02v");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02w";
+const appReady = import("./js/app.js?v=2026-12-02w");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -312,8 +312,10 @@ function validate() {
   const need = (ok, id, text) => { if (!ok) { if (id && text) fieldError(id, text); first = first || id; } };
   need($("name").value.trim().length >= 2, "name", "Please enter your name.");
   const ph = digits10($("phone").value).length === 10;
-  need(ph, "phone", $("phone").value.trim() ? "Enter a 10-digit US number, like (631) 555-0100." : "We text your order confirmation here.");
-  need(checkEmail(), "email");
+  need(ph, "phone", $("phone").value.trim() ? "Enter a 10-digit US number, like (631) 555-0100." : "We'll use this to reach you on delivery day.");
+  const emailOk = checkEmail();
+  if (!$("email").value.trim()) fieldError("email", "We send your confirmation here.");
+  need(emailOk && !!$("email").value.trim(), "email");
   need(/\d/.test($("address").value) && $("address").value.trim().length >= 5, "address", null);
   if (!(/\d/.test($("address").value) && $("address").value.trim().length >= 5)) showAddr("Add your street address with the house number.", false);
   const z = zip5($("zip").value);
@@ -478,7 +480,7 @@ async function payNow() {
     busy("Holding your delivery time…");
     if (user && $("saveProfile").checked) api("saveProfile", details()).catch(() => {});
     r = await api("createOrder", { ...details(), items: items(), slot_id: $("time").value, discount_code: $("code").value.trim() });
-    remember(r, { has_phone: !!$("phone").value.trim(), has_email: !!$("email").value.trim() });
+    remember(r, { has_phone: false, has_email: true });
     if (r.free) return goToSuccess(r);
     busy("Processing payment…");
     const { error, paymentIntent } = await stripe.confirmPayment({
@@ -546,7 +548,7 @@ async function setupExpress() {
           name: ship.name || bill.name, phone: bill.phone, email: bill.email,
           address: [a.line1, a.line2, a.city].filter(Boolean).join(", "), zip: String(a.postal_code || "").slice(0, 5),
         });
-        remember(r, { has_phone: !!bill.phone, has_email: !!bill.email });
+        remember(r, { has_phone: false, has_email: true });
         if (r.free) return goToSuccess(r);
         busy("Processing payment…");
         const { error, paymentIntent } = await stripe.confirmPayment({
