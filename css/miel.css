@@ -451,7 +451,7 @@ input, select, textarea { font-family: var(--sans); }
 
 /* Home: a full-width photo under the logo, like the link preview */
 .hero { margin: 6px -22px 0; }
-.hero img { display: block; width: 100%; aspect-ratio: 8 / 7; object-fit: cover; object-position: 50% 45%; }
+.hero img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; object-position: 50% 45%; }
 @media (min-width: 900px) {
   .hero-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; margin-top: 14px; }
   .hero { margin: 0; order: 2; }
