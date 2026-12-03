@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5EFE4">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03b">
+<title>Text · Miel</title>
+</head>
+<body>
+<div class="page" style="padding-top:8vh">
+<img src="img/miel-wordmark-teal.svg" alt="Miel" style="width:110px;margin-bottom:10px">
+<h1 class="serif" id="title">Opening Messages…</h1>
+<p class="small muted" id="to"></p>
+<div id="msgBox" class="arrive" style="white-space:pre-wrap;margin:14px 0" hidden></div>
+<p style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" id="open" href="#">Open in Messages</a><button class="btn outline" id="copy" type="button" hidden>Copy text</button></p>
+<p class="small muted" id="hint">If Messages didn't open, tap the button.</p>
+</div>
+<script>
+// Email apps (Gmail) block text-message links, so emails link here and this page opens Messages.
+// Everything is read from after the # in the link, which browsers never send to the website.
+var p = new URLSearchParams(location.hash.slice(1) || location.search);
+var to = (p.get("to") || "").replace(/[^\d+]/g, ""), body = p.get("body") || "";
+var d = to.replace(/\D/g, "").slice(-10);
+document.getElementById("to").textContent = d.length === 10 ? "To (" + d.slice(0,3) + ") " + d.slice(3,6) + "-" + d.slice(6) : "";
+if (body) { var b = document.getElementById("msgBox"); b.textContent = body; b.hidden = false; document.getElementById("copy").hidden = false; }
+// iPhone uses "&body=", Android "?body="
+var ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+var href = "sms:" + to + (body ? (ios ? "&body=" : "?body=") + encodeURIComponent(body) : "");
+document.getElementById("open").href = href;
+document.getElementById("copy").onclick = function () {
+  var btn = this;
+  (navigator.clipboard ? navigator.clipboard.writeText(body) : Promise.reject()).then(function () { btn.textContent = "Copied"; }, function () {
+    var r = document.createRange(); r.selectNodeContents(document.getElementById("msgBox")); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  });
+};
+if (to) { setTimeout(function () { location.href = href; }, 150); document.getElementById("title").textContent = body ? "Your text is ready" : "Text Miel"; }
+else document.getElementById("title").textContent = "No phone number in this link";
+</script>
+</body>
+</html>
