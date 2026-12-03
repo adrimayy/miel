@@ -10,6 +10,8 @@
    "ingredients": "",
    "size": "",
    "storage": "",
+   "name_es": "Pan de campo",
+   "description_es": "Masa madre blanca clásica.",
    "photos": [
     "img/country-1.jpg",
     "img/country-2.jpg",
@@ -25,6 +27,8 @@
    "ingredients": "",
    "size": "",
    "storage": "",
+   "name_es": "Integral",
+   "description_es": "Masa madre de trigo integral.",
    "photos": [
     "img/wheat-slices.jpg"
    ]
@@ -37,6 +41,8 @@
    "ingredients": "",
    "size": "",
    "storage": "",
+   "name_es": "Pepper Jack",
+   "description_es": "Masa madre con queso pepper jack horneado adentro.",
    "photos": [
     "img/pepperjack.jpg",
     "img/pepperjack-2.jpg"
@@ -50,6 +56,8 @@
    "ingredients": "",
    "size": "",
    "storage": "",
+   "name_es": "Arándano y nuez",
+   "description_es": "Masa madre con arándanos secos y nueces.",
    "photos": [
     "img/cranberry.jpg",
     "img/cranberry-loaf.jpg"
@@ -57,7 +65,7 @@
   }
  ],
  "contact": {
-  "name": "Edna",
+  "name": "Lucia",
   "phone": "+16316446390",
   "phone_pretty": "(631) 644-6390",
   "email": ""
@@ -155,5 +163,5 @@
    "preferred": true
   }
  ],
- "published_at": "2026-12-02 23:49:47"
+ "published_at": "2026-12-03 00:03:53"
 }
