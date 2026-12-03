@@ -28,7 +28,18 @@ async function fetchMenu() {
     if (res.ok) return await res.json();
   } catch (_) { /* fall through */ }
   // Before the first publish, ask the backend instead (slower).
-  const { api } = await import("./app.js?v=2026-12-02u");
+  const { api } = await import("./app.js?v=2026-12-02v");
   const [cat, slots] = await Promise.all([api("getCatalog"), api("getSlots")]);
   return { ...cat, slots };
+}
+
+/** "Questions? Text or call Edna at (631) 555-0100 or email …" from the menu's contact details (blank if none set). */
+export function contactLine(c) {
+  if (!c || (!c.phone && !c.email)) return "";
+  const who = c.name ? esc(c.name) : "us";
+  const parts = [];
+  if (c.phone) parts.push(`text or call ${who} at <a href="sms:${esc(c.phone)}">${esc(c.phone_pretty)}</a>`);
+  if (c.email) parts.push(`email <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`);
+  const text = parts.join(" or ");
+  return "Questions? " + text[0].toUpperCase() + text.slice(1) + ".";
 }

@@ -270,3 +270,5 @@ input:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgb
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 input, select, textarea { font-size: 16px; }
 button, a, .quick-add, .stepper button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.contact-links { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-right: 6px; }
+.contact-links .btn.small { min-height: 32px; padding: 0 10px; font-size: 13px; }

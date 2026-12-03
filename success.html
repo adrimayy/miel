@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02u"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02u">
+<script type="module" src="js/cart.js?v=2026-12-02v"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02v">
 <title>Order confirmed · Miel</title>
 </head>
 <body>
@@ -16,12 +16,15 @@
 <h1 id="title" class="serif">Confirming your order…</h1>
 <p id="status" class="small muted"><span class="spinner small" aria-hidden="true"></span>Confirming with the bakery. This takes a few seconds.</p>
 <div id="out"></div>
+<p id="contact" class="small muted" hidden></p>
 <p style="margin-top:24px"><a class="btn outline" href="./">Back to the breads</a></p>
 
 </div>
 <script type="module">
-import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-02u";
-import { clearCart } from "./js/cart.js?v=2026-12-02u";
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-02v";
+import { clearCart } from "./js/cart.js?v=2026-12-02v";
+import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-02v";
+loadMenu().then((m) => { const t = contactLine(m.contact); if (t) { $("contact").innerHTML = t; $("contact").hidden = false; } }).catch(() => {});
 const pi = qs("payment_intent"), oid = qs("order");
 
 function show(o) {
