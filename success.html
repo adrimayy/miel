@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-03c"></script>
-<script type="module" src="js/cart.js?v=2026-12-03c"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03c">
+<script type="module" src="js/i18n.js?v=2026-12-03d"></script>
+<script type="module" src="js/cart.js?v=2026-12-03d"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03d">
 <title>Order confirmed · Miel</title>
 </head>
 <body>
@@ -37,9 +37,9 @@
 
 </div>
 <script type="module">
-import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-03c";
-import { clearCart } from "./js/cart.js?v=2026-12-03c";
-import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-03c";
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-03d";
+import { clearCart } from "./js/cart.js?v=2026-12-03d";
+import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-03d";
 // The menu first: it has the contact details and (in Spanish) the breads' Spanish names.
 await loadMenu().then((m) => { const t = contactLine(m.contact); if (t) { $("contact").innerHTML = t; $("contact").hidden = false; } }).catch(() => {});
 const pi = qs("payment_intent"), oid = qs("order");
@@ -84,7 +84,12 @@ try {
   }
 } catch (e) {
   if (saved && saved.paid) { $("status").textContent = "Your payment went through. If this page doesn't update, your confirmation text and email will still arrive."; }
-  else { $("title").textContent = "We couldn't find that order"; $("out").textContent = e.message; $("status").hidden = true; }
+  else {
+    $("title").textContent = "We couldn't find that order";
+    // Say something useful instead of repeating the title.
+    $("out").innerHTML = /not found/i.test(e.message) ? '<p>If you paid, your confirmation email has a link to your order. <a href="view.html">Find my order</a></p>' : `<p>${esc(e.message)}</p>`;
+    $("status").hidden = true;
+  }
 }
 </script>
 </body>

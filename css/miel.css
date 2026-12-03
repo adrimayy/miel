@@ -96,7 +96,7 @@ video.slide { background: #000; }
 #express { flex: 1; min-height: 52px; }
 
 /* Forms */
-fieldset { border: none; border-top: 1px solid var(--rule); margin: 0; padding: 16px 0 6px; }
+fieldset { border: none; border-top: 1px solid var(--rule); margin: 0; padding: 16px 0 14px; }
 legend { font-family: var(--caps); font-size: 12px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); padding: 0 8px 0 0; }
 label { display: block; font-size: 14px; margin: 10px 0; }
 input, select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 0 12px; border: 1px solid var(--rule);
