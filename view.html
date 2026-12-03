@@ -61,7 +61,7 @@ async function show(o) {
     o.status === "refunded" ? "This order was refunded." : "This order was cancelled.";
   const addr = `${o.address}, NY ${o.zip}`;
   $("arrive").innerHTML =
-    (o.status === "paid" ? `<div>Arrives <b>${esc(when)}</b></div>` : o.status === "delivered" ? `<div>Delivered <b>${esc(when)}</b></div>` : `<div class="muted">Was for ${esc(when)}</div>`) +
+    (o.status === "paid" ? `<div>Arrives <b>${esc(when)}</b></div>` : o.status === "delivered" ? `<div>Delivered on <b>${esc(when)}</b></div>` : `<div class="muted">Was for ${esc(when)}</div>`) +
     `<div><a class="muted" href="${esc(mapHref(addr, false))}">${esc(addr)}</a></div>` +
     (o.notes ? `<div class="muted">Note: ${esc(o.notes)}</div>` : "");
   $("lines").innerHTML = o.items.map((l) => {
