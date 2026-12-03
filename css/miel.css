@@ -215,3 +215,14 @@ input.invalid { border-color: #A23B2C; }
 .pay-msg { margin: 10px 0 0; padding: 10px 12px; border-radius: 6px; background: #F7E6E1; color: #7E2A1E; font-size: 14px; }
 .pay-msg[hidden] { display: none; }
 .suggest { background: none; border: 0; padding: 0; color: var(--deep); text-decoration: underline; cursor: pointer; font: inherit; }
+/* Homepage: quick add on each bread, and "order again" */
+.bread-wrap { position: relative; }
+.quick-add { position: absolute; z-index: 1; right: 8px; top: 8px; height: 34px; padding: 0 12px; border-radius: 17px; border: 0;
+  background: rgba(251, 248, 242, .94); color: var(--deep); font: 500 13px/1 Inter, system-ui, sans-serif; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(36, 48, 46, .18); }
+.quick-add.in { background: var(--deep); color: #fff; }
+.again { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; margin: 0 0 16px;
+  border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
+.again[hidden] { display: none; }
+#viewOrder.btn { height: 36px; padding: 0 14px; font-size: 13px; }
+.btn[hidden] { display: none; }
