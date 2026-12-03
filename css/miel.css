@@ -217,10 +217,14 @@ input.invalid { border-color: #A23B2C; }
 .suggest { background: none; border: 0; padding: 0; color: var(--deep); text-decoration: underline; cursor: pointer; font: inherit; }
 /* Homepage: quick add on each bread, and "order again" */
 .bread-wrap { position: relative; }
-.quick-add { position: absolute; z-index: 1; right: 8px; top: 8px; height: 34px; padding: 0 12px; border-radius: 17px; border: 0;
-  background: rgba(251, 248, 242, .94); color: var(--deep); font: 500 13px/1 Inter, system-ui, sans-serif; cursor: pointer;
-  box-shadow: 0 1px 4px rgba(36, 48, 46, .18); }
-.quick-add.in { background: var(--deep); color: #fff; }
+.bread-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.bread-foot .price { color: var(--ink); text-decoration: none; font-size: 14px; line-height: 1.35; }
+.quick-add { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--deep); background: var(--paper);
+  color: var(--deep); font: 400 22px/1 var(--sans); display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background .15s, color .15s, transform .1s; }
+.quick-add:hover { background: var(--linen); }
+.quick-add:active { transform: scale(.92); }
+.quick-add.in { background: var(--deep); color: #fff; font: 600 15px/1 var(--sans); }
 .again { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; margin: 0 0 16px;
   border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
 .again[hidden] { display: none; }
@@ -232,7 +236,6 @@ input.invalid { border-color: #A23B2C; }
    The exact logo color goes on decorative details. Where text sits on it, the text is dark ink (4.9:1). */
 .icon-btn { border-color: var(--teal); }
 .bag-count { background: var(--teal); color: var(--ink); }
-.quick-add.in { background: var(--teal); color: var(--ink); }
 .thumb[aria-pressed="true"] { border: 2px solid var(--teal); }
 .stepper { border-color: var(--teal); }
 .box { border-left: 3px solid var(--teal); }
@@ -245,3 +248,5 @@ input[type="checkbox"] { accent-color: var(--deep); }
 input:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(81, 168, 177, .25); outline: none; }
 @media (min-width: 900px) { .co-side { border-top: 3px solid var(--teal); } }
 .bar .btn { white-space: nowrap; flex: none; }
+.bread-foot .amt { font-weight: 600; font-size: 15px; }
+.bread:hover, .bread:focus { color: var(--ink); }
