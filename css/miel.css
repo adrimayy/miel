@@ -561,3 +561,21 @@ fieldset.loading .btn { opacity: .5; }
   background: linear-gradient(90deg, var(--paper) 0%, #EFE8DB 50%, var(--paper) 100%) 0 0 / 200% 100%; animation: shimmer 1.2s ease-in-out infinite; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { fieldset.loading input, .line.skel { animation: none; } }
+
+/* Account: orders are tappable cards, not receipt lines */
+.oc-head { margin: 18px 0 8px; }
+.order-card { display: flex; align-items: center; gap: 14px; padding: 16px 16px 16px 18px; margin: 0 0 10px; border: 1px solid var(--rule); border-radius: 6px;
+  background: var(--paper); color: var(--ink); text-decoration: none; transition: border-color .15s, background .15s; -webkit-tap-highlight-color: transparent; }
+.order-card:hover, .order-card:focus-visible { border-color: var(--teal); color: var(--ink); }
+.order-card:active { background: #EFE8DB; }
+.oc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.oc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.oc-when { font-weight: 600; font-size: 16px; }
+.oc-items { color: var(--muted); font-size: 15px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.oc-total { font-size: 15px; }
+.order-card .chev { color: var(--deep); flex: none; }
+.order-card.past { background: transparent; }
+.order-card.past .oc-when { font-weight: 500; }
+.pill { flex: none; font-size: 12px; font-weight: 500; letter-spacing: .04em; padding: 3px 9px; border-radius: 10px; background: #E6EFEE; color: var(--deep); }
+.pill-delivered { background: #EAE6DA; color: #4E5A4B; }
+.pill-cancelled, .pill-expired, .pill-refunded { background: #EEE9E2; color: var(--muted); }
