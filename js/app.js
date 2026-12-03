@@ -5,7 +5,7 @@ import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut,
   sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { FIREBASE_CONFIG, API_URL } from "./config.js?v=2026-12-03e";
+import { FIREBASE_CONFIG, API_URL } from "./config.js?v=2026-12-03f";
 
 export const auth = getAuth(initializeApp(FIREBASE_CONFIG));
 
@@ -38,7 +38,7 @@ export const sendLink = (email, url) => sendSignInLinkToEmail(auth, email, { url
 export const isLinkSignIn = (href) => isSignInWithEmailLink(auth, href);
 export const finishLinkSignIn = (email, href) => signInWithEmailLink(auth, email, href);
 
-export { $, qs, money, esc } from "./menu.js?v=2026-12-03e";
+export { $, qs, money, esc } from "./menu.js?v=2026-12-03f";
 
 /** Turns Firebase error codes into plain sentences. */
 export function authMessage(err) {
