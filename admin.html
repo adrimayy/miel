@@ -7,223 +7,440 @@
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
 <script type="module" src="js/i18n.js?v=2026-12-03a"></script>
-<script type="module" src="js/cart.js?v=2026-12-03a"></script>
 <link rel="stylesheet" href="css/miel.css?v=2026-12-03a">
+<meta name="robots" content="noindex">
 <title>Admin · Miel</title>
 </head>
 <body>
-<div class="page wide">
-<header class="top"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
-
-<h1 class="serif">Admin</h1>
-<p>Menu, price, delivery-time and settings changes show on the public pages within about a minute.</p>
-<p class="msg" id="msg">Loading…</p>
+<div class="page wide admin">
+<header class="top"><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="small" href="./">View site</a></span></header>
+<p class="msg" id="msg"><span class="spinner small" aria-hidden="true"></span>Loading…</p>
 
 <div id="panel" hidden>
-  <h2 class="serif" style="margin-top:18px">Orders</h2>
-  <div class="table-wrap" id="orders"></div>
+  <nav class="ad-tabs" role="tablist" id="tabs">
+    <button type="button" role="tab" data-tab="orders">Orders</button>
+    <button type="button" role="tab" data-tab="menu">Menu</button>
+    <button type="button" role="tab" data-tab="times">Times</button>
+    <button type="button" role="tab" data-tab="codes">Codes</button>
+    <button type="button" role="tab" data-tab="settings">Settings</button>
+  </nav>
 
-  <h2 class="serif" style="margin-top:18px">Delivery-time requests</h2>
-  <div class="table-wrap" id="requests"></div>
+  <section id="tab-orders" class="ad-tab">
+    <div class="ad-toolbar">
+      <div class="ad-seg" id="filter">
+        <button type="button" data-filter="upcoming">To deliver</button>
+        <button type="button" data-filter="delivered">Delivered</button>
+        <button type="button" data-filter="all">All</button>
+      </div>
+      <input type="search" id="search" placeholder="Search name, phone, address, #" autocomplete="off" aria-label="Search orders">
+    </div>
+    <div id="requests"></div>
+    <div id="orders"></div>
+  </section>
 
-  <h2 class="serif" style="margin-top:18px">Menu</h2>
-  <p>Uncheck "On menu" to hide a bread without deleting it. The last row adds a new one.</p>
-  <div class="table-wrap" id="product"></div>
+  <section id="tab-menu" class="ad-tab" hidden>
+    <p class="ad-help">Changes show on the site within about a minute. Turn off "On menu" to hide a bread without deleting it.</p>
+    <div class="ad-grid" id="product"></div>
+  </section>
 
-  <h2 class="serif" style="margin-top:18px">Delivery times</h2>
-  <p>Capacity = how many deliveries fit in that window. The last row adds a new one.</p>
-  <div class="table-wrap" id="slot"></div>
+  <section id="tab-times" class="ad-tab" hidden>
+    <p class="ad-help">Weekly times are added automatically from Settings → Weekly delivery times. Here you can change how many orders fit, turn a time off, or add a one-off time.</p>
+    <div id="slot"></div>
+  </section>
 
-  <h2 class="serif" style="margin-top:18px">Discount codes</h2>
-  <p>Type "percent" (10 = 10% off) or "dollars" (2.50 = $2.50 off). Blank max uses = unlimited.</p>
-  <div class="table-wrap" id="discount"></div>
+  <section id="tab-codes" class="ad-tab" hidden>
+    <p class="ad-help">Customers type these at checkout. Percent: 10 = 10% off. Dollars: 2.50 = $2.50 off.</p>
+    <div class="ad-grid" id="discount"></div>
+  </section>
 
-  <h2 class="serif" style="margin-top:18px">Settings</h2>
-  <div class="table-wrap" id="settings"></div>
+  <section id="tab-settings" class="ad-tab" hidden>
+    <p class="ad-help">Each change saves when you leave the box.</p>
+    <div id="settings"></div>
+  </section>
 </div>
-
 </div>
+<div class="ad-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
 <script type="module">
 import { api, whenAuthReady, $, esc, money } from "./js/app.js?v=2026-12-03a";
-import { spanishDates as esDates } from "./js/i18n.js?v=2026-12-03a";
+import { spanishDates, t } from "./js/i18n.js?v=2026-12-03a";
 import { mapHref } from "./js/maps.js?v=2026-12-03a";
 
 let data = null;
-const msg = (t) => { $("msg").textContent = t; };
-const dollars = (c) => (c === "" || c == null ? "" : (Number(c) / 100).toFixed(2));
+const ui = { tab: "orders", filter: "upcoming", search: "", open: new Set() };
+try { Object.assign(ui, JSON.parse(sessionStorage.getItem("miel-admin-ui") || "{}"), { open: new Set() }); } catch (_) {}
+const keepUi = () => { try { sessionStorage.setItem("miel-admin-ui", JSON.stringify({ tab: ui.tab, filter: ui.filter })); } catch (_) {} };
 
-// Editable tables. ro = read-only once saved; editNew = typed in only when adding.
+let toastTimer;
+function toast(t, bad) {
+  const el = $("toast"); el.textContent = t; el.className = "ad-toast" + (bad ? " bad" : ""); el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, bad ? 6000 : 2200);
+}
+const dollars = (c) => (c === "" || c == null ? "" : (Number(c) / 100).toFixed(2));
+const on = (v) => String(v).toUpperCase() === "TRUE";
+const today = new Date().toLocaleDateString("en-CA"); // yyyy-mm-dd
+const fmtDate = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+const fmtTime = (t) => { const [h, m] = String(t).split(":").map(Number); return `${h % 12 || 12}${m ? ":" + String(m).padStart(2, "0") : ""}${h < 12 ? "am" : "pm"}`; };
+const sw = (attrs, checked, label) => `<label class="ad-switch"><input type="checkbox" role="switch" ${attrs} ${checked ? "checked" : ""}><span aria-hidden="true"></span>${label ? `<em>${label}</em>` : ""}</label>`;
+
+/* ---------- Editors for the menu, times and codes ---------- */
 const SPEC = {
   product: {
-    list: () => data.products, key: "id", save: "adminSaveProduct", remove: "adminRemoveProduct",
+    list: () => [...data.products].sort((a, b) => Number(a.sort || 0) - Number(b.sort || 0)), key: "id",
+    save: "adminSaveProduct", remove: "adminRemoveProduct", noun: "bread",
     fields: [
-      { k: "id", label: "ID (used in links)", ro: true },
       { k: "name", label: "Name" },
-      { k: "description", label: "Description" },
       { k: "price", label: "Price ($)", type: "number", get: (r) => dollars(r.price_cents), set: (o, v) => { o.price_cents = Math.round(Number(v) * 100); } },
+      { k: "description", label: "Description", area: true },
       { k: "name_es", label: "Name in Spanish" },
-      { k: "description_es", label: "Description in Spanish" },
-      { k: "ingredients", label: "Ingredients" },
+      { k: "description_es", label: "Description in Spanish", area: true },
+      { k: "ingredients", label: "Ingredients", area: true },
       { k: "size", label: "Size" },
       { k: "storage", label: "Keeps" },
-      { k: "photos", label: "Photos (img/a.jpg|img/b.jpg)" },
-      { k: "sort", label: "Order", type: "number" },
-      { k: "active", label: "On menu", bool: true },
+      { k: "photos", label: "Photos", help: "img/a.jpg|img/b.jpg — the first is the cover", wide: true },
+      { k: "sort", label: "Position on the menu", type: "number" },
+      { k: "active", bool: true },
     ],
   },
   slot: {
-    list: () => data.slots, key: "id", save: "adminSaveSlot", remove: "adminRemoveSlot",
+    list: () => data.slots, key: "id", save: "adminSaveSlot", remove: "adminRemoveSlot", noun: "time",
     fields: [
       { k: "date", label: "Date", type: "date" },
-      { k: "start", label: "Start", type: "time" },
-      { k: "end", label: "End", type: "time" },
-      { k: "capacity", label: "Capacity", type: "number" },
-      { k: "booked", label: "Booked", ro: true },
-      { k: "active", label: "Active", bool: true },
+      { k: "capacity", label: "Orders that fit", type: "number" },
+      { k: "start", label: "From", type: "time" },
+      { k: "end", label: "To", type: "time" },
+      { k: "active", bool: true },
     ],
   },
   discount: {
-    list: () => data.discounts, key: "code", save: "adminSaveDiscount", remove: "adminRemoveDiscount",
+    list: () => data.discounts, key: "code", save: "adminSaveDiscount", remove: "adminRemoveDiscount", noun: "code",
     fields: [
-      { k: "code", label: "Code", ro: true, editNew: true },
-      { k: "type", label: "Type", options: ["percent", "dollars"] },
+      { k: "code", label: "Code", newOnly: true },
+      { k: "type", label: "Type", options: [["percent", "Percent off"], ["dollars", "Dollars off"]] },
       { k: "amount", label: "Amount", type: "number" },
-      { k: "max_uses", label: "Max uses", type: "number" },
-      { k: "uses", label: "Used", ro: true },
-      { k: "active", label: "Active", bool: true },
+      { k: "max_uses", label: "Max uses", type: "number", help: "Blank = unlimited" },
+      { k: "active", bool: true },
     ],
   },
 };
 
-function renderSpec(name) {
-  const sp = SPEC[name];
-  const rows = [...sp.list(), {}];
-  let h = '<table><tr>' + sp.fields.map((f) => `<th>${esc(f.label)}</th>`).join("") + "<th></th></tr>";
-  for (const r of rows) {
-    const isNew = !r[sp.key];
-    h += `<tr data-spec="${name}" data-key="${esc(r[sp.key] || "")}">`;
-    for (const f of sp.fields) {
-      const v = f.get ? f.get(r) : (r[f.k] ?? "");
-      if (f.ro && !(isNew && f.editNew)) { h += `<td>${isNew ? "" : esc(v)}</td>`; continue; }
-      if (f.bool) { h += `<td><input type="checkbox" data-k="${f.k}" ${isNew || String(v).toUpperCase() === "TRUE" ? "checked" : ""}></td>`; continue; }
-      if (f.options) { h += `<td><select data-k="${f.k}">${f.options.map((o) => `<option ${o === v ? "selected" : ""}>${o}</option>`).join("")}</select></td>`; continue; }
-      h += `<td><input data-k="${f.k}" type="${f.type || "text"}" step="any" value="${esc(v)}"></td>`;
+/** The full item for a row, as the backend expects it (optionally with changes). */
+function itemOf(name, r, patch = {}) {
+  const sp = SPEC[name], item = { [sp.key]: r[sp.key] || "" };
+  for (const f of sp.fields) { const v = f.get ? f.get(r) : (r[f.k] ?? ""); if (f.set) f.set(item, v); else item[f.k] = v; }
+  return Object.assign(item, patch);
+}
+
+function form(name, r) {
+  const sp = SPEC[name], isNew = !r[sp.key];
+  const fields = sp.fields.filter((f) => !f.bool && !(f.newOnly && !isNew)).map((f) => {
+    const v = f.get ? f.get(r) : (r[f.k] ?? "");
+    const help = f.help ? `<span class="ad-hint">${esc(f.help)}</span>` : "";
+    let input;
+    if (f.options) input = `<select data-k="${f.k}">${f.options.map(([val, lab]) => `<option value="${val}" ${val === v ? "selected" : ""}>${lab}</option>`).join("")}</select>`;
+    else if (f.area) input = `<textarea data-k="${f.k}" rows="2">${esc(v)}</textarea>`;
+    else input = `<input data-k="${f.k}" type="${f.type || "text"}" ${f.type === "number" ? 'step="any" inputmode="decimal"' : ""} value="${esc(v)}">`;
+    return `<label class="${f.area || f.wide ? "full" : ""}">${esc(f.label)}${input}${help}</label>`;
+  }).join("");
+  return `<form class="ad-form" data-spec="${name}" data-key="${esc(r[sp.key] || "")}">
+    <div class="ad-fields">${fields}</div>
+    <div class="ad-form-actions">
+      <button type="submit" class="btn small">${isNew ? "Add " + sp.noun : "Save"}</button>
+      <button type="button" class="btn small outline" data-act="close">Cancel</button>
+      ${isNew ? "" : `<button type="button" class="link-btn danger" data-act="remove">Delete</button>`}
+    </div></form>`;
+}
+const editing = (name, key) => ui.open.has(name + ":" + key);
+const addCard = (name, label) => editing(name, "") ? `<div class="ad-card">${form(name, {})}</div>`
+  : `<button type="button" class="ad-add" data-act="edit" data-spec="${name}" data-key="">+ ${label}</button>`;
+
+function renderMenu() {
+  $("product").innerHTML = SPEC.product.list().map((p) => {
+    const photo = String(p.photos || "").split("|")[0];
+    return `<div class="ad-card ${on(p.active) ? "" : "off"}" data-row="product" data-key="${esc(p.id)}">
+      <div class="ad-row">
+        ${photo ? `<img class="ad-thumb" src="${esc(photo)}" alt="">` : `<span class="ad-thumb"></span>`}
+        <div class="ad-grow"><div class="ad-title">${esc(p.name)}</div>
+          <div class="small muted">$${dollars(p.price_cents)}${p.name_es ? " · " + esc(p.name_es) : ""}</div></div>
+        ${sw(`data-toggle="active"`, on(p.active), "On menu")}
+      </div>
+      ${editing("product", p.id) ? form("product", p) : `<button type="button" class="link-btn" data-act="edit" data-spec="product" data-key="${esc(p.id)}">Edit details</button>`}
+    </div>`;
+  }).join("") + addCard("product", "Add a bread");
+}
+
+function renderTimes() {
+  const upcoming = data.slots.filter((s) => s.date >= today);
+  const byDate = {};
+  upcoming.forEach((s) => { (byDate[s.date] = byDate[s.date] || []).push(s); });
+  const days = Object.keys(byDate).sort();
+  $("slot").innerHTML = (days.length ? days.map((d) => `
+    <div class="ad-day"><div class="cap">${fmtDate(d)}</div>
+      ${byDate[d].sort((a, b) => a.start.localeCompare(b.start)).map((s) => {
+        const cap = Number(s.capacity) || 0, booked = Number(s.booked) || 0, pct = cap ? Math.min(100, (booked / cap) * 100) : 100;
+        return `<div class="ad-card ${on(s.active) ? "" : "off"}" data-row="slot" data-key="${esc(s.id)}">
+          <div class="ad-row">
+            <div class="ad-grow"><div class="ad-title">${fmtTime(s.start)}–${fmtTime(s.end)}</div>
+              <div class="ad-meter" title="${booked} of ${cap} booked"><span style="width:${pct}%"></span></div>
+              <div class="small muted">${booked} of ${cap} booked${booked >= cap ? " · full" : ""}</div></div>
+            ${sw(`data-toggle="active"`, on(s.active), "Open")}
+          </div>
+          ${editing("slot", s.id) ? form("slot", s) : `<button type="button" class="link-btn" data-act="edit" data-spec="slot" data-key="${esc(s.id)}">Change</button>`}
+        </div>`;
+      }).join("")}</div>`).join("") : '<p class="muted">No upcoming delivery times.</p>') +
+    addCard("slot", "Add a one-off time");
+}
+
+function renderCodes() {
+  $("discount").innerHTML = data.discounts.map((c) => {
+    const off = c.type === "percent" ? `${Number(c.amount)}% off` : `$${Number(c.amount).toFixed(2)} off`;
+    return `<div class="ad-card ${on(c.active) ? "" : "off"}" data-row="discount" data-key="${esc(c.code)}">
+      <div class="ad-row"><div class="ad-grow"><div class="ad-title mono">${esc(c.code)}</div>
+        <div class="small muted">${off} · used ${Number(c.uses) || 0}${c.max_uses ? " of " + esc(c.max_uses) : ""} times</div></div>
+        ${sw(`data-toggle="active"`, on(c.active), "Active")}</div>
+      ${editing("discount", c.code) ? form("discount", c) : `<button type="button" class="link-btn" data-act="edit" data-spec="discount" data-key="${esc(c.code)}">Edit</button>`}
+    </div>`;
+  }).join("") + addCard("discount", "Add a code");
+}
+
+/* ---------- Settings, in plain words ---------- */
+const SETTINGS = [
+  ["Your shop", [
+    ["business_name", "Business name"],
+    ["delivery_note", "Delivery line on the site", "area"],
+  ]],
+  ["Delivery", [
+    ["delivery_times", "Weekly delivery times", "area", "Day HH:MM-HH:MM, separated by commas. Example: Tuesday 07:00-10:00, Tuesday 17:00-21:00"],
+    ["delivery_capacity", "Orders per delivery time", "number"],
+    ["order_cutoff_day", "Orders close on", "day"],
+    ["order_cutoff_time", "…at", "time"],
+    ["weeks_ahead", "Weeks open for ordering", "number"],
+    ["min_days_ahead", "Earliest delivery (days ahead)", "number"],
+    ["preferred_day", "Delivery day picked by default", "day"],
+    ["max_quantity", "Most of one bread per order", "number"],
+    ["allowed_zips", "ZIP codes you deliver to", "area", "Separated by commas"],
+  ]],
+  ["How customers reach you", [
+    ["contact_name", "Your name (in texts and emails)"],
+    ["contact_phone", "Phone customers see", "tel"],
+    ["contact_email", "Email customers see (optional)", "email"],
+    ["reply_to", "Where email replies go", "email", "Blank = the first admin email"],
+    ["email_from", "Emails come from"],
+  ]],
+  ["Advanced", [
+    ["nightly_hour", "Hour for the nightly emails (0–23)", "number"],
+    ["auto_texts", "Automatic texts (needs the Mac relay)", "bool"],
+  ]],
+];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+function renderSettings() {
+  const known = new Set(SETTINGS.flatMap(([, rows]) => rows.map((r) => r[0])));
+  const extra = Object.keys(data.settings).filter((k) => !known.has(k)).map((k) => [k, k.replace(/_/g, " ")]);
+  const groups = SETTINGS.map(([t, rows]) => [t, t === "Advanced" ? rows.concat(extra) : rows]);
+  $("settings").innerHTML = groups.map(([title, rows]) => `<div class="ad-card"><div class="cap">${title}</div><div class="ad-fields">` +
+    rows.filter(([k]) => k in data.settings).map(([k, label, type, help]) => {
+      const v = data.settings[k] ?? "";
+      let input;
+      if (type === "area") input = `<textarea data-setting="${k}" rows="2">${esc(v)}</textarea>`;
+      else if (type === "bool") return `<div class="full">${sw(`data-setting="${k}"`, on(v), esc(label))}</div>`;
+      else if (type === "day") input = `<select data-setting="${k}">${DAYS.map((d) => `<option value="${d}" ${d === v ? "selected" : ""}>${d}</option>`).join("")}</select>`;
+      else input = `<input data-setting="${k}" type="${type || "text"}" value="${esc(v)}" ${type === "number" ? 'inputmode="numeric"' : ""}>`;
+      return `<label class="${type === "area" ? "full" : ""}">${esc(label)}${input}${help ? `<span class="ad-hint">${esc(help)}</span>` : ""}</label>`;
+    }).join("") + "</div></div>").join("");
+}
+
+/* ---------- Orders ---------- */
+const STATUS = { paid: "Paid", delivered: "Delivered", pending_payment: "Unpaid", cancelled: "Cancelled", refunded: "Refunded", expired: "Expired" };
+function itemsOf(o) {
+  try { const a = JSON.parse(o.items || "[]"); if (a.length) return a.map((l) => ({ name: l.name, qty: Number(l.qty) || 1 })); } catch (_) {}
+  return [{ name: o.product_name, qty: Number(o.quantity) || 1 }];
+}
+const slotOf = (o) => data.slots.find((s) => s.id === o.slot_id);
+const whenKey = (o) => { const s = slotOf(o); return s ? s.date + " " + s.start : "9999 " + o.slot_label; };
+
+const pretty = (p) => { const d = String(p || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : String(p || ""); };
+const breadName = (id) => (data.products.find((p) => p.id === id) || {}).name || id;
+function orderCard(o, grouped) {
+  const first = String(o.name || "").split(" ")[0], es = o.lang === "es";
+  const when = es ? spanishDates(o.slot_label) : o.slot_label;
+  const addr = `${o.address}, NY ${o.zip}`;
+  const sms = (t) => `sms:${esc(o.phone)}?&body=${encodeURIComponent(t)}`;
+  const acts = [];
+  if (o.phone && (o.status === "paid" || o.status === "delivered")) {
+    if (o.status === "paid") {
+      acts.push(`<a class="ad-chip solid" href="${sms(es
+        ? `¡Hola ${first}! Soy Lucia de Miel. Tu pan llega mañana, ${when}, a ${o.address}. ¡Responde aquí si no vas a estar!`
+        : `Hi ${first}! This is Lucia from Miel. Your bread arrives tomorrow, ${when}, at ${o.address}. Reply here if you won't be home!`)}">Text reminder</a>`);
+      acts.push(`<a class="ad-chip" href="${sms(es
+        ? `¡Hola ${first}! Soy Lucia de Miel. Tu pan va en camino y llega en unos 15 minutos.`
+        : `Hi ${first}! This is Lucia from Miel. Your bread is on its way and will be there in about 15 minutes.`)}">On my way</a>`);
     }
-    h += `<td><button type="button" data-act="save" class="btn small">${isNew ? "Add" : "Save"}</button>` +
-         (isNew ? "" : ` <button type="button" data-act="remove" class="btn outline small">Delete</button>`) + "</td></tr>";
   }
-  $(name).innerHTML = h + "</table>";
+  if (o.phone) acts.push(`<a class="ad-chip" href="tel:${esc(o.phone)}">Call</a>`, `<a class="ad-chip" href="sms:${esc(o.phone)}">Text</a>`);
+  if (o.email) acts.push(`<a class="ad-chip" href="mailto:${esc(o.email)}?subject=${encodeURIComponent("Your Miel order #" + o.id)}">Email</a>`);
+  acts.push(`<a class="ad-chip" href="${esc(mapHref(addr, true))}">Directions</a>`);
+  const manage = [];
+  if (o.status === "pending_payment" || o.status === "paid") manage.push('<button type="button" class="link-btn danger" data-act="cancel">Cancel order</button>');
+  if ((o.status === "paid" || o.status === "delivered") && o.stripe_payment_id) manage.push('<button type="button" class="link-btn danger" data-act="refund">Refund</button>');
+  if (o.status === "delivered") manage.push('<button type="button" class="link-btn" data-act="undeliver">Not delivered yet</button>');
+  return `<article class="ad-card order st-${esc(o.status)}" data-order="${esc(o.id)}">
+    <div class="oc-head">
+      <div class="ad-grow"><div class="ad-title">${esc(o.name)}${es ? ' <span class="ad-tag">Español</span>' : ""}</div>
+        <div class="small muted">${grouped ? esc(pretty(o.phone)) : esc(o.slot_label)}</div></div>
+      <span class="ad-pill">${STATUS[o.status] || esc(o.status)}</span>
+    </div>
+    <div class="oc-items">${itemsOf(o).map((l) => `<span><b>${l.qty}</b> × ${esc(l.name)}</span>`).join("")}</div>
+    <a class="oc-addr" href="${esc(mapHref(addr, true))}"><svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 15s5-5.2 5-9A5 5 0 0 0 1 6c0 3.8 5 9 5 9z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="6" r="1.8" fill="currentColor"/></svg>${esc(addr)}</a>
+    ${o.notes ? `<div class="oc-note">${esc(o.notes)}</div>` : ""}
+    <div class="oc-acts">${acts.join("")}</div>
+    <div class="oc-foot">
+      <span class="small muted">${money(o.total_cents)}${o.discount_code ? " · " + esc(o.discount_code) : ""}</span>
+      ${o.status === "paid" ? '<button type="button" class="btn small" data-act="delivered">Mark delivered</button>' : ""}
+    </div>
+    <details class="oc-more"><summary>Details</summary>
+      <dl><dt>Order</dt><dd>#${esc(o.id)}</dd><dt>Placed</dt><dd>${esc(o.created_at)}</dd>
+        ${o.phone ? `<dt>Phone</dt><dd>${esc(pretty(o.phone))}</dd>` : ""}${o.email ? `<dt>Email</dt><dd>${esc(o.email)}</dd>` : ""}
+        <dt>Account</dt><dd>${esc(o.account_type || "guest")}</dd>
+        <dt>Confirmation</dt><dd>${on(o.email_sent) || o.notified ? "Emailed" : "Not sent yet"}</dd></dl>
+      ${manage.length ? `<div class="oc-manage">${manage.join("")}</div>` : ""}
+    </details>
+  </article>`;
 }
 
 function renderOrders() {
-  if (!data.orders.length) { $("orders").innerHTML = "<p>No orders yet.</p>"; return; }
-  let h = '<table><tr><th>#</th><th>Placed</th><th>Status</th><th>Type</th><th>Name</th><th>Phone</th><th>Email</th>' +
-          "<th>Address</th><th>Bread</th><th>Delivery</th><th>Total</th><th>Notes</th><th>Email / text</th><th></th></tr>";
-  for (const o of data.orders) {
-    const btns = [];
-    if (o.status === "paid") btns.push('<button type="button" data-act="delivered">Delivered</button>');
-    if (o.status === "pending_payment" || o.status === "paid") btns.push('<button type="button" data-act="cancel">Cancel</button>');
-    if ((o.status === "paid" || o.status === "delivered") && o.stripe_payment_id) btns.push('<button type="button" data-act="refund">Refund</button>');
-    // One tap to reach the customer or get directions.
-    const first = String(o.name || "").split(" ")[0];
-    const links = [];
-    if (o.phone) {
-      const sms = (t) => `sms:${esc(o.phone)}?&body=${encodeURIComponent(t)}`;
-      // In the customer's own language (they picked it on the site).
-      const es = o.lang === "es";
-      const when = es ? esDates(o.slot_label) : o.slot_label;
-      links.push(`<a class="btn small" href="${sms(es
-        ? `¡Hola ${first}! Soy Lucia de Miel. Tu pan llega mañana, ${when}, a ${o.address}. ¡Responde aquí si no vas a estar!`
-        : `Hi ${first}! This is Lucia from Miel. Your bread arrives tomorrow, ${when}, at ${o.address}. Reply here if you won't be home!`)}">Reminder</a>`);
-      links.push(`<a class="btn small outline" href="${sms(es
-        ? `¡Hola ${first}! Soy Lucia de Miel. Tu pan va en camino y llega en unos 15 minutos.`
-        : `Hi ${first}! This is Lucia from Miel. Your bread is on its way and will be there in about 15 minutes.`)}">On my way</a>`);
-      if (es) links.push('<span class="small" style="color:var(--deep);font-weight:600">Español</span>');
-      links.push(`<a class="btn small outline" href="sms:${esc(o.phone)}">Text</a>`, `<a class="btn small outline" href="tel:${esc(o.phone)}">Call</a>`);
-    }
-    if (o.email) links.push(`<a class="btn small outline" href="mailto:${esc(o.email)}?subject=${encodeURIComponent("Your Miel order #" + o.id)}">Email</a>`);
-    links.push(`<a class="btn small outline" href="${esc(mapHref(o.address + ", NY " + o.zip, true))}">Map</a>`);
-    btns.unshift(`<span class="contact-links">${links.join("")}</span>`);
-    h += `<tr data-order="${esc(o.id)}"><td>${esc(o.id)}</td><td>${esc(o.created_at)}</td><td>${esc(o.status)}</td>` +
-         `<td>${esc(o.account_type)}</td><td>${esc(o.name)}</td><td>${esc(o.phone)}</td><td>${esc(o.email)}</td>` +
-         `<td><a href="${esc(mapHref(o.address + ", NY " + o.zip, true))}">${esc(o.address)}, ${esc(o.zip)}</a></td><td>${esc(/×/.test(o.product_name) ? o.product_name : o.quantity + " × " + o.product_name)}</td>` +
-         `<td>${esc(o.slot_label)}</td><td>${money(o.total_cents)}${o.discount_code ? " (" + esc(o.discount_code) + ")" : ""}</td>` +
-         `<td>${esc(o.notes)}</td><td>${esc(o.email_sent)} / ${esc(o.text_queued)}</td><td>${btns.join(" ")}</td></tr>`;
+  const q = ui.search.trim().toLowerCase(), qd = q.replace(/\D/g, "");
+  const match = (o) => !q || [o.id, o.name, o.address, o.email, o.notes].some((x) => String(x || "").toLowerCase().includes(q.replace(/^#/, ""))) ||
+    (qd.length >= 3 && String(o.phone || "").replace(/\D/g, "").includes(qd));
+  const paid = data.orders.filter((o) => o.status === "paid");
+  document.querySelector('[data-filter="upcoming"]').innerHTML = `To deliver${paid.length ? ` <b>${paid.length}</b>` : ""}`;
+  document.querySelectorAll("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.filter === ui.filter));
+  let list = data.orders.filter(match);
+  if (ui.filter === "upcoming") list = list.filter((o) => o.status === "paid");
+  else if (ui.filter === "delivered") list = list.filter((o) => o.status === "delivered");
+  else list = list.filter((o) => o.status !== "pending_payment" || q); // unpaid checkouts only when searching
+  if (!list.length) {
+    $("orders").innerHTML = `<p class="ad-empty">${q ? "No orders match." : ui.filter === "upcoming" ? "Nothing to deliver right now." : "No orders yet."}</p>`;
+    return;
   }
-  $("orders").innerHTML = h + "</table>";
+  if (ui.filter !== "upcoming") { $("orders").innerHTML = `<div class="ad-grid">${list.map((o) => orderCard(o)).join("")}</div>`; return; }
+  // To deliver: one group per delivery window, soonest first, with what to bake and a route.
+  const groups = {};
+  list.forEach((o) => { const k = whenKey(o); (groups[k] = groups[k] || { label: o.slot_label, orders: [] }).orders.push(o); });
+  $("orders").innerHTML = Object.keys(groups).sort().map((k) => {
+    const g = groups[k], bake = {};
+    g.orders.forEach((o) => itemsOf(o).forEach((l) => { bake[l.name] = (bake[l.name] || 0) + l.qty; }));
+    const loaves = Object.values(bake).reduce((a, b) => a + b, 0);
+    const stops = g.orders.map((o) => `${o.address}, NY ${o.zip}`);
+    const route = stops.length === 1 ? mapHref(stops[0], true)
+      : "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(stops[stops.length - 1]) +
+        "&waypoints=" + encodeURIComponent(stops.slice(0, -1).slice(0, 9).join("|"));
+    const past = k.slice(0, 10) < today;
+    return `<section class="ad-group">
+      <div class="ad-group-head">
+        <div class="ad-grow"><div class="ad-gtitle">${esc(g.label)}${past ? ' <span class="ad-tag warn">Past</span>' : ""}</div>
+          <div class="small muted">${g.orders.length} ${g.orders.length === 1 ? "order" : "orders"} · ${loaves} ${loaves === 1 ? "loaf" : "loaves"}</div>
+          <div class="ad-bake">${Object.entries(bake).map(([n, c]) => `<span><b>${c}</b> ${esc(n)}</span>`).join("")}</div></div>
+        <a class="btn small outline" href="${esc(route)}">${stops.length === 1 ? "Directions" : "Route"}</a>
+      </div>
+      <div class="ad-grid">${g.orders.map((o) => orderCard(o, true)).join("")}</div>
+    </section>`;
+  }).join("");
 }
 
 function renderRequests() {
-  if (!data.requests.length) { $("requests").innerHTML = "<p>No requests.</p>"; return; }
-  let h = '<table><tr><th>Sent</th><th>Status</th><th>Name</th><th>Phone</th><th>Email</th><th>ZIP</th>' +
-          "<th>Bread</th><th>Wants</th><th></th></tr>";
-  for (const r of data.requests) {
-    h += `<tr data-request="${esc(r.id)}"><td>${esc(r.created_at)}</td><td>${esc(r.status)}</td><td>${esc(r.name)}</td>` +
-         `<td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(r.zip)}</td><td>${esc(r.product_id)}</td>` +
-         `<td>${esc(r.preferred)}</td><td><button type="button" data-act="toggle">${r.status === "open" ? "Mark handled" : "Reopen"}</button></td></tr>`;
-  }
-  $("requests").innerHTML = h + "</table>";
-}
-
-function renderSettings() {
-  let h = '<table><tr><th>Setting</th><th>Value</th><th></th></tr>';
-  for (const [k, v] of Object.entries(data.settings)) {
-    h += `<tr data-setting="${esc(k)}"><td>${esc(k)}</td><td><input data-k="value" value="${esc(v)}"></td>` +
-         '<td><button type="button" data-act="setting">Save</button></td></tr>';
-  }
-  $("settings").innerHTML = h + "</table>";
+  const open = data.requests.filter((r) => r.status === "open");
+  $("requests").innerHTML = open.length ? `<div class="ad-card ad-requests"><div class="cap">Wants another time · ${open.length}</div>` +
+    open.map((r) => `<div class="ad-req" data-request="${esc(r.id)}"><div class="ad-grow"><b>${esc(r.name)}</b> wants <b>${esc(r.preferred)}</b>
+      <div class="small muted">${[pretty(r.phone), r.email, "ZIP " + r.zip, r.product_id && breadName(r.product_id), r.notes].filter(Boolean).map(esc).join(" · ")}</div></div>
+      <div class="ad-req-acts">${r.phone ? `<a class="ad-chip" href="sms:${esc(r.phone)}">Text</a>` : ""}${r.email ? `<a class="ad-chip" href="mailto:${esc(r.email)}">Email</a>` : ""}
+      <button type="button" class="ad-chip" data-act="handled">Done</button></div></div>`).join("") + "</div>" : "";
 }
 
 function render() {
-  renderOrders(); renderRequests(); renderSettings();
-  Object.keys(SPEC).forEach(renderSpec);
+  document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === ui.tab));
+  document.querySelectorAll(".ad-tab").forEach((s) => { s.hidden = s.id !== "tab-" + ui.tab; });
+  const paid = data.orders.filter((o) => o.status === "paid").length, reqs = data.requests.filter((r) => r.status === "open").length;
+  document.querySelector('[data-tab="orders"]').innerHTML = `Orders${paid + reqs ? ` <b>${paid + reqs}</b>` : ""}`;
+  renderRequests(); renderOrders(); renderMenu(); renderTimes(); renderCodes(); renderSettings();
 }
 
-async function run(action, payload, confirmText) {
-  if (confirmText && !confirm(confirmText)) return;
-  msg("Saving…");
-  try { data = await api(action, payload); render(); msg("Saved."); }
-  catch (e) { msg(e.message); }
+/* ---------- Saving ---------- */
+let busy = false;
+async function run(action, payload, { confirmText, done = "Saved", el } = {}) {
+  if (confirmText && !confirm(t(confirmText))) return false;
+  if (busy) return false; busy = true;
+  if (el) el.disabled = true;
+  document.body.classList.add("ad-saving");
+  try { data = await api(action, payload); render(); toast(done); return true; }
+  catch (e) { toast(e.message, true); if (el) el.disabled = false; return false; }
+  finally { busy = false; document.body.classList.remove("ad-saving"); }
 }
 
 document.addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-act]");
+  const tab = e.target.closest("[data-tab]");
+  if (tab) { ui.tab = tab.dataset.tab; keepUi(); render(); window.scrollTo({ top: 0 }); return; }
+  const f = e.target.closest("[data-filter]");
+  if (f) { ui.filter = f.dataset.filter; keepUi(); renderOrders(); return; }
+  const b = e.target.closest("[data-act]");
   if (!b) return;
-  const tr = b.closest("tr"), act = b.dataset.act;
+  const act = b.dataset.act;
+  if (act === "edit") { ui.open.add(b.dataset.spec + ":" + b.dataset.key); render(); const fm = document.querySelector(`form[data-spec="${b.dataset.spec}"][data-key="${CSS.escape(b.dataset.key)}"] input, form[data-spec="${b.dataset.spec}"][data-key="${CSS.escape(b.dataset.key)}"] textarea`); if (fm) fm.focus(); return; }
+  if (act === "close") { const fm = b.closest("form"); ui.open.delete(fm.dataset.spec + ":" + fm.dataset.key); render(); return; }
+  if (act === "remove") {
+    const fm = b.closest("form"), sp = SPEC[fm.dataset.spec];
+    run(sp.remove, { [sp.key]: fm.dataset.key }, { confirmText: `Delete this ${sp.noun}? This can't be undone.`, done: "Deleted" })
+      .then((ok) => { if (ok) { ui.open.delete(fm.dataset.spec + ":" + fm.dataset.key); render(); } });
+    return;
+  }
+  const card = b.closest("[data-order]");
+  if (card) {
+    const id = card.dataset.order, o = data.orders.find((x) => x.id === id);
+    if (act === "delivered") run("adminSetOrderStatus", { id, status: "delivered" }, { done: `${String(o.name).split(" ")[0]}'s order marked delivered`, el: b });
+    if (act === "undeliver") run("adminSetOrderStatus", { id, status: "paid" }, { done: "Moved back to To deliver", el: b });
+    if (act === "cancel") run("adminSetOrderStatus", { id, status: "cancelled" }, { confirmText: `Cancel ${o.name}'s order? This frees the delivery time but does NOT refund the money. Use Refund for that.`, done: "Order cancelled", el: b });
+    if (act === "refund") run("adminRefund", { id }, { confirmText: `Refund ${money(o.total_cents)} to ${o.name}? The full amount goes back to their card.`, done: "Refunded", el: b });
+    return;
+  }
+  const req = b.closest("[data-request]");
+  if (req && act === "handled") run("adminSetRequestStatus", { id: req.dataset.request, status: "handled" }, { done: "Marked done", el: b });
+});
 
-  if (tr.dataset.spec) {
-    const sp = SPEC[tr.dataset.spec], key = tr.dataset.key;
-    if (act === "remove") return run(sp.remove, { [sp.key]: key }, "Delete this row?");
-    const item = { [sp.key]: key };
-    for (const f of sp.fields) {
-      const input = tr.querySelector(`[data-k="${f.k}"]`);
-      if (!input) continue;
-      const v = input.type === "checkbox" ? (input.checked ? "TRUE" : "FALSE") : input.value;
-      if (f.set) f.set(item, v); else item[f.k] = v;
-    }
-    return run(sp.save, { item });
+// Forms: Save / Add
+document.addEventListener("submit", (e) => {
+  const fm = e.target.closest("form.ad-form"); if (!fm) return;
+  e.preventDefault();
+  const name = fm.dataset.spec, sp = SPEC[name], key = fm.dataset.key;
+  const row = key ? sp.list().find((r) => r[sp.key] === key) : { active: "TRUE" };
+  const item = itemOf(name, row);
+  fm.querySelectorAll("[data-k]").forEach((el) => { const f = sp.fields.find((x) => x.k === el.dataset.k); if (f.set) f.set(item, el.value); else item[f.k] = el.value; });
+  run(sp.save, { item }, { done: key ? "Saved" : `${sp.noun[0].toUpperCase() + sp.noun.slice(1)} added`, el: fm.querySelector('[type="submit"]') })
+    .then((ok) => { if (ok) { ui.open.delete(name + ":" + key); render(); } });
+});
+
+// Switches and settings save as soon as they change
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.toggle) {
+    const card = t.closest("[data-row]"), name = card.dataset.row, sp = SPEC[name];
+    const row = sp.list().find((r) => r[sp.key] === card.dataset.key);
+    run(sp.save, { item: itemOf(name, row, { active: t.checked ? "TRUE" : "FALSE" }) }, { done: t.checked ? "Turned on" : "Turned off" })
+      .then((ok) => { if (!ok) t.checked = !t.checked; });
+    return;
   }
-  if (tr.dataset.order) {
-    const id = tr.dataset.order;
-    if (act === "delivered") return run("adminSetOrderStatus", { id, status: "delivered" });
-    if (act === "cancel") return run("adminSetOrderStatus", { id, status: "cancelled" }, "Cancel this order? This frees the time slot but does NOT refund. Use Refund for paid orders.");
-    if (act === "refund") return run("adminRefund", { id }, "Refund this order in full (test mode)?");
-  }
-  if (tr.dataset.request) {
-    const r = data.requests.find((x) => x.id === tr.dataset.request);
-    return run("adminSetRequestStatus", { id: r.id, status: r.status === "open" ? "handled" : "open" });
-  }
-  if (tr.dataset.setting) {
-    return run("adminSaveSetting", { key: tr.dataset.setting, value: tr.querySelector('[data-k="value"]').value });
+  if (t.dataset.setting) {
+    const value = t.type === "checkbox" ? (t.checked ? "TRUE" : "FALSE") : t.value;
+    if (value === String(data.settings[t.dataset.setting] ?? "")) return;
+    run("adminSaveSetting", { key: t.dataset.setting, value }, { done: "Setting saved" });
   }
 });
+$("search").addEventListener("input", (e) => { ui.search = e.target.value; renderOrders(); });
 
 const user = await whenAuthReady();
 if (!user) {
   $("msg").innerHTML = 'Please <a href="account.html?next=admin.html">sign in</a> with an admin account.';
 } else {
-  try { data = await api("adminData"); render(); $("panel").hidden = false; msg(""); }
-  catch (e) { msg(e.message); }
+  try { data = await api("adminData"); $("panel").hidden = false; $("msg").hidden = true; render(); }
+  catch (e) { $("msg").textContent = e.message; }
 }
 </script>
 </body>
