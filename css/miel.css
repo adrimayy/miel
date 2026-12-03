@@ -655,3 +655,4 @@ p + p.field-err, p + p.addr-msg { margin-top: -10px; }
 /* The number sits in a box trimmed to the digit's own height, so the circle centres the digit itself (same in Safari and Chrome) */
 .bar-count .num, .bag-count .num { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
 @supports not (text-box: trim-both cap alphabetic) { .bar-count .num, .bag-count .num { position: relative; top: .06em; } }
+.acct-links span:empty { display: none; }
