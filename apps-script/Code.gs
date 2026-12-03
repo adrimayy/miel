@@ -86,7 +86,7 @@ const ACTIONS = {
 /* ===================== HTTP entry points ===================== */
 
 function doGet() {
-  return ContentService.createTextOutput('Sourdough test API is running.');
+  return ContentService.createTextOutput('Miel API is running.');
 }
 
 function doPost(e) {
@@ -433,7 +433,7 @@ function adminRemoveSlot(req, user) {
   withLock_(function () {
     const s = findRow_('Slots', 'id', req.id);
     if (!s) return;
-    if (Number(s.booked) > 0) throw new Error('This time has orders. Uncheck "Active" instead to stop new bookings.');
+    if (Number(s.booked) > 0) throw new Error('This time has orders. Turn it off instead to stop new bookings.');
     deleteRow_('Slots', s._row);
   });
   return adminData(req, user);
@@ -602,9 +602,13 @@ function sendNotifications_(orderId) {
     o = cur;
   });
   if (!o) return false;
-  notify_(o);
-  const row = findRow_('Orders', 'id', orderId);
-  if (row) update_('Orders', row._row, { notified: 'TRUE' });
+  let done = false;
+  try { notify_(o); done = true; }
+  finally {
+    // If sending crashed, clear the claim so the 10-minute check tries again (instead of never sending).
+    const row = findRow_('Orders', 'id', orderId);
+    if (row) update_('Orders', row._row, { notified: done ? 'TRUE' : '' });
+  }
   return true;
 }
 /** Paid in the last two days and nothing sent yet (older orders were notified the old way). */
@@ -1016,7 +1020,8 @@ function checkAddress(req) {
   const address = clean_(req.address, 200), zip = zip_(req.zip);
   if (!address) return { ok: false, error: 'Please add your street address.' };
   if (!/\d/.test(address)) return { ok: false, error: 'Please include the house number.' };
-  const key = 'addr:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, (address + '|' + zip).toLowerCase(), Utilities.Charset.UTF_8));
+  // The answer depends on the delivery ZIPs too, so a change to them isn't hidden by a remembered answer.
+  const key = 'addr:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, (address + '|' + zip + '|' + zips_().join(',')).toLowerCase(), Utilities.Charset.UTF_8));
   const cache = CacheService.getScriptCache(), hit = cache.get(key);
   if (hit) return JSON.parse(hit);
   let res;
