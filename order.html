@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02t"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02t">
+<script type="module" src="js/cart.js?v=2026-12-02u"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02u">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -94,11 +94,11 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-02t";
+import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-02u";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02t";
-const appReady = import("./js/app.js?v=2026-12-02t");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02u";
+const appReady = import("./js/app.js?v=2026-12-02u");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
