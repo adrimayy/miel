@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5EFE4">
 <link rel="icon" href="img/miel-badge.svg" type="image/svg+xml">
-<script type="module" src="js/cart.js?v=2026-12-02p"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-02p">
+<script type="module" src="js/cart.js?v=2026-12-02q"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-02q">
 <title>Bread · Miel</title>
 </head>
 <body>
@@ -47,8 +47,8 @@
   <div class="lb-count" id="lbCount"></div>
 </div>
 <script type="module">
-import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-02p";
-import { addToCart, cartLines, cartCount, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02p";
+import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-02q";
+import { addToCart, cartLines, cartCount, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-02q";
 const msg = (t) => { $("msg").textContent = t; };
 
 let menu, p, qty = 1, addedTimer;
@@ -69,7 +69,7 @@ function showOrderLink() {
   const n = cartCount();
   const sum = cartLines(menu.products).reduce((t, l) => t + l.p.price_cents * l.qty, 0);
   $("viewOrder").hidden = !n;
-  $("viewOrder").textContent = `Checkout (${n}) · ${money(sum)} ›`;
+  $("viewOrder").textContent = `Checkout · ${money(sum).replace(".00", "")} ›`;
 }
 window.addEventListener("cartchange", () => { if (menu) showOrderLink(); });
 function fillTimes() {
