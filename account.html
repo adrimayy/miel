@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-03x"></script>
-<script type="module" src="js/cart.js?v=2026-12-03x"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-03x">
+<script type="module" src="js/i18n.js?v=2026-12-03z"></script>
+<script type="module" src="js/cart.js?v=2026-12-03z"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-03z">
 <title>Account · Miel</title>
 </head>
 <body>
@@ -38,10 +38,12 @@
   <p><button type="button" class="btn block google-btn" id="google"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button></p>
   <fieldset>
     <legend>Or use your email</legend>
-    <p><label>Email <input id="em" type="email" autocomplete="email"></label></p>
+    <p><label>Email <input id="em" type="email" autocomplete="email" aria-describedby="emErr"></label></p>
+    <p class="field-err" id="emErr" role="alert" hidden></p>
     <p><button type="button" class="btn outline block" id="emailLink">Email me a sign-in link</button><span class="small muted" style="display:block;text-align:center;margin-top:6px">(no password needed)</span></p>
     <p id="finishWrap" hidden><button type="button" class="btn" id="finishLink">Finish signing in</button></p>
-    <p><label>Password <input id="pw" type="password" autocomplete="current-password"></label></p>
+    <p><label>Password <input id="pw" type="password" autocomplete="current-password" aria-describedby="pwErr"></label></p>
+    <p class="field-err" id="pwErr" role="alert" hidden></p>
     <div class="two" style="margin-top:14px">
       <button type="button" class="btn" id="signin">Sign in</button>
       <button type="button" class="btn outline" id="signup">Create account</button>
@@ -57,9 +59,13 @@
     <legend>Saved delivery details</legend>
     <p class="small muted load-note" id="loadNote" role="status">Loading your details…</p>
     <p><label>Name <input id="name" autocomplete="name"></label></p>
+    <p class="field-err" id="nameErr" role="alert" hidden></p>
     <p><label>Phone <input id="phone" type="tel" autocomplete="tel"></label></p>
+    <p class="field-err" id="phoneErr" role="alert" hidden></p>
     <p><label>Street address <input id="address" autocomplete="street-address"></label></p>
+    <p class="small addr-msg" id="addrMsg" aria-live="polite" hidden></p>
     <p><label>ZIP code <input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code"></label></p>
+    <p class="field-err" id="zipErr" role="alert" hidden></p>
     <p><button type="button" class="btn" id="save">Save</button></p>
   </fieldset>
   <h2 class="serif" style="margin-top:18px">Your orders</h2>
@@ -72,21 +78,48 @@ import {
   api, auth, onAuthStateChanged, signInGoogle, signInEmail, signUpEmail, resetPassword, logOut,
   sendLink, isLinkSignIn, finishLinkSignIn,
   $, qs, esc, money, authMessage,
-} from "./js/app.js?v=2026-12-03x";
+} from "./js/app.js?v=2026-12-03z";
 
-const msg = (t) => { $("msg").textContent = t; };
+const msg = (t, bad) => { $("msg").textContent = t; $("msg").classList.toggle("msg-bad", !!(bad && t)); if (bad && t) $("msg").scrollIntoView({ block: "center", behavior: "smooth" }); };
 const next = qs("next");
 const safeNext = next && /^[\w.-]+\.html(\?[^:]*)?$/.test(next) ? next : null; // same-site pages only
 
-async function attempt(fn) {
-  msg("");
-  try { await fn(); } catch (e) { msg(authMessage(e)); }
+// Errors sit right under the field they're about, in red, and the field is focused so it can't be missed.
+function fieldError(id, text) {
+  const el = $(id), err = $(id + "Err");
+  el.classList.toggle("invalid", !!text); el.setAttribute("aria-invalid", text ? "true" : "false");
+  if (err) { err.textContent = text || ""; err.hidden = !text; }
 }
+function showErrors(errs) { // { em: "...", pw: "..." }
+  ["em", "pw"].forEach((k) => fieldError(k, errs[k] || ""));
+  const first = ["em", "pw"].find((k) => errs[k]);
+  if (first) { $(first).focus({ preventScroll: true }); $(first).scrollIntoView({ block: "center", behavior: "smooth" }); }
+  return !!first;
+}
+const EMAIL_OK = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
+function checkSignIn(needPw, creating) {
+  const e = $("em").value.trim(), p = $("pw").value, errs = {};
+  if (!e) errs.em = "Enter your email.";
+  else if (!EMAIL_OK.test(e)) errs.em = "That email doesn't look right.";
+  if (needPw && !p) errs.pw = creating ? "Choose a password (at least 6 characters)." : "Enter your password.";
+  else if (needPw && creating && p.length < 6) errs.pw = "Use at least 6 characters.";
+  return !showErrors(errs);
+}
+const FIELD_FOR = { "auth/invalid-email": "em", "auth/missing-email": "em", "auth/user-not-found": "em",
+  "auth/missing-password": "pw", "auth/weak-password": "pw", "auth/wrong-password": "pw", "auth/invalid-credential": "pw" };
+async function attempt(fn) {
+  msg(""); showErrors({});
+  try { await fn(); } catch (e) {
+    const f = FIELD_FOR[e && e.code];
+    if (f) showErrors({ [f]: authMessage(e) }); else msg(authMessage(e) || e.message, true);
+  }
+}
+["em", "pw"].forEach((k) => $(k).addEventListener("input", () => fieldError(k, "")));
 
 $("google").onclick = () => attempt(signInGoogle);
-$("signin").onclick = () => attempt(() => signInEmail($("em").value, $("pw").value));
-$("signup").onclick = () => attempt(() => signUpEmail($("em").value, $("pw").value));
-$("forgot").onclick = () => attempt(async () => {
+$("signin").onclick = () => { if (checkSignIn(true, false)) attempt(() => signInEmail($("em").value.trim(), $("pw").value)); };
+$("signup").onclick = () => { if (checkSignIn(true, true)) attempt(() => signUpEmail($("em").value.trim(), $("pw").value)); };
+$("forgot").onclick = () => checkSignIn(false) && attempt(async () => {
   await resetPassword($("em").value);
   msg("If that email has an account, a reset link is on its way.");
 });
@@ -94,9 +127,8 @@ $("logout").onclick = () => attempt(logOut);
 
 // Email-link sign-in: remember which email asked, so tapping the link on the same device signs straight in.
 const LINK_KEY = "sourdoughSignInEmail";
-$("emailLink").onclick = () => attempt(async () => {
+$("emailLink").onclick = () => checkSignIn(false) && attempt(async () => {
   const email = $("em").value.trim();
-  if (!email) throw new Error("Enter your email first.");
   await sendLink(email, location.href);
   try { localStorage.setItem(LINK_KEY, email); } catch (_) {}
   msg(`Check ${email} for a sign-in link.`);
@@ -116,13 +148,52 @@ if (isLinkSignIn(location.href)) {
   else { $("finishWrap").hidden = false; msg("Enter the email you used, then tap Finish signing in."); }
 }
 
+// Saved details are checked the same way as at checkout: real phone number, a delivery ZIP, an address we can find.
+let allowedZips = [];
+api("getCatalog").then((c) => { allowedZips = c.allowed_zips || []; }).catch(() => {});
+const digits10 = (v) => { let d = String(v).replace(/\D/g, ""); if (d.length === 11 && d[0] === "1") d = d.slice(1); return d; };
+const zip5 = (v) => (String(v).match(/\d{5}/) || [""])[0];
+function showAddr(text, good) {
+  $("addrMsg").hidden = !text; $("addrMsg").textContent = text || "";
+  $("addrMsg").classList.toggle("good", !!good); $("addrMsg").classList.toggle("bad", !good && !!text);
+  $("address").classList.toggle("invalid", !good && !!text);
+}
+let addrTimer, addrSeq = 0;
+async function checkAddr() {
+  const a = $("address").value.trim(), z = zip5($("zip").value), seq = ++addrSeq;
+  if (!a && !z) { showAddr(""); fieldError("zip", ""); return { ok: true }; }
+  if (z && allowedZips.length && !allowedZips.includes(z)) { fieldError("zip", "Sorry, we only deliver in the Hamptons for now."); showAddr(""); return { ok: false, field: "zip" }; }
+  fieldError("zip", "");
+  if (!a) { showAddr("Add your street address.", false); return { ok: false, field: "address" }; }
+  if (!z) { fieldError("zip", "Add your 5-digit ZIP code."); return { ok: false, field: "zip" }; }
+  showAddr("Checking address…", true);
+  try {
+    const r = await api("checkAddress", { address: a, zip: z });
+    if (seq !== addrSeq) return r;
+    if (r.ok && r.verified) showAddr("✓ " + r.formatted, true); else if (r.ok) showAddr(""); else showAddr(r.error, false);
+    return { ...r, field: r.ok ? "" : "address" };
+  } catch (_) { showAddr(""); return { ok: true }; }
+}
+["address", "zip"].forEach((k) => $(k).addEventListener("input", () => { clearTimeout(addrTimer); addrTimer = setTimeout(checkAddr, 700); }));
+["name", "phone"].forEach((k) => $(k).addEventListener("input", () => fieldError(k, "")));
 $("save").onclick = async () => {
-  msg("Saving…");
+  msg("");
+  const errs = {};
+  if (!$("name").value.trim()) errs.name = "Please enter your name.";
+  if ($("phone").value.trim() && digits10($("phone").value).length !== 10) errs.phone = "Enter a 10-digit US number, like (631) 555-0100.";
+  ["name", "phone"].forEach((k) => fieldError(k, errs[k] || ""));
+  clearTimeout(addrTimer);
+  const a = await checkAddr();
+  const bad = ["name", "phone"].find((k) => errs[k]) || (!a.ok && a.field);
+  if (bad) { $(bad).focus({ preventScroll: true }); $(bad).scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+  $("save").disabled = true; $("save").textContent = "Saving…";
   try {
     const p = await api("saveProfile", { name: $("name").value, phone: $("phone").value, address: $("address").value, zip: $("zip").value });
     fill(p);
-    msg("Saved.");
-  } catch (e) { msg(e.message); }
+    $("save").textContent = "Saved ✓";
+    setTimeout(() => { $("save").textContent = "Save"; }, 1800);
+  } catch (e) { $("save").textContent = "Save"; msg(e.message, true); }
+  $("save").disabled = false;
 };
 
 function fill(p) {

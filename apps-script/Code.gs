@@ -344,10 +344,22 @@ function getProfile(req, user) {
 
 function saveProfile(req, user) {
   requireUser_(user);
+  // Same checks as checkout, so a saved address is one we can actually deliver to.
+  const address = clean_(req.address, 200);
+  let zip = zip_(req.zip);
+  if (address || zip) {
+    if (!address) throw new Error('Please add your street address.');
+    if (!/^\d{5}$/.test(zip)) throw new Error('Please add your 5-digit ZIP code.');
+    if (zips_().indexOf(zip) < 0) throw new Error('Sorry, we only deliver in the Hamptons for now.');
+    const a = checkAddress({ address: address, zip: zip });
+    if (!a.ok) throw new Error(a.error);
+    if (a.verified && a.zip) zip = a.zip;
+  }
+  const phone = req.phone ? phone_(req.phone) : '';
   withLock_(function () {
     upsert_('Users', 'uid', {
-      uid: user.uid, email: user.email, name: clean_(req.name, 80), phone: req.phone ? phone_(req.phone) : '',
-      address: clean_(req.address, 200), zip: zip_(req.zip), updated_at: now_(),
+      uid: user.uid, email: user.email, name: clean_(req.name, 80), phone: phone,
+      address: address, zip: zip, updated_at: now_(),
     });
   });
   return getProfile(req, user);
