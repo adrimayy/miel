@@ -674,3 +674,15 @@ p + p.field-err, p + p.addr-msg { margin-top: -10px; }
   font-size: 13px; white-space: nowrap; }
 .copy-note a { color: inherit; }
 .copy-note.own-line { display: table; margin: 6px auto 0; }
+
+/* Address suggestions under the street field */
+.ac-wrap { position: relative; }
+.ac-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px 0; list-style: none;
+  background: #fff; border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 10px 30px rgba(36, 48, 46, .14); }
+.ac-list[hidden] { display: none; }
+.ac-list li[data-i] { padding: 10px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 1px; line-height: 1.3; }
+.ac-list li[data-i] b { font-weight: 500; }
+.ac-list li[data-i] span { font-size: 14px; color: var(--muted); }
+.ac-list li.on, .ac-list li[data-i]:hover { background: #F3EEE4; }
+.ac-by { padding: 6px 14px 4px; font: 11px/1 Arial, sans-serif; color: #5f6368; text-align: right; }
+.ac-by span { font-weight: 700; }
