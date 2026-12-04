@@ -9,3 +9,7 @@ export const FIREBASE_CONFIG = {
 
 // Apps Script → Deploy → Manage deployments → Web app URL (ends in /exec)
 export const API_URL = "https://script.google.com/macros/s/AKfycby41ln9-qSHGZZcSS4GE6Buk3Mhn9OnsVEpeuvBL9uvl-45jDlWssIr0VYW5UZacuWSRw/exec";
+
+// Google Maps Platform browser key for address suggestions at checkout (Places API (New)).
+// Safe to be public: restrict it to mielhamptons.com in Google Cloud. Leave "" to turn suggestions off.
+export const MAPS_KEY = "";
