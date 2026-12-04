@@ -22,7 +22,7 @@ const SAMPLE = { "country-loaf": ["img/country-1.jpg", "img/country-2.jpg", "img
 const ES_NAMES = {
   "country-loaf": ["Pan de campo", "Masa madre blanca clásica."],
   "whole-wheat": ["Integral", "Masa madre de trigo integral."],
-  "pepper-jack": ["Pepper Jack", "Masa madre con queso pepper jack horneado adentro."],
+  "pepper-jack": ["Pepper Jack", "Masa madre con queso pepper jack."],
   "cranberry-walnut": ["Arándano y nuez", "Masa madre con arándanos secos y nueces."],
 };
 function tidy(m) {
