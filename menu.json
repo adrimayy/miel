@@ -9,7 +9,7 @@
    "price_cents": 1400,
    "ingredients": "Organic flour (Ballerina Farm), water, sourdough starter, salt. Contains wheat.",
    "size": "",
-   "storage": "",
+   "storage": "In a plastic bag in the fridge, about a week. Frozen, up to 3 months; slice it first so you can toast slices straight from the freezer.",
    "name_es": "Pan de campo",
    "description_es": "Masa madre blanca clásica.",
    "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal. Contiene trigo.",
@@ -18,7 +18,8 @@
     "img/country-2.jpg",
     "img/country-video.mp4",
     "img/country-video-2.mp4"
-   ]
+   ],
+   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador."
   },
   {
    "id": "whole-wheat",
@@ -27,13 +28,14 @@
    "price_cents": 1400,
    "ingredients": "Organic whole wheat flour (Ballerina Farm), water, sourdough starter, salt. Contains wheat.",
    "size": "",
-   "storage": "",
+   "storage": "In a plastic bag in the fridge, about a week. Frozen, up to 3 months; slice it first so you can toast slices straight from the freezer.",
    "name_es": "Integral",
    "description_es": "Masa madre de trigo integral.",
    "ingredients_es": "Harina integral orgánica (Ballerina Farm), agua, masa madre, sal. Contiene trigo.",
    "photos": [
     "img/wheat-slices.jpg"
-   ]
+   ],
+   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador."
   },
   {
    "id": "pepper-jack",
@@ -42,14 +44,15 @@
    "price_cents": 1600,
    "ingredients": "Organic flour (Ballerina Farm), water, sourdough starter, salt, Organic Valley pepper jack cheese. Contains wheat and milk.",
    "size": "",
-   "storage": "",
+   "storage": "In a plastic bag in the fridge, about a week. Frozen, up to 3 months; slice it first so you can toast slices straight from the freezer.",
    "name_es": "Pepper Jack",
    "description_es": "Masa madre con queso pepper jack horneado adentro.",
    "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, queso pepper jack Organic Valley. Contiene trigo y leche.",
    "photos": [
     "img/pepperjack.jpg",
     "img/pepperjack-2.jpg"
-   ]
+   ],
+   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador."
   },
   {
    "id": "cranberry-walnut",
@@ -58,14 +61,15 @@
    "price_cents": 1600,
    "ingredients": "Organic flour (Ballerina Farm), water, sourdough starter, salt, dried cranberries (Thrive Market), organic walnuts (Kirkland). Contains wheat and walnuts.",
    "size": "",
-   "storage": "",
+   "storage": "In a plastic bag in the fridge, about a week. Frozen, up to 3 months; slice it first so you can toast slices straight from the freezer.",
    "name_es": "Arándano y nuez",
    "description_es": "Masa madre con arándanos secos y nueces.",
    "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, arándanos secos (Thrive Market), nueces orgánicas (Kirkland). Contiene trigo y nueces.",
    "photos": [
     "img/cranberry.jpg",
     "img/cranberry-loaf.jpg"
-   ]
+   ],
+   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador."
   }
  ],
  "contact": {
