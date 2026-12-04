@@ -45,6 +45,7 @@ const ES = {
   "Sourdough · Free Hamptons delivery": "Masa madre · Entrega gratis en los Hamptons",
   "Bread, made slowly.": "Pan, hecho con calma.",
   "Why I bake": "Por qué hago pan",
+  "Sourdough": "Masa madre", "Free Hamptons delivery": "Entrega gratis en los Hamptons",
   "Comes whole or sliced (you choose at checkout), in a paper bag with a little window.": "Se entrega entero o rebanado (lo eliges al pagar), en una bolsa de papel con ventanita.",
   "Allergens: made in a home kitchen that also uses milk, eggs, peanuts, soy and sesame.": "Alérgenos: hecho en una cocina casera donde también se usan leche, huevo, cacahuate, soya y ajonjolí.",
   "Slice my bread": "Rebanar mi pan", "(otherwise it comes whole)": "(si no, va entero)",
