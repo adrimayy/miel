@@ -17,7 +17,7 @@
 
 const SHEETS = {
   Products:  ['id', 'name', 'description', 'price_cents', 'sort', 'active', 'ingredients', 'size', 'storage', 'photos',
-              'name_es', 'description_es'],
+              'name_es', 'description_es', 'ingredients_es'],
   Slots:     ['id', 'date', 'start', 'end', 'capacity', 'booked', 'active'],
   Discounts: ['code', 'type', 'amount', 'max_uses', 'uses', 'active'],
   Orders:    ['id', 'created_at', 'status', 'account_type', 'uid', 'name', 'phone', 'email', 'address', 'zip',
@@ -46,11 +46,11 @@ const DEFAULT_SETTINGS = {
   delivery_note: 'Delivered Tuesday, 7–10am or 5–9pm · Order by Saturday night',
   // Customer emails come from this address once RESEND_API_KEY is set (see SETUP.md); until then, from the
   // Google account running this script. Replies go to reply_to (blank = the first ADMIN_EMAILS address).
-  email_from: 'Miel <hello@mielhamptons.com>',
+  email_from: 'Miel <honey@mielhamptons.com>',
   reply_to: '',        // where customer replies go (blank = the first ADMIN_EMAILS address)
   contact_phone: '6316446390', // shown to customers ("Questions? Text or call Lucia at …"); blank hides it
   contact_name: 'Lucia',       // used in "Text Lucia at …" and in the reminder texts she sends
-  contact_email: '',           // optional address shown to customers on the site (e.g. hello@mielhamptons.com)
+  contact_email: '',           // optional address shown to customers on the site (e.g. honey@mielhamptons.com)
   auto_texts: 'FALSE',         // TRUE only if the Mac text relay is running; otherwise customers get emails
   max_quantity: '10',
   nightly_hour: '18', // 24-hour clock: when buyers get their night-before reminder and you get tomorrow's list
@@ -189,7 +189,7 @@ function getCatalog() {
     .sort(function (a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0); })
     .map(function (p) {
       return { id: p.id, name: p.name, description: p.description, price_cents: Number(p.price_cents),
-               ingredients: p.ingredients, size: p.size, storage: p.storage, name_es: p.name_es || '', description_es: p.description_es || '',
+               ingredients: p.ingredients, size: p.size, storage: p.storage, name_es: p.name_es || '', description_es: p.description_es || '', ingredients_es: p.ingredients_es || '',
                photos: String(p.photos || '').split(/[|\n]+/).map(function (x) { return x.trim(); }).filter(Boolean) };
     });
   return { business_name: s.business_name, delivery_note: s.delivery_note || '', products: products,
@@ -414,7 +414,7 @@ function adminSaveProduct(req, user) {
       id: id, name: name, description: clean_(p.description, 300), price_cents: price,
       sort: Number(p.sort) || 0, active: isOn_(p.active) ? 'TRUE' : 'FALSE',
       ingredients: clean_(p.ingredients, 300), size: clean_(p.size, 80), storage: clean_(p.storage, 200),
-      name_es: clean_(p.name_es, 80), description_es: clean_(p.description_es, 300),
+      name_es: clean_(p.name_es, 80), description_es: clean_(p.description_es, 300), ingredients_es: clean_(p.ingredients_es, 300),
       photos: clean_(p.photos, 1000),
     });
   });
@@ -1357,7 +1357,7 @@ function tryMail_(to, subject, body, replyTo, html) {
   } catch (err) { console.error('mail: ' + err); return false; }
 }
 
-/** Emails to customers: from hello@mielhamptons.com through Resend (free, up to 100 a day) when the
+/** Emails to customers: from honey@mielhamptons.com through Resend (free, up to 100 a day) when the
  *  RESEND_API_KEY script property is set. Falls back to Gmail if there's no key or Resend fails,
  *  so a confirmation is never lost. Replies go to you. */
 function customerMail_(to, subject, body, html, lang) {
@@ -1372,7 +1372,7 @@ function customerMail_(to, subject, body, html, lang) {
   const key = PropertiesService.getScriptProperties().getProperty('RESEND_API_KEY');
   if (key) {
     try {
-      const payload = { from: st.email_from || 'Miel <hello@mielhamptons.com>', to: [to], subject: subject, text: body + footer };
+      const payload = { from: st.email_from || 'Miel <honey@mielhamptons.com>', to: [to], subject: subject, text: body + footer };
       if (html) payload.html = html;
       if (replyTo) payload.reply_to = replyTo;
       const res = UrlFetchApp.fetch('https://api.resend.com/emails', {

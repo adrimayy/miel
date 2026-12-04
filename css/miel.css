@@ -689,3 +689,12 @@ p + p.field-err, p + p.addr-msg { margin-top: -10px; }
 /* Google credit in the address list: required, kept small and quiet */
 .ac-list .ac-by { padding: 2px 12px 3px; font-size: 10px; color: #9aa0a6; }
 .ac-list .ac-by span { font-weight: 600; color: #80868b; }
+
+/* Lucia's note on the home page */
+.story { margin: 40px 0 8px; max-width: 34rem; }
+.story-quote { font-size: 1.2rem; line-height: 1.5; margin: 12px 0 8px; text-wrap: pretty; }
+.story-by { margin: 0 0 14px; }
+.story-by::before { content: "— "; }
+.details div > span:last-child { text-align: right; }
+.details div.long { flex-direction: column; gap: 4px; }
+.details div.long > span:last-child { text-align: left; line-height: 1.5; text-wrap: pretty; }
