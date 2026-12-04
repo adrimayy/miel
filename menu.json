@@ -13,14 +13,14 @@
    "name_es": "Pan de campo",
    "description_es": "Masa madre blanca clásica.",
    "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal. Contiene trigo.",
+   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador.",
+   "size_es": "Unos 24 cm de diámetro y 10 cm de alto",
    "photos": [
     "img/country-1.jpg",
     "img/country-2.jpg",
     "img/country-video.mp4",
     "img/country-video-2.mp4"
-   ],
-   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador.",
-   "size_es": "Unos 24 cm de diámetro y 10 cm de alto"
+   ]
   },
   {
    "id": "whole-wheat",
@@ -33,11 +33,11 @@
    "name_es": "Integral",
    "description_es": "Masa madre de trigo integral.",
    "ingredients_es": "Harina integral orgánica (Ballerina Farm), agua, masa madre, sal. Contiene trigo.",
+   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador.",
+   "size_es": "Unos 24 cm de diámetro y 10 cm de alto",
    "photos": [
     "img/wheat-slices.jpg"
-   ],
-   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador.",
-   "size_es": "Unos 24 cm de diámetro y 10 cm de alto"
+   ]
   },
   {
    "id": "pepper-jack",
@@ -50,12 +50,12 @@
    "name_es": "Pepper Jack",
    "description_es": "Masa madre con queso pepper jack.",
    "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, queso pepper jack Organic Valley. Contiene trigo y leche.",
+   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador.",
+   "size_es": "Unos 24 cm de diámetro y 10 cm de alto",
    "photos": [
     "img/pepperjack.jpg",
     "img/pepperjack-2.jpg"
-   ],
-   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador.",
-   "size_es": "Unos 24 cm de diámetro y 10 cm de alto"
+   ]
   },
   {
    "id": "cranberry-walnut",
@@ -68,12 +68,12 @@
    "name_es": "Arándano y nuez",
    "description_es": "Masa madre con arándanos secos y nueces.",
    "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, arándanos secos (Thrive Market), nueces orgánicas (Kirkland). Contiene trigo y nueces.",
+   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador.",
+   "size_es": "Unos 24 cm de diámetro y 10 cm de alto",
    "photos": [
     "img/cranberry.jpg",
     "img/cranberry-loaf.jpg"
-   ],
-   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador.",
-   "size_es": "Unos 24 cm de diámetro y 10 cm de alto"
+   ]
   }
  ],
  "contact": {
@@ -170,5 +170,5 @@
    "preferred": true
   }
  ],
- "published_at": "2026-12-04 00:32:35"
+ "published_at": "2026-12-04 01:32:13"
 }
