@@ -656,3 +656,14 @@ p + p.field-err, p + p.addr-msg { margin-top: -10px; }
 .bar-count .num, .bag-count .num { display: block; line-height: 1; text-box: trim-both cap alphabetic; }
 @supports not (text-box: trim-both cap alphabetic) { .bar-count .num, .bag-count .num { position: relative; top: .06em; } }
 .acct-links span:empty { display: none; }
+
+/* Privacy policy page */
+.policy { max-width: 680px; margin: 0 auto; padding-bottom: 20px; }
+.policy[hidden] { display: none; }
+.policy h1 { margin: 6px 0 14px; }
+.policy h2 { font-size: 23px; font-weight: 500; margin: 30px 0 8px; }
+.policy ul { padding-left: 1.2em; margin: 8px 0; }
+.policy li { margin: 0 0 8px; line-height: 1.55; }
+.policy p { line-height: 1.6; }
+.legal-link { text-align: center; margin: 34px 0 8px; }
+.site-foot a:not(.ig) { color: inherit; }
