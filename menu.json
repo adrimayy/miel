@@ -7,7 +7,7 @@
    "name": "Country Loaf",
    "description": "Classic white sourdough.",
    "price_cents": 1400,
-   "ingredients": "",
+   "ingredients": "Organic flour (Ballerina Farm), water, sourdough starter, salt. Contains wheat.",
    "size": "",
    "storage": "",
    "name_es": "Pan de campo",
@@ -17,28 +17,30 @@
     "img/country-2.jpg",
     "img/country-video.mp4",
     "img/country-video-2.mp4"
-   ]
+   ],
+   "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal. Contiene trigo."
   },
   {
    "id": "whole-wheat",
    "name": "Whole Wheat",
    "description": "Whole wheat sourdough.",
    "price_cents": 1400,
-   "ingredients": "",
+   "ingredients": "Organic whole wheat flour (Ballerina Farm), water, sourdough starter, salt. Contains wheat.",
    "size": "",
    "storage": "",
    "name_es": "Integral",
    "description_es": "Masa madre de trigo integral.",
    "photos": [
     "img/wheat-slices.jpg"
-   ]
+   ],
+   "ingredients_es": "Harina integral orgánica (Ballerina Farm), agua, masa madre, sal. Contiene trigo."
   },
   {
    "id": "pepper-jack",
    "name": "Pepper Jack",
    "description": "Sourdough with pepper jack cheese baked in.",
    "price_cents": 1600,
-   "ingredients": "",
+   "ingredients": "Organic flour (Ballerina Farm), water, sourdough starter, salt, Organic Valley pepper jack cheese. Contains wheat and milk.",
    "size": "",
    "storage": "",
    "name_es": "Pepper Jack",
@@ -46,14 +48,15 @@
    "photos": [
     "img/pepperjack.jpg",
     "img/pepperjack-2.jpg"
-   ]
+   ],
+   "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, queso pepper jack Organic Valley. Contiene trigo y leche."
   },
   {
    "id": "cranberry-walnut",
    "name": "Cranberry Walnut",
    "description": "Sourdough with dried cranberries and walnuts.",
    "price_cents": 1600,
-   "ingredients": "",
+   "ingredients": "Organic flour (Ballerina Farm), water, sourdough starter, salt, dried cranberries (Thrive Market), organic walnuts (Kirkland). Contains wheat and walnuts.",
    "size": "",
    "storage": "",
    "name_es": "Arándano y nuez",
@@ -61,14 +64,15 @@
    "photos": [
     "img/cranberry.jpg",
     "img/cranberry-loaf.jpg"
-   ]
+   ],
+   "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, arándanos secos (Thrive Market), nueces orgánicas (Kirkland). Contiene trigo y nueces."
   }
  ],
  "contact": {
   "name": "Lucia",
   "phone": "+16316446390",
   "phone_pretty": "(631) 644-6390",
-  "email": "hello@mielhamptons.com"
+  "email": "honey@mielhamptons.com"
  },
  "allowed_zips": [
   "11937",
