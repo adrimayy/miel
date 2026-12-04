@@ -49,8 +49,8 @@ const ES = {
   "Comes whole or sliced (you choose at checkout), in a paper bag with a little window.": "Se entrega entero o rebanado (lo eliges al pagar), en una bolsa de papel con ventanita.",
   "Allergens: made in a home kitchen that also uses milk, eggs, peanuts, soy and sesame.": "Alérgenos: hecho en una cocina casera donde también se usan leche, huevo, cacahuate, soya y ajonjolí.",
   "Slice my bread": "Rebanar mi pan", "(otherwise it comes whole)": "(si no, va entero)",
-  "I started baking bread because I wanted to leave processed bread behind and take better care of how my family eats. I found that we can enjoy bread that's more natural and wholesome. Now I want to share it with more people, because eating bread can make us feel good too.":
-    "Empecé a hacer pan porque quería dejar el pan procesado y cuidar la alimentación de mi familia. Descubrí que podemos disfrutar de un pan más natural y saludable. Hoy quiero compartirlo con más personas, porque comer pan también puede hacernos sentir bien.",
+  "I started baking bread because I wanted to leave processed bread behind and take better care of how my family eats. I found that we can enjoy bread that's more natural and wholesome. Now I want to share it with you, because eating bread can make us feel good too.":
+    "Empecé a hacer pan porque quería dejar el pan procesado y cuidar la alimentación de mi familia. Descubrí que podemos disfrutar de un pan más natural y saludable. Hoy quiero compartirlo contigo, porque comer pan también puede hacernos sentir bien.",
   "Lucy, the baker behind Miel": "Lucy, la panadera detrás de Miel",
   "Every loaf ferments for 12 to 22 hours.": "Cada pan fermenta de 12 a 22 horas.",
   "If no one's home, we'll leave it at your door. If we have to come back another time, redelivery is $5.":
