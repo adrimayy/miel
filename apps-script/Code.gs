@@ -140,12 +140,7 @@ function setup() {
                   delivery_times: ['Tuesday 08:00-12:00, Monday 18:00-21:00'] };
     if (old[r.key] && old[r.key].indexOf(r.value) >= 0) { update_('Settings', r._row, { value: DEFAULT_SETTINGS[r.key] }); SETTINGS_CACHE = null; }
   });
-  // Stop selling old times that aren't one of the weekly delivery times (any with orders stay as they are).
-  const weekly = weeklyTimes_().map(function (t) { return t.weekday + ' ' + t.start; });
-  readAll_('Slots').forEach(function (sl) {
-    if (isOn_(sl.active) && Number(sl.booked || 0) === 0 && weekly.indexOf(weekdayOf_(sl.date) + ' ' + hhmm_(sl.start)) < 0) update_('Slots', sl._row, { active: 'FALSE' });
-  });
-  ensureWeeklySlots_();
+  ensureWeeklySlots_(); // also clears out old times that aren't one of the weekly delivery times
   // The old sample "Seeded Rye" is really whole wheat: rename it once.
   readAll_('Products').forEach(function (p) {
     if (p.id === 'seeded-rye') update_('Products', p._row, { id: 'whole-wheat', name: 'Whole Wheat', description: 'Whole wheat sourdough.', photos: 'img/wheat-slices.jpg' });
@@ -378,6 +373,7 @@ function myOrders(req, user) {
 
 function adminData(req, user) {
   requireAdmin_(user);
+  try { withLock_(ensureWeeklySlots_); } catch (e) { console.error('weekly times: ' + e); } // keeps the Times tab tidy
   const strip = function (rows) { return rows.map(function (r) { delete r._row; return r; }); };
   const settings = {};
   readAll_('Settings').forEach(function (r) { settings[r.key] = r.value; });
@@ -436,7 +432,7 @@ function adminSaveSlot(req, user) {
   withLock_(function () {
     const existing = s.id ? findRow_('Slots', 'id', s.id) : null;
     upsert_('Slots', 'id', {
-      id: existing ? existing.id : 'S' + newId_(), date: s.date, start: s.start, end: s.end, capacity: cap,
+      id: existing ? existing.id : 'X' + newId_(), date: s.date, start: s.start, end: s.end, capacity: cap, // X = added by hand
       booked: existing ? existing.booked : 0, active: isOn_(s.active) ? 'TRUE' : 'FALSE',
     });
   });
@@ -1008,7 +1004,25 @@ function weeklyTimes_() {
   return out.length ? out : [{ weekday: 2, start: '08:00', end: '12:00' }];
 }
 /** Makes sure each weekly delivery time has an open slot for the next few weeks (runs from setup and every night). */
+/** Removes upcoming delivery times that aren't one of the weekly times (e.g. the old Monday evenings),
+ *  unless someone has booked them (those are just turned off) or you added them yourself as a one-off
+ *  (ids starting with X). Past times are left alone as history. */
+function tidySlots_() {
+  const weekly = weeklyTimes_().map(function (t) { return t.weekday + ' ' + t.start; });
+  const today = Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd');
+  let changed = 0;
+  readAll_('Slots').filter(function (sl) {
+    return sl.date >= today && String(sl.id).charAt(0) !== 'X' && weekly.indexOf(weekdayOf_(sl.date) + ' ' + hhmm_(sl.start)) < 0;
+  }).reverse().forEach(function (sl) { // bottom-up, so deleting a row doesn't shift the ones still to do
+    if (Number(sl.booked || 0) > 0) { if (isOn_(sl.active)) { update_('Slots', sl._row, { active: 'FALSE' }); changed++; } }
+    else { deleteRow_('Slots', sl._row); changed++; }
+  });
+  if (changed) markMenuDirty_();
+  return changed;
+}
+
 function ensureWeeklySlots_() {
+  tidySlots_();
   const st = settings_(), weeks = Math.max(1, Number(st.weeks_ahead) || 4);
   const have = {};
   readAll_('Slots').forEach(function (sl) { have[sl.date + ' ' + hhmm_(sl.start)] = true; });
