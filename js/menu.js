@@ -7,8 +7,8 @@ export function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-import "./copy-email.js?v=2026-12-04v";
-import { getLang, esDates, addTerms } from "./i18n.js?v=2026-12-04v";
+import "./copy-email.js?v=2026-12-04w";
+import { getLang, esDates, addTerms } from "./i18n.js?v=2026-12-04w";
 
 export async function loadMenu() {
   return tidy(await fetchMenu());
@@ -50,12 +50,12 @@ async function fetchMenu() {
     if (res.ok) return await res.json();
   } catch (_) { /* fall through */ }
   // Before the first publish, ask the backend instead (slower).
-  const { api } = await import("./app.js?v=2026-12-04v");
+  const { api } = await import("./app.js?v=2026-12-04w");
   const [cat, slots] = await Promise.all([api("getCatalog"), api("getSlots")]);
   return { ...cat, slots };
 }
 
-/** "Questions? Text or call Lucia at (631) 555-0100 or email …" from the menu's contact details (blank if none set). */
+/** "Questions? Text or call Lucy at (631) 555-0100 or email …" from the menu's contact details (blank if none set). */
 export function contactLine(c) {
   if (!c || (!c.phone && !c.email)) return "";
   const who = c.name ? esc(c.name) : "us";
