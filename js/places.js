@@ -1,7 +1,7 @@
 // Address suggestions as you type, limited to the South Fork (Google Places, "New" API).
 // Picking a suggestion fills in street, town, apt and ZIP, already verified, so nothing has to be checked
 // afterwards. Without a key (MAPS_KEY in config.js) this does nothing and the old address check is used.
-import { MAPS_KEY } from "./config.js?v=2026-12-04z";
+import { MAPS_KEY } from "./config.js?v=2026-12-05a";
 
 const AREA = { west: -72.75, south: 40.80, east: -71.85, north: 41.20 }; // Sag Harbor to Montauk
 let lib = null;
