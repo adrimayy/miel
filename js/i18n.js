@@ -52,8 +52,7 @@ const ES = {
   "I started baking bread because I wanted to leave processed bread behind and take better care of how my family eats. I found that we can enjoy bread that's more natural and wholesome. Now I want to share it with more people, because eating bread can make us feel good too.":
     "Empecé a hacer pan porque quería dejar el pan procesado y cuidar la alimentación de mi familia. Descubrí que podemos disfrutar de un pan más natural y saludable. Hoy quiero compartirlo con más personas, porque comer pan también puede hacernos sentir bien.",
   "Lucy, the baker behind Miel": "Lucy, la panadera detrás de Miel",
-  "Every loaf ferments for 12 to 22 hours: 4 to 6 at room temperature, then 8 to 16 in the cold.":
-    "Cada pan fermenta de 12 a 22 horas: de 4 a 6 a temperatura ambiente y de 8 a 16 en frío.",
+  "Every loaf ferments for 12 to 22 hours.": "Cada pan fermenta de 12 a 22 horas.",
   "If no one's home, we'll leave it at your door. If we have to come back another time, redelivery is $5.":
     "Si no hay nadie en casa, lo dejamos en tu puerta. Si tenemos que regresar otro día, la nueva entrega cuesta $5.",
   "Naturally leavened loaves, made over Sunday and Monday, and brought to your door on Tuesday.":
