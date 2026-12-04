@@ -48,7 +48,7 @@ In Apps Script: **Project Settings → Script properties → Add**:
 | `GITHUB_TOKEN` | a fine-grained GitHub token (see below) so the backend can publish `menu.json` |
 | `SPREADSHEET_ID` | only if the script wasn't opened from the Sheet's Extensions menu: the ID in the Sheet's URL |
 | `RELAY_SECRET` | optional: any long random string, for the Mac relay |
-| `RESEND_API_KEY` | optional: sends customer emails from hello@mielhamptons.com (see below) |
+| `RESEND_API_KEY` | optional: sends customer emails from honey@mielhamptons.com (see below) |
 
 The secret key lives only here, never in the website files. The publishable key is meant to be public; the backend hands it to the order page.
 
@@ -96,12 +96,12 @@ Customers get emails by default, and the night-before list gives you a ready-mad
 - **What's stored where.** Passwords are held by Firebase, never in the Sheet. Card numbers are held by Stripe. The Sheet holds names, phones, emails, addresses and orders. Keep it private: only the script, running as you, can read it.
 - **Known limit.** Anyone can hold slots with fake orders for 30 minutes at a time. That's fine for a demo. A real launch would need rate limiting or a CAPTCHA.
 
-## Customer emails from hello@mielhamptons.com (Resend, free)
+## Customer emails from honey@mielhamptons.com (Resend, free)
 1. Sign up at resend.com (free: 3,000 emails a month, 100 a day).
 2. **Domains → Add domain** → `mielhamptons.com`. Add the DNS records it shows in WordPress.com (**Domains → mielhamptons.com → DNS records**), then click **Verify** in Resend (can take a few hours).
 3. **API Keys → Create API key** (Sending access) and add it as the `RESEND_API_KEY` script property.
 
-Order confirmations and night-before reminders then come from "Miel <hello@mielhamptons.com>"; replies go to
+Order confirmations and night-before reminders then come from "Miel <honey@mielhamptons.com>"; replies go to
 `reply_to` in Settings (blank = your first ADMIN_EMAILS address). Without the key, or if Resend ever fails, they
 come from the Google account running the script instead, so nothing is lost. Your own alerts and bake list always
 come from that Google account.

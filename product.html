@@ -14,15 +14,15 @@
 <meta property="og:title" content="Miel · Sourdough bread">
 <meta property="og:description" content="Naturally leavened sourdough, made slowly and delivered to your door in the Hamptons every Tuesday. Free delivery.">
 <meta property="og:url" content="https://mielhamptons.com/product.html">
-<meta property="og:image" content="https://mielhamptons.com/img/share.jpg">
+<meta property="og:image" content="https://mielhamptons.com/img/share-teal.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
+<meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-04q"></script>
-<script type="module" src="js/cart.js?v=2026-12-04q"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-04q">
+<script type="module" src="js/i18n.js?v=2026-12-04r"></script>
+<script type="module" src="js/cart.js?v=2026-12-04r"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-04r">
 <title>Bread · Miel</title>
 </head>
 <body>
@@ -63,9 +63,9 @@
   <div class="lb-count" id="lbCount"></div>
 </div>
 <script type="module">
-import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-04q";
-import { addToCart, cartLines, cartCount, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-04q";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-04q";
+import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-04r";
+import { addToCart, cartLines, cartCount, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-04r";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-04r";
 const msg = (t) => { $("msg").textContent = t; };
 
 let menu, p, qty = 1, addedTimer;
@@ -218,7 +218,7 @@ async function init() {
   [...$("thumbs").children].forEach((b, i) => { b.onclick = () => showPhoto(i); });
   if (p.photos.length) { buildGallery(); markThumb(0); } else $("main").hidden = true;
   const rows = [["Ingredients", p.ingredients], ["Size", p.size], ["Keeps", p.storage]].filter(([, v]) => v);
-  $("details").innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><span style="text-align:right">${esc(v)}</span></div>`).join("");
+  $("details").innerHTML = rows.map(([k, v]) => `<div${String(v).length > 36 ? ' class="long"' : ""}><span>${k}</span><span>${esc(v)}</span></div>`).join("");
 
   const dates = [...new Map(menu.slots.map((s) => [s.date, s.date_label])).entries()];
   $("date").innerHTML = dates.map(([d, l]) => `<option value="${d}">${esc(l)}</option>`).join("");
