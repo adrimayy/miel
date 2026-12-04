@@ -12,4 +12,4 @@ export const API_URL = "https://script.google.com/macros/s/AKfycby41ln9-qSHGZZcS
 
 // Google Maps Platform browser key for address suggestions at checkout (Places API (New)).
 // Safe to be public: restrict it to mielhamptons.com in Google Cloud. Leave "" to turn suggestions off.
-export const MAPS_KEY = "";
+export const MAPS_KEY = "AIzaSyCGlqxsj3FZVsHh75j1vhy5BUncfOCE78I";
