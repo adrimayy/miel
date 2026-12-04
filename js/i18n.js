@@ -45,6 +45,9 @@ const ES = {
   "Sourdough · Free Hamptons delivery": "Masa madre · Entrega gratis en los Hamptons",
   "Bread, made slowly.": "Pan, hecho con calma.",
   "Why I bake": "Por qué hago pan",
+  "Comes whole or sliced (you choose at checkout), in a paper bag with a little window.": "Se entrega entero o rebanado (lo eliges al pagar), en una bolsa de papel con ventanita.",
+  "Allergens: made in a home kitchen that also uses milk, eggs, peanuts, soy and sesame.": "Alérgenos: hecho en una cocina casera donde también se usan leche, huevo, cacahuate, soya y ajonjolí.",
+  "Slice my bread": "Rebanar mi pan", "(otherwise it comes whole)": "(si no, va entero)",
   "I started baking bread because I wanted to leave processed bread behind and take better care of how my family eats. I found that we can enjoy bread that's more natural and wholesome. Now I want to share it with more people, because eating bread can make us feel good too.":
     "Empecé a hacer pan porque quería dejar el pan procesado y cuidar la alimentación de mi familia. Descubrí que podemos disfrutar de un pan más natural y saludable. Hoy quiero compartirlo con más personas, porque comer pan también puede hacernos sentir bien.",
   "Lucia, the baker behind Miel": "Lucia, la panadera detrás de Miel",
