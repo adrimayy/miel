@@ -686,3 +686,6 @@ p + p.field-err, p + p.addr-msg { margin-top: -10px; }
 .ac-list li.on, .ac-list li[data-i]:hover { background: #F3EEE4; }
 .ac-by { padding: 6px 14px 4px; font: 11px/1 Arial, sans-serif; color: #5f6368; text-align: right; }
 .ac-by span { font-weight: 700; }
+/* Google credit in the address list: required, kept small and quiet */
+.ac-list .ac-by { padding: 2px 12px 3px; font-size: 10px; color: #9aa0a6; }
+.ac-list .ac-by span { font-weight: 600; color: #80868b; }
