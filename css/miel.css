@@ -698,3 +698,6 @@ p + p.field-err, p + p.addr-msg { margin-top: -10px; }
 .details div > span:last-child { text-align: right; }
 .details div.long { flex-direction: column; gap: 4px; }
 .details div.long > span:last-child { text-align: left; line-height: 1.5; text-wrap: pretty; }
+.fine { margin: 10px 0 0; line-height: 1.5; text-wrap: pretty; }
+.check-row { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; font-weight: 400; }
+.check-row input { width: 18px; height: 18px; margin: 0; accent-color: var(--deep); flex: none; }
