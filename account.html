@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-04r"></script>
-<script type="module" src="js/cart.js?v=2026-12-04r"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-04r">
+<script type="module" src="js/i18n.js?v=2026-12-04s"></script>
+<script type="module" src="js/cart.js?v=2026-12-04s"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-04s">
 <title>Account · Miel</title>
 </head>
 <body>
@@ -78,12 +78,12 @@
 <p class="small muted legal-link"><a href="privacy.html">Privacy Policy</a></p>
 </div>
 <script type="module">
-import { attachPlaces } from "./js/places.js?v=2026-12-04r";
+import { attachPlaces } from "./js/places.js?v=2026-12-04s";
 import {
   api, auth, onAuthStateChanged, signInGoogle, signInEmail, signUpEmail, resetPassword, logOut,
   sendLink, isLinkSignIn, finishLinkSignIn,
   $, qs, esc, money, authMessage,
-} from "./js/app.js?v=2026-12-04r";
+} from "./js/app.js?v=2026-12-04s";
 
 const msg = (t, bad) => { $("msg").textContent = t; $("msg").classList.toggle("msg-bad", !!(bad && t)); if (bad && t) $("msg").scrollIntoView({ block: "center", behavior: "smooth" }); };
 const next = qs("next");
