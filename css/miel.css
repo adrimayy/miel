@@ -667,3 +667,4 @@ p + p.field-err, p + p.addr-msg { margin-top: -10px; }
 .policy p { line-height: 1.6; }
 .legal-link { text-align: center; margin: 34px 0 8px; }
 .site-foot a:not(.ig) { color: inherit; }
+.code-row:not([hidden]) { display: flex; gap: 8px; align-items: flex-end; }
