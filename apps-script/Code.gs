@@ -17,7 +17,7 @@
 
 const SHEETS = {
   Products:  ['id', 'name', 'description', 'price_cents', 'sort', 'active', 'ingredients', 'size', 'storage', 'photos',
-              'name_es', 'description_es', 'ingredients_es', 'storage_es'],
+              'name_es', 'description_es', 'ingredients_es', 'storage_es', 'size_es'],
   Slots:     ['id', 'date', 'start', 'end', 'capacity', 'booked', 'active'],
   Discounts: ['code', 'type', 'amount', 'max_uses', 'uses', 'active'],
   Orders:    ['id', 'created_at', 'status', 'account_type', 'uid', 'name', 'phone', 'email', 'address', 'zip',
@@ -189,7 +189,7 @@ function getCatalog() {
     .sort(function (a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0); })
     .map(function (p) {
       return { id: p.id, name: p.name, description: p.description, price_cents: Number(p.price_cents),
-               ingredients: p.ingredients, size: p.size, storage: p.storage, name_es: p.name_es || '', description_es: p.description_es || '', ingredients_es: p.ingredients_es || '', storage_es: p.storage_es || '',
+               ingredients: p.ingredients, size: p.size, storage: p.storage, name_es: p.name_es || '', description_es: p.description_es || '', ingredients_es: p.ingredients_es || '', storage_es: p.storage_es || '', size_es: p.size_es || '',
                photos: String(p.photos || '').split(/[|\n]+/).map(function (x) { return x.trim(); }).filter(Boolean) };
     });
   return { business_name: s.business_name, delivery_note: s.delivery_note || '', products: products,
@@ -414,7 +414,7 @@ function adminSaveProduct(req, user) {
       id: id, name: name, description: clean_(p.description, 300), price_cents: price,
       sort: Number(p.sort) || 0, active: isOn_(p.active) ? 'TRUE' : 'FALSE',
       ingredients: clean_(p.ingredients, 300), size: clean_(p.size, 80), storage: clean_(p.storage, 200),
-      name_es: clean_(p.name_es, 80), description_es: clean_(p.description_es, 300), ingredients_es: clean_(p.ingredients_es, 300), storage_es: clean_(p.storage_es, 200),
+      name_es: clean_(p.name_es, 80), description_es: clean_(p.description_es, 300), ingredients_es: clean_(p.ingredients_es, 300), storage_es: clean_(p.storage_es, 200), size_es: clean_(p.size_es, 80),
       photos: clean_(p.photos, 1000),
     });
   });
