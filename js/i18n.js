@@ -72,7 +72,7 @@ const ES = {
   "We'll use your name, ZIP, phone and email from this page to get back to you.": "Usaremos tu nombre, código postal, teléfono y correo de esta página para responderte.",
   "Send request": "Enviar solicitud", "Sending…": "Enviando…", "Sent! We'll get back to you about that time.": "¡Enviado! Te responderemos sobre ese horario.",
   "Breads": "Panes", "Your order is empty.": "Tu pedido está vacío.", "Choose your bread": "Elige tu pan", "+ Add another bread": "+ Agregar otro pan",
-  "Remove": "Quitar", "Express checkout · delivers": "Pago rápido · entrega", "(change below)": "(cámbialo abajo)", "or enter your details": "o escribe tus datos",
+  "Remove": "Quitar", "Express checkout · delivers": "Pago rápido · entrega", "(change below)": "(cámbialo abajo)", "(you can change it while paying)": "(puedes cambiarlo al pagar)", "or enter your details": "o escribe tus datos",
   "Total": "Total", "Discount code": "Código de descuento", "Apply": "Aplicar", "Checking code…": "Revisando el código…",
   "Payment": "Pago", "Loading the card form…": "Cargando el formulario de tarjeta…", "Pay": "Pagar",
   "No account needed · Secure payment by Stripe": "Sin cuenta · Pago seguro con Stripe",
