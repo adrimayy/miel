@@ -1424,7 +1424,7 @@ function localText_(o) { return localItems_(o).map(function (l) { return l.qty +
 
 /* ---------- Customer emails that look like the website ---------- */
 const E_ = { linen: '#F5EFE4', paper: '#FBF8F2', ink: '#24302E', muted: '#5A625C', rule: '#E2D9C8', teal: '#51A8B1', deep: '#1D6B73',
-  serif: "Newsreader,Georgia,'Times New Roman',serif", sans: "Newsreader,Georgia,'Times New Roman',serif" };
+  serif: "Forum,Georgia,'Times New Roman',serif", sans: "Mulish,Helvetica,Arial,sans-serif" };
 /** First photo of a bread as a full web address (a video's still image if the first item is a video). */
 function breadPhoto_(id) {
   const p = readAll_('Products').filter(function (x) { return x.id === id; })[0];
@@ -1480,7 +1480,7 @@ function receiptHtml_(o, kind) {
         '<li>Tus panes se hacen entre domingo y lunes.</li><li>La noche anterior te mandamos un recordatorio por correo.</li>' +
         '<li>Lo entregamos en tu puerta el <span style="white-space:nowrap">' + e(slot) + '</span>.</li>') + '</ol></td></tr>';
   return '<!doctype html><html lang="' + (es ? 'es' : 'en') + '"><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet"></head>' +
+    '<link href="https://fonts.googleapis.com/css2?family=Forum&family=Mulish:wght@400;500;600;700&display=swap" rel="stylesheet"></head>' +
     '<body style="margin:0;padding:0;background:' + E_.linen + '">' +
     '<div style="display:none;max-height:0;overflow:hidden">' + (done ? T('Delivered · order #', 'Entregado · pedido #') + e(o.id) : (kind === 'tomorrow' ? T('Arriving ', 'Llega el ') : T('Order #', 'Pedido #') + e(o.id) + T(' · arriving ', ' · llega el ')) + e(slot)) + '</div>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' + E_.linen + '"><tr><td align="center" style="padding:28px 12px">' +
