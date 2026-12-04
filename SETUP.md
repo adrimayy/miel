@@ -110,7 +110,7 @@ come from that Google account.
 - `ADMIN_EMAILS` script property: everyone who should get new-order alerts and the night-before list, and can use
   the admin page (comma-separated).
 - `contact_phone` and `contact_name`: shown to customers on the order and confirmation pages and in their emails
-  ("Questions? Text or call Lucia at …"). Leave blank to hide.
+  ("Questions? Text or call Lucy at …"). Leave blank to hide.
 - `reply_to`: where customer replies go (blank = the first ADMIN_EMAILS address).
 
 New-order alerts and the night-before list have Text, Call, Email and Map buttons for every order, a ready-made
