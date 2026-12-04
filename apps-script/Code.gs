@@ -333,7 +333,16 @@ function requestException(req, user) {
 
 function getProfile(req, user) {
   requireUser_(user);
-  const u = findRow_('Users', 'uid', user.uid) || {};
+  let u = findRow_('Users', 'uid', user.uid) || {};
+  // First visit after signing in with Google: keep the name from the Google account, so it's already filled in.
+  if (!u.name && user.name) {
+    withLock_(function () {
+      const cur = findRow_('Users', 'uid', user.uid);
+      if (cur && cur.name) { u = cur; return; }
+      upsert_('Users', 'uid', { uid: user.uid, email: user.email, name: clean_(user.name, 80), updated_at: now_() });
+      u = findRow_('Users', 'uid', user.uid) || {};
+    });
+  }
   return { email: user.email, isAdmin: user.isAdmin, name: u.name || '', phone: u.phone || '', address: u.address || '',
            address2: u.address2 || '', zip: u.zip || '', contact_email: u.contact_email || user.email }; // confirmations go to the sign-in email unless changed
 }
@@ -1121,7 +1130,9 @@ function verifyUser_(idToken) {
   const u = (JSON.parse(res.getContentText()).users || [])[0];
   if (!u) throw new Error('Your sign-in expired. Please sign in again.');
   const email = String(u.email || '').toLowerCase();
+  const google = (u.providerUserInfo || []).filter(function (p) { return p.providerId === 'google.com'; })[0] || {};
   const user = { uid: u.localId, email: email, emailVerified: !!u.emailVerified,
+                 name: String(u.displayName || google.displayName || '').trim().slice(0, 80), // the name on a Google account
                  isAdmin: !!u.emailVerified && adminEmails_().indexOf(email) >= 0 };
   cache.put(key, JSON.stringify(user), 300);
   return user;
