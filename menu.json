@@ -12,13 +12,13 @@
    "storage": "",
    "name_es": "Pan de campo",
    "description_es": "Masa madre blanca clásica.",
+   "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal. Contiene trigo.",
    "photos": [
     "img/country-1.jpg",
     "img/country-2.jpg",
     "img/country-video.mp4",
     "img/country-video-2.mp4"
-   ],
-   "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal. Contiene trigo."
+   ]
   },
   {
    "id": "whole-wheat",
@@ -30,10 +30,10 @@
    "storage": "",
    "name_es": "Integral",
    "description_es": "Masa madre de trigo integral.",
+   "ingredients_es": "Harina integral orgánica (Ballerina Farm), agua, masa madre, sal. Contiene trigo.",
    "photos": [
     "img/wheat-slices.jpg"
-   ],
-   "ingredients_es": "Harina integral orgánica (Ballerina Farm), agua, masa madre, sal. Contiene trigo."
+   ]
   },
   {
    "id": "pepper-jack",
@@ -45,11 +45,11 @@
    "storage": "",
    "name_es": "Pepper Jack",
    "description_es": "Masa madre con queso pepper jack horneado adentro.",
+   "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, queso pepper jack Organic Valley. Contiene trigo y leche.",
    "photos": [
     "img/pepperjack.jpg",
     "img/pepperjack-2.jpg"
-   ],
-   "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, queso pepper jack Organic Valley. Contiene trigo y leche."
+   ]
   },
   {
    "id": "cranberry-walnut",
@@ -61,11 +61,11 @@
    "storage": "",
    "name_es": "Arándano y nuez",
    "description_es": "Masa madre con arándanos secos y nueces.",
+   "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, arándanos secos (Thrive Market), nueces orgánicas (Kirkland). Contiene trigo y nueces.",
    "photos": [
     "img/cranberry.jpg",
     "img/cranberry-loaf.jpg"
-   ],
-   "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, arándanos secos (Thrive Market), nueces orgánicas (Kirkland). Contiene trigo y nueces."
+   ]
   }
  ],
  "contact": {
@@ -162,5 +162,5 @@
    "preferred": true
   }
  ],
- "published_at": "2026-12-03 20:36:18"
+ "published_at": "2026-12-04 00:32:35"
 }
