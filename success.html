@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-04l"></script>
-<script type="module" src="js/cart.js?v=2026-12-04l"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-04l">
+<script type="module" src="js/i18n.js?v=2026-12-04m"></script>
+<script type="module" src="js/cart.js?v=2026-12-04m"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-04m">
 <title>Order confirmed · Miel</title>
 </head>
 <body>
@@ -37,9 +37,9 @@
 
 </div>
 <script type="module">
-import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-04l";
-import { clearCart } from "./js/cart.js?v=2026-12-04l";
-import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-04l";
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-04m";
+import { clearCart } from "./js/cart.js?v=2026-12-04m";
+import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-04m";
 // The menu first: it has the contact details and (in Spanish) the breads' Spanish names.
 let menu = null;
 await loadMenu().then((m) => { menu = m; const t = contactLine(m.contact); if (t) { $("contact").innerHTML = t; $("contact").hidden = false; } }).catch(() => {});

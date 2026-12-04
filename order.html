@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="Miel sourdough: a loaf cut open next to the Miel logo">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-04l"></script>
-<script type="module" src="js/cart.js?v=2026-12-04l"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-04l">
+<script type="module" src="js/i18n.js?v=2026-12-04m"></script>
+<script type="module" src="js/cart.js?v=2026-12-04m"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-04m">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -81,7 +81,7 @@
 </fieldset>
 
 <div id="expressBox" class="express-box o-express" hidden>
-  <p class="small muted" style="margin:0 0 8px">Express checkout · delivers <b id="expressWhen"></b> (change below)</p>
+  <p class="small muted" style="margin:0 0 8px">Express checkout · delivers <b id="expressWhen"></b> (you can change it while paying)</p>
   <div id="express"></div>
   <p class="or small muted"><span>or enter your details</span></p>
 </div>
@@ -115,13 +115,13 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-04l";
-import { getLang, t } from "./js/i18n.js?v=2026-12-04l";
+import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-04m";
+import { getLang, t } from "./js/i18n.js?v=2026-12-04m";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-04l";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-04l";
-const appReady = import("./js/app.js?v=2026-12-04l");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-04m";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-04m";
+const appReady = import("./js/app.js?v=2026-12-04m");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -604,10 +604,16 @@ async function setupExpress() {
     stripe = stripe || Stripe(publishableKey);
     const els = stripe.elements({ mode: "payment", amount: Math.max(50, lastTotal), currency: "usd", locale: getLang() });
     express = { elements: els, available: false };
-    const rate = () => ({ id: "delivery", amount: 0, displayName: "Delivery " + (slot() ? slot().label : "") });
+    // The delivery "Method" list in Apple Pay / Google Pay / Link: the time chosen on the page first (the
+    // default), then the next few open times, so people can switch without leaving the payment sheet.
+    const rateFor = (x) => ({ id: x.id, amount: 0, displayName: x.label });
+    const rates = () => {
+      const cur = slot(), rest = slots.filter((x) => !cur || x.id !== cur.id).slice(0, cur ? 3 : 4);
+      return (cur ? [cur, ...rest] : rest).map(rateFor);
+    };
     const ece = els.create("expressCheckout", {
       emailRequired: true, phoneNumberRequired: true, shippingAddressRequired: true,
-      allowedShippingCountries: ["US"], shippingRates: [rate()], buttonHeight: 50,
+      allowedShippingCountries: ["US"], shippingRates: rates(), buttonHeight: 50,
       buttonType: { applePay: "buy", googlePay: "buy" },
       // Only Apple Pay, Google Pay and Link up here: the express row can add buy-now-pay-later and other
       // wallets on its own, which don't make sense for a loaf of bread.
@@ -616,11 +622,18 @@ async function setupExpress() {
     ece.on("ready", (ev) => { express.available = !!ev.availablePaymentMethods; setTotal(lastTotal); });
     ece.on("click", (ev) => {
       if (!slot()) { msg("Pick a delivery time first."); return; }
-      ev.resolve({ shippingRates: [rate()] });
+      ev.resolve({ shippingRates: rates() });
+    });
+    ece.on("shippingratechange", (ev) => {
+      // Keep the page in step with the time picked in the sheet.
+      if (ev.shippingRate && ev.shippingRate.id && ev.shippingRate.id !== $("time").value) {
+        $("time").value = ev.shippingRate.id; $("time").dispatchEvent(new Event("change"));
+      }
+      ev.resolve();
     });
     ece.on("shippingaddresschange", (ev) => {
       const zip = String(ev.address.postal_code || "").slice(0, 5);
-      if (allowedZips.includes(zip)) ev.resolve({ shippingRates: [rate()] });
+      if (allowedZips.includes(zip)) ev.resolve({ shippingRates: rates() });
       else { msg("Sorry, we only deliver in the Hamptons right now."); ev.reject(); }
     });
     ece.on("confirm", async (ev) => {
@@ -631,7 +644,7 @@ async function setupExpress() {
         if (submitError) throw submitError;
         const ship = ev.shippingAddress || {}, a = ship.address || {}, bill = ev.billingDetails || {};
         r = await api("createOrder", { lang: getLang(),
-          items: items(), slot_id: $("time").value, discount_code: $("code").value, notes: $("notes").value,
+          items: items(), slot_id: (ev.shippingRate && ev.shippingRate.id) || $("time").value, discount_code: $("code").value, notes: $("notes").value,
           name: ship.name || bill.name, phone: bill.phone, email: bill.email,
           address: [a.line1, a.line2, a.city].filter(Boolean).join(", "), zip: String(a.postal_code || "").slice(0, 5),
         });
