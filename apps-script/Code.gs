@@ -1064,7 +1064,10 @@ function checkAddress(req) {
   if (hit) return JSON.parse(hit);
   let res;
   try {
-    res = Maps.newGeocoder().setRegion('us').geocode(address + ', NY ' + zip + ', USA');
+    // No ZIP typed yet: look the street up around the Hamptons, and the ZIP comes back with the answer.
+    const geo = Maps.newGeocoder().setRegion('us');
+    if (!/^\d{5}$/.test(zip)) geo.setBounds(40.80, -72.75, 41.20, -71.85); // the South Fork, Sag Harbor to Montauk
+    res = geo.geocode(address + (/^\d{5}$/.test(zip) ? ', NY ' + zip : ', NY') + ', USA');
   } catch (e) {
     console.warn('Address check skipped: ' + e.message);
     return { ok: true, verified: false };
@@ -1085,6 +1088,7 @@ function judgeAddress_(res, zip) {
   if (!number || !route) return notFound; // only a street, town or ZIP matched, not a house
   if (part('country', true) !== 'US') return notFound;
   const foundZip = part('postal_code');
+  if (!foundZip && !/^\d{5}$/.test(zip)) return { ok: false, error: 'Add your ZIP code so we can find that address.' };
   if (foundZip && zips_().indexOf(foundZip) < 0) {
     return { ok: false, error: 'That address is in ZIP ' + foundZip + ', outside our delivery area.' };
   }
