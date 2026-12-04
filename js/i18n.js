@@ -58,7 +58,7 @@ const ES = {
     "Si no hay nadie en casa, lo dejamos en tu puerta. Si tenemos que regresar otro día, la nueva entrega cuesta $5.",
   "Naturally leavened loaves, made over Sunday and Monday, and brought to your door on Tuesday.":
     "Panes de fermentación natural, hechos entre domingo y lunes, y llevados a tu puerta el martes.",
-  "This week's loaves": "Los panes de esta semana", "Loading…": "Cargando…", "Order now": "Ordenar ahora",
+  "Our breads": "Nuestros panes", "Loading…": "Cargando…", "Order now": "Ordenar ahora",
   "No times open": "No hay horarios disponibles", "Tuesday delivery · Order by Saturday night": "Entrega el martes · Pide antes del sábado en la noche",
   "Same as last time?": "¿Lo mismo que la última vez?", "Order again": "Pedir de nuevo", "1 bread": "1 pan",
   "Nothing on the menu right now.": "No hay panes en el menú por ahora.",
@@ -175,7 +175,7 @@ const ES = {
   "Text · Miel": "Mensaje · Miel", "Opening maps · Miel": "Abriendo mapas · Miel", "Miel · Sourdough delivered in the Hamptons": "Miel · Masa madre a domicilio en los Hamptons",
   "Order bread · Miel": "Pedir pan · Miel", "Your Miel order": "Tu pedido de Miel", "Page not found · Miel": "Página no encontrada · Miel",
   "This page isn't here.": "Esta página no existe.", "The link may be old or mistyped.": "Puede que el enlace sea viejo o tenga un error.",
-  "See this week's bread": "Ver el pan de esta semana", "Miel · Sourdough bread": "Miel · Pan de masa madre", "Delivery": "Entrega", "Free": "Gratis", "Total paid": "Total pagado",
+  "See our breads": "Ver nuestros panes", "Miel · Sourdough bread": "Miel · Pan de masa madre", "Delivery": "Entrega", "Free": "Gratis", "Total paid": "Total pagado",
   // admin
   "Admin · Miel": "Administración · Miel", "View site": "Ver el sitio", "Orders": "Pedidos", "Menu": "Menú", "Times": "Horarios", "Codes": "Códigos",
   "Settings": "Ajustes", "To deliver": "Por entregar", "Delivered": "Entregado", "Delivered on": "Entregado el", "All": "Todos",
