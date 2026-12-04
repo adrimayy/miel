@@ -42,13 +42,13 @@
   {
    "id": "pepper-jack",
    "name": "Pepper Jack",
-   "description": "Sourdough with pepper jack cheese baked in.",
+   "description": "Sourdough with pepper jack cheese.",
    "price_cents": 1600,
    "ingredients": "Organic flour (Ballerina Farm), water, sourdough starter, salt, Organic Valley pepper jack cheese. Contains wheat and milk.",
    "size": "About 9½ in across, 4 in tall (24 × 10 cm)",
    "storage": "In a plastic bag in the fridge, about a week. Frozen, up to 3 months; slice it first so you can toast slices straight from the freezer.",
    "name_es": "Pepper Jack",
-   "description_es": "Masa madre con queso pepper jack horneado adentro.",
+   "description_es": "Masa madre con queso pepper jack.",
    "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, queso pepper jack Organic Valley. Contiene trigo y leche.",
    "photos": [
     "img/pepperjack.jpg",
