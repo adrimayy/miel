@@ -2,8 +2,8 @@
  * Sourdough ordering site — TEST backend.
  * A Google Apps Script bound to the Google Sheet that acts as the database.
  * See SETUP.md. Script properties it needs:
- *   STRIPE_SECRET_KEY       sk_test_...  (this build refuses live keys)
- *   STRIPE_PUBLISHABLE_KEY  pk_test_...  (sent to the order page so it can show the payment form)
+ *   STRIPE_SECRET_KEY       sk_live_... for real payments, or sk_test_... for testing (restricted rk_ keys work too)
+ *   STRIPE_PUBLISHABLE_KEY  pk_live_... / pk_test_... (must be the same mode as the secret key; sent to the order page)
  *   FIREBASE_API_KEY   the apiKey from your Firebase web config
  *   ADMIN_EMAILS       comma-separated admin emails (must be a verified email, e.g. Google sign-in)
  *   RELAY_SECRET       optional: any long random string, used by the Mac text relay
@@ -1175,7 +1175,7 @@ function githubPut_(path, text, message) {
 
 function stripe_(method, path, params) {
   const key = prop_('STRIPE_SECRET_KEY');
-  if (key.indexOf('sk_test_') !== 0) throw new Error('This test build only runs with a Stripe TEST key (sk_test_...).');
+  stripeMode_(); // a live/test mix-up fails here with a clear message instead of a confusing payment error
   const opts = { method: method, headers: { Authorization: 'Bearer ' + key }, muteHttpExceptions: true };
   if (params) {
     opts.payload = params; // sent form-encoded, which is what Stripe expects
@@ -1187,9 +1187,19 @@ function stripe_(method, path, params) {
 }
 
 function publishableKey_() {
-  const pk = prop_('STRIPE_PUBLISHABLE_KEY');
-  if (pk.indexOf('pk_test_') !== 0) throw new Error('This test build only runs with a Stripe TEST publishable key (pk_test_...).');
-  return pk;
+  stripeMode_();
+  return prop_('STRIPE_PUBLISHABLE_KEY');
+}
+
+/** 'live' or 'test'. Both Stripe keys must be from the same mode, or payments can't work. */
+function stripeMode_() {
+  const sk = String(prop_('STRIPE_SECRET_KEY')).trim(), pk = String(prop_('STRIPE_PUBLISHABLE_KEY')).trim();
+  const skMode = /^(sk|rk)_live_/.test(sk) ? 'live' : /^(sk|rk)_test_/.test(sk) ? 'test' : '';
+  const pkMode = /^pk_live_/.test(pk) ? 'live' : /^pk_test_/.test(pk) ? 'test' : '';
+  if (!skMode) throw new Error('STRIPE_SECRET_KEY doesn\'t look like a Stripe secret key (sk_live_... or sk_test_...).');
+  if (!pkMode) throw new Error('STRIPE_PUBLISHABLE_KEY doesn\'t look like a Stripe publishable key (pk_live_... or pk_test_...).');
+  if (skMode !== pkMode) throw new Error('The Stripe keys don\'t match: the secret key is ' + skMode + ' but the publishable key is ' + pkMode + '. Use both live keys or both test keys.');
+  return skMode;
 }
 
 /* ===================== Sheet helpers ===================== */
