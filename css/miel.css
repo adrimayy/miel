@@ -737,3 +737,20 @@ html { font-synthesis-weight: none; }
 @keyframes bag-pop { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 70% { transform: scale(.92); } 100% { transform: scale(1); } }
 .bag-count.pop, .bar-count.pop { animation: bag-pop .38s ease-out; }
 @media (prefers-reduced-motion: reduce) { .bag-count.pop, .bar-count.pop { animation: none; } }
+/* Checkout: weekly order and Friday reminder */
+.o-repeat { order: 1; margin: 18px 0 18px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.o-repeat .check-row { margin: 0; }
+.o-repeat .repeat-row { align-items: flex-start; }
+.o-repeat .repeat-row input { margin-top: 3px; }
+.repeat-note { display: block; margin-top: 3px; line-height: 1.45; text-wrap: pretty; }
+.o-repeat #remindRow { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.o-repeat #remindRow[hidden] { display: none; }
+/* Order page: change time / cancel */
+.manage { margin: 16px 0 0; }
+.manage-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.btn.danger { color: #9A3B2A; border-color: #C9A59B; }
+.btn.danger.armed { background: #9A3B2A; color: #fff; border-color: #9A3B2A; }
+.weekly-link { margin: 14px 0 0; }
+/* Weekly order page */
+.next-box { text-wrap: pretty; margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 6px; background: #fff; font-size: 15px; line-height: 1.5; }
+.next-box:empty { display: none; }

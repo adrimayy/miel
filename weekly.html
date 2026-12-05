@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5EFE4">
+<link rel="icon" href="/favicon.ico?v=m1" sizes="48x48">
+<link rel="icon" href="/img/favicon.svg?v=m1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=m1">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="description" content="Skip a week, pause or change your weekly Miel bread.">
+<meta property="og:site_name" content="Miel">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Your weekly order">
+<meta property="og:description" content="Skip a week, pause or change your weekly Miel bread.">
+<meta property="og:url" content="https://mielhamptons.com/weekly.html">
+<meta property="og:image" content="https://mielhamptons.com/img/share-teal.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Miel logo in white on teal">
+<meta name="twitter:card" content="summary_large_image">
+<script>try{var q=(location.search.match(/[?&]lang=(es|en)\b/)||[])[1];var l=q||localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
+<script type="module" src="js/i18n.js?v=2026-12-05r"></script>
+<script type="module" src="js/cart.js?v=2026-12-05r"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-05r">
+<meta name="robots" content="noindex">
+<title>Your weekly order · Miel</title>
+</head>
+<body>
+<div class="page">
+<header class="top inner"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
+
+<div id="view" hidden>
+  <div class="cap" style="margin-top:14px" id="cap">Weekly order</div>
+  <h1 class="serif" id="title"></h1>
+  <div class="arrive" id="arrive"></div>
+  <div class="next-box" id="next"></div>
+  <p class="small" id="msg" role="status" style="margin:8px 0 0"></p>
+  <div class="rule-top" style="margin-top:18px"><span class="cap">Each week</span></div>
+  <div class="lines" id="lines"></div>
+  <div class="totals" id="totals"></div>
+  <p class="small muted" id="note"></p>
+  <div class="manage-btns" style="margin-top:18px">
+    <button class="btn outline small" id="changeTime" type="button">Change time</button>
+    <button class="btn outline small" id="pause" type="button">Pause</button>
+    <button class="btn outline small danger" id="cancel" type="button">Cancel weekly order</button>
+  </div>
+  <p class="small muted" style="margin-top:18px">To change your breads, cancel this one and tick "Deliver this every week" on your next order.</p>
+  <p class="small muted" id="contact" hidden></p>
+</div>
+<p class="msg" id="loading"><span class="spinner small" aria-hidden="true"></span>Loading your weekly order…</p>
+<p class="msg" id="error" hidden></p>
+</div>
+<script type="module">
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-05r";
+import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-05r";
+import { esDates } from "./js/i18n.js?v=2026-12-05r";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05r";
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const id = qs("s"), key = qs("k");
+const menu = loadMenu().catch(() => null);
+let armTimer = null;
+const short = (s) => String(s || "").replace(/ \((\w+) (\d+)\)/, " ($1 $2)");
+
+async function act(op, extra, done) {
+  document.querySelectorAll("#view button").forEach((b) => { b.disabled = true; });
+  $("msg").innerHTML = '<span class="spinner small" aria-hidden="true"></span>Saving…';
+  try { const w = await api("standingUpdate", { id, key, op, ...extra }); await show(w); $("msg").textContent = done; }
+  catch (e) { $("msg").textContent = e.message; }
+  finally { document.querySelectorAll("#view button").forEach((b) => { b.disabled = false; }); }
+}
+
+async function show(w) {
+  const m = await menu;
+  const byId = {}; (m ? m.products : []).forEach((p) => { byId[p.id] = p; });
+  const on = w.status === "active", paused = w.status === "paused", gone = w.status === "cancelled";
+  $("title").textContent = gone ? "Weekly order cancelled" : paused ? "Weekly order paused" : (w.first_name ? `Your weekly bread, ${w.first_name}` : "Your weekly bread");
+  $("arrive").innerHTML = `<div>Every ${esc(DAYS[w.weekday])}, <b>${esc(esDates(w.time_label))}</b></div><div class="muted">${esc(w.address)}, NY ${esc(w.zip)}</div>`;
+  let next = "";
+  if (on && w.this_week) next = `<div>This week's bread is ordered for <b>${esc(esDates(w.this_week.label))}</b>.</div><div class="small"><a href="${esc(w.this_week.link)}">View or change that order</a></div>`;
+  else if (on && w.week_done) next = `<div>No delivery on <b>${esc(esDates(w.next_label))}</b>. Next one: <b>${esc(esDates(w.following_label))}</b>.</div>`;
+  else if (on && w.skipping) next = `<div>Skipping <b>${esc(esDates(w.next_label))}</b>. Nothing will be charged.</div><button class="btn outline small" id="unskip" type="button" style="margin-top:8px">Undo skip</button>`;
+  else if (on) next = `<div>Next delivery <b>${esc(esDates(w.next_label))}</b></div><div class="small muted">We'll charge your card ${esc(short(w.charge_label))}.</div><button class="btn outline small" id="skip" type="button" style="margin-top:8px">Skip this week</button>`;
+  else if (paused) next = `<div class="muted">Nothing will be ordered or charged until you resume.</div>`;
+  else next = `<div class="muted">Nothing more will be ordered or charged.</div><p class="small" style="margin:8px 0 0"><a href="./">Order bread</a></p>`;
+  if (w.failed && on) next = `<p class="small" style="color:#9A3B2A;margin:0 0 8px">Your card was declined last time. To keep this going with another card, start a new weekly order at checkout and cancel this one.</p>` + next;
+  $("next").innerHTML = next;
+  $("lines").innerHTML = w.items.map((l) => {
+    const p = byId[l.id], photo = p && p.photos && p.photos[0], name = p ? p.name : l.name;
+    return `<div class="line">${photo ? `<img src="${esc(photo)}" alt="">` : `<span class="ph"></span>`}
+      <div class="line-main"><div class="line-top"><span class="line-name">${esc(name)}</span>${l.available ? `<span>${money(l.unit_cents * l.qty)}</span>` : ""}</div>
+      <span class="small muted">${l.available ? `Qty ${l.qty} · ${money(l.unit_cents)} each` : "Not on the menu right now"}</span></div></div>`;
+  }).join("");
+  $("totals").innerHTML = `<div class="trow"><span>Delivery</span><span>Free</span></div><div class="trow strong"><span>Each week</span><span>${money(w.total_cents)}</span></div>`;
+  $("note").textContent = on ? "We email you every Thursday before we charge, so you can skip that week." : "";
+  $("changeTime").hidden = $("pause").hidden = $("cancel").hidden = gone;
+  $("pause").textContent = paused ? "Resume" : "Pause";
+  $("pause").onclick = () => act(paused ? "resume" : "pause", {}, paused ? "Resumed ✓" : "Paused. Nothing will be charged until you resume.");
+  $("changeTime").onclick = () => openWhenSheet(w.times.map((t) => ({ id: t.weekday + "|" + t.start, date: "w" + t.weekday, date_label: `Every ${DAYS[t.weekday]}`, time_label: t.label })),
+    w.weekday + "|" + w.start, (v) => { const [wd, st] = v.split("|"); if (st !== w.start || Number(wd) !== w.weekday) act("time", { weekday: Number(wd), start: st }, "Delivery time changed ✓"); }, "Free delivery to your door.");
+  const c = $("cancel"); c.classList.remove("armed"); c.textContent = "Cancel weekly order";
+  c.onclick = () => {
+    if (!c.classList.contains("armed")) { // a second tap confirms, so one stray tap never cancels
+      c.classList.add("armed"); c.textContent = "Tap again to cancel your weekly order";
+      clearTimeout(armTimer); armTimer = setTimeout(() => { c.classList.remove("armed"); c.textContent = "Cancel weekly order"; }, 5000);
+      return;
+    }
+    clearTimeout(armTimer); act("cancel", {}, "Your weekly order is cancelled.");
+  };
+  if ($("skip")) $("skip").onclick = () => act("skip", {}, "Skipped ✓ Nothing will be charged this week.");
+  if ($("unskip")) $("unskip").onclick = () => act("unskip", {}, "This week is back on ✓");
+  const cl = m && contactLine(m.contact); if (cl) { $("contact").innerHTML = cl; $("contact").hidden = false; }
+  $("loading").hidden = true; $("view").hidden = false;
+}
+
+if (!id || !key) { $("loading").hidden = true; $("error").hidden = false; $("error").textContent = "Open this page from the link in one of your weekly order emails."; }
+else {
+  try {
+    let w = await api("standingView", { id, key });
+    if (qs("do") === "skip" && w.status === "active" && !w.skipping && !w.this_week) { // "Skip this week" in the Thursday email
+      w = await api("standingUpdate", { id, key, op: "skip" });
+      await show(w); $("msg").textContent = "Skipped ✓ Nothing will be charged this week.";
+    } else await show(w);
+    history.replaceState(null, "", location.pathname + "?s=" + encodeURIComponent(id) + "&k=" + encodeURIComponent(key));
+  } catch (e) { $("loading").hidden = true; $("error").hidden = false; $("error").textContent = e.message; }
+}
+</script>
+</body>
+</html>
