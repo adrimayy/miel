@@ -26,7 +26,7 @@ const SHEETS = {
               'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified', 'lang', 'delivered_at',
               'standing_id', 'remind'],
   Users:     ['uid', 'email', 'name', 'phone', 'address', 'zip', 'updated_at', 'address2', 'contact_email'], // new columns go at the end
-  Requests:  ['id', 'created_at', 'status', 'uid', 'name', 'phone', 'email', 'zip', 'product_id', 'preferred', 'notes'],
+  Requests:  ['id', 'created_at', 'status', 'uid', 'name', 'phone', 'email', 'zip', 'product_id', 'preferred', 'notes', 'lang', 'address'],
   TextQueue: ['id', 'created_at', 'order_id', 'phone', 'message', 'status', 'sent_at'],
   Settings:  ['key', 'value'],
   // Weekly orders: the same breads every week, charged to the saved card on the night of the cutoff.
@@ -333,15 +333,20 @@ function requestException(req, user) {
   const phone = req.phone ? phone_(req.phone) : '';
   if (!email && !phone) throw new Error('Add a phone number or email so we can reply.');
   const id = newId_();
-  append_('Requests', {
+  const r = {
     id: id, created_at: now_(), status: 'open', uid: user ? user.uid : '', name: name, phone: phone, email: email,
-    zip: zip, product_id: clean_(req.product_id, 60), preferred: preferred, notes: clean_(req.notes, 300),
-  });
+    zip: zip, product_id: clean_(req.product_id, 120), preferred: preferred, notes: clean_(req.notes, 300),
+    lang: req.lang === 'es' ? 'es' : 'en', address: clean_(req.address, 200),
+  };
+  append_('Requests', r);
   const admins = adminEmails_();
   if (admins.length) {
-    tryMail_(admins.join(','), 'New delivery-time request #' + id,
-      name + ' asked for: ' + preferred + '\nZIP ' + zip + '\nPhone: ' + (phone || '-') + '\nEmail: ' + (email || '-') +
-      '\nBread: ' + (req.product_id || '-') + '\nNotes: ' + (clean_(req.notes, 300) || '-'));
+    tryMail_(admins.join(','), 'Wants another time: ' + name + ', ' + preferred,
+      name + ' asked for: ' + preferred + '\nBreads: ' + (requestBreads_(r) || '-') + '\n' + (r.address ? r.address + ', ' : 'ZIP ') + zip +
+      '\nPhone: ' + (phone ? prettyPhone_(phone) : '-') + '\nEmail: ' + (email || '-') + (r.notes ? '\nNotes: ' + r.notes : '') +
+      (email ? '\n\nReply to this email to write to ' + name + ' directly.' : '') + '\n\nAll requests: ' + ADMIN_PAGE,
+      email || '', // hitting Reply writes to the customer
+      htmlWrap_('Wants another time', requestCardHtml_(r)));
   }
   return { id: id };
 }
@@ -771,6 +776,40 @@ function orderCardHtml_(o, deliveryDay) {
     '<div style="color:#5A625C;font-size:14px;margin-top:2px">' + htmlEsc_(prettyPhone_(o.phone)) + (o.email ? ' · ' + htmlEsc_(o.email) : '') + ' · #' + htmlEsc_(o.id) +
       (o.lang === 'es' ? ' · <b style="color:#1D6B73">Habla español</b>' : '') + '</div>' +
     (o.notes ? '<div style="margin-top:6px;padding:6px 10px;background:#F5EFE4;border-radius:6px">Note: ' + htmlEsc_(o.notes) + '</div>' : '') +
+    '<div style="margin-top:8px">' + btns.join('') + '</div></div>';
+}
+/** "2x country-loaf, 1x whole-wheat" → "2 × Country Loaf, 1 × Whole Wheat" */
+function requestBreads_(r) {
+  const names = {};
+  readAll_('Products').forEach(function (p) { names[p.id] = p.name; });
+  return String(r.product_id || '').split(/,\s*/).filter(Boolean).map(function (x) {
+    const m = x.match(/^(\d+)x (.+)$/); return m ? m[1] + ' × ' + (names[m[2]] || m[2]) : (names[x] || x);
+  }).join(', ');
+}
+/** A delivery-time request as a card with one-tap Text / Call / Email, like the order emails. */
+function requestCardHtml_(r) {
+  const biz = settings_().business_name || 'Miel', c = contactInfo_(), first = String(r.name || '').split(' ')[0];
+  const es = r.lang === 'es', me = c.name || biz;
+  const reply = es ? 'Hola ' + first + ', soy ' + me + ' de ' + biz + '. Sobre tu pedido para ' + r.preferred + ': '
+                   : 'Hi ' + first + ', this is ' + me + ' from ' + biz + '. About your bread for ' + r.preferred + ': ';
+  const solid = BTN_ + 'background:#1D6B73;color:#fff', btns = [];
+  if (r.phone) {
+    btns.push('<a href="' + smsLink_(r.phone, reply) + '" style="' + solid + '">Text ' + htmlEsc_(first) + '</a>');
+    btns.push('<a href="tel:' + r.phone + '" style="' + BTN_ + '">Call</a>');
+  }
+  if (r.email) btns.push('<a href="mailto:' + htmlEsc_(r.email) + '?subject=' + encodeURIComponent((es ? 'Tu pan de ' : 'Your bread from ') + biz) +
+    '&body=' + encodeURIComponent(reply) + '" style="' + (r.phone ? BTN_ : solid) + '">Email</a>');
+  if (r.address) btns.push('<a href="' + mapsUrl_({ address: r.address, zip: r.zip }) + '" style="' + BTN_ + '">Map</a>');
+  btns.push('<a href="' + ADMIN_PAGE + '" style="' + BTN_ + '">Open admin page</a>');
+  const breads = requestBreads_(r);
+  return '<p style="margin:0 0 12px;color:#5A625C">Someone wants bread but none of the open delivery times work for them. Get in touch to sort out a time, then mark it Done on the admin page.</p>' +
+    '<div style="border:1px solid #E2D9C8;border-left:3px solid #51A8B1;border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#FBF8F2">' +
+    '<div style="font-size:16px;font-weight:600">' + htmlEsc_(r.name) + ' wants <span style="color:#1D6B73">' + htmlEsc_(r.preferred) + '</span></div>' +
+    (breads ? '<div style="margin-top:2px">' + htmlEsc_(breads) + '</div>' : '') +
+    '<div style="color:#24302E;margin-top:2px">' + (r.address ? htmlEsc_(r.address) + ', ' : 'ZIP ') + htmlEsc_(r.zip) + '</div>' +
+    '<div style="color:#5A625C;font-size:14px;margin-top:2px">' + [r.phone ? htmlEsc_(prettyPhone_(r.phone)) : '', r.email ? htmlEsc_(r.email) : ''].filter(Boolean).join(' · ') +
+      (es ? ' · <b style="color:#1D6B73">Habla español</b>' : '') + '</div>' +
+    (r.notes ? '<div style="margin-top:6px;padding:6px 10px;background:#F5EFE4;border-radius:6px">Note: ' + htmlEsc_(r.notes) + '</div>' : '') +
     '<div style="margin-top:8px">' + btns.join('') + '</div></div>';
 }
 function htmlWrap_(title, inner) {

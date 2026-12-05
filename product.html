@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-05r"></script>
-<script type="module" src="js/cart.js?v=2026-12-05r"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-05r">
+<script type="module" src="js/i18n.js?v=2026-12-05s"></script>
+<script type="module" src="js/cart.js?v=2026-12-05s"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-05s">
 <title>Bread · Miel</title>
 </head>
 <body>
@@ -42,7 +42,7 @@
         <button class="link-btn" id="change" type="button" aria-haspopup="dialog">Change</button>
       </div>
       <div id="picker" class="two" hidden aria-hidden="true"><label>Day<select id="date"></select></label><label>Time<select id="time"></select></label></div>
-      <p class="small" id="noTimes" hidden>No delivery times are open right now. <a href="order.html">Ask for another time</a></p>
+      <p class="small" id="noTimes" hidden>No delivery times are open right now. <a href="order.html?ask=1">Ask for another time</a></p>
     </div>
     <div class="details" id="details"></div>
     <p class="small muted fine">Comes whole or sliced (you choose at checkout), in a paper bag with a little window.</p>
@@ -65,10 +65,10 @@
   <div class="lb-count" id="lbCount"></div>
 </div>
 <script type="module">
-import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-05r";
-import { addToCart, cartLines, cartCount, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05r";
-import { haptic } from "./js/haptics.js?v=2026-12-05r";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05r";
+import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-05s";
+import { addToCart, cartLines, cartCount, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05s";
+import { haptic } from "./js/haptics.js?v=2026-12-05s";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05s";
 const msg = (t) => { $("msg").textContent = t; };
 
 let menu, p, qty = 1, addedTimer;
@@ -235,7 +235,7 @@ async function init() {
 $("change").onclick = () => openWhenSheet(menu.slots, $("time").value, (id) => {
   const x = menu.slots.find((y) => y.id === id); if (!x) return;
   $("date").value = x.date; fillTimes(); $("time").value = id; chooseSlot(id); render();
-});
+}, undefined, () => { location.href = "order.html?ask=1"; });
 $("date").onchange = () => { fillTimes(); chooseSlot($("time").value); };
 $("time").onchange = () => { chooseSlot($("time").value); render(); };
 $("add").onclick = () => {
