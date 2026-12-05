@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5EFE4">
+<link rel="icon" href="/favicon.ico?v=m1" sizes="48x48">
+<link rel="icon" href="/img/favicon.svg?v=m1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=m1">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="description" content="Turn Miel's Friday reminder emails on or off.">
+<meta property="og:site_name" content="Miel">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Friday reminders">
+<meta property="og:description" content="Turn Miel's Friday reminder emails on or off.">
+<meta property="og:url" content="https://mielhamptons.com/reminders.html">
+<meta property="og:image" content="https://mielhamptons.com/img/share-teal.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Miel logo in white on teal">
+<meta name="twitter:card" content="summary_large_image">
+<script>try{var q=(location.search.match(/[?&]lang=(es|en)\b/)||[])[1];var l=q||localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
+<script type="module" src="js/i18n.js?v=2026-12-05r"></script>
+<script type="module" src="js/cart.js?v=2026-12-05r"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-05r">
+<meta name="robots" content="noindex">
+<title>Friday reminders · Miel</title>
+</head>
+<body>
+<div class="page">
+<header class="top inner"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
+
+<div id="view" hidden>
+  <div class="cap" style="margin-top:14px">Emails</div>
+  <h1 class="serif" id="title">Friday reminders</h1>
+  <p id="state"></p>
+  <button class="btn outline" id="toggle" type="button"></button>
+  <p class="small muted" id="who" style="margin-top:14px"></p>
+  <p style="margin-top:22px"><a class="btn outline" href="./">Back to the breads</a></p>
+</div>
+<p class="msg" id="loading"><span class="spinner small" aria-hidden="true"></span>Updating…</p>
+<p class="msg" id="error" hidden></p>
+</div>
+<script type="module">
+import { api, $, qs } from "./js/app.js?v=2026-12-05r";
+const email = qs("e"), key = qs("k");
+function show(r) {
+  $("state").textContent = r.on ? "You'll get one email on Fridays when you haven't ordered for that Tuesday yet." : "You won't get Friday reminders anymore.";
+  $("toggle").textContent = r.on ? "Turn off Friday reminders" : "Turn them back on";
+  $("toggle").onclick = async () => { $("toggle").disabled = true; try { show(await api("reminderSet", { email, key, on: !r.on })); } catch (e) { $("state").textContent = e.message; } finally { $("toggle").disabled = false; } };
+  $("who").textContent = `For ${r.email}`;
+  $("loading").hidden = true; $("view").hidden = false;
+}
+if (!email || !key) { $("loading").hidden = true; $("error").hidden = false; $("error").textContent = "Open this page from the link at the bottom of a reminder email."; }
+else {
+  // Opening the link from the email turns reminders off right away: one click, no sign-in.
+  try { show(await api("reminderSet", { email, key, on: false })); }
+  catch (e) { $("loading").hidden = true; $("error").hidden = false; $("error").textContent = e.message; }
+}
+</script>
+</body>
+</html>

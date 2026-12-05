@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-05p"></script>
-<script type="module" src="js/cart.js?v=2026-12-05p"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-05p">
+<script type="module" src="js/i18n.js?v=2026-12-05r"></script>
+<script type="module" src="js/cart.js?v=2026-12-05r"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-05r">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -82,6 +82,12 @@
   <p class="small" style="margin:10px 0 0"><a href="./" style="font-weight:500">+ Add another bread</a></p>
 </fieldset>
 
+<div class="o-repeat" id="repeatBox">
+  <label class="check-row repeat-row"><input type="checkbox" id="weekly"><span><b>Deliver this every week</b>
+    <span class="small muted repeat-note">Same breads and time each week. We email you on Thursday so you can skip, and charge your card Saturday night. Pause or cancel anytime.</span></span></label>
+  <label class="check-row small" id="remindRow"><input type="checkbox" id="remind"> Email me a reminder on Fridays to order</label>
+</div>
+
 <div id="expressBox" class="express-box o-express" hidden>
   <p class="small muted" style="margin:0 0 8px">Express checkout · delivers <b id="expressWhen"></b> (you can change it while paying)</p>
   <div id="express"></div>
@@ -117,15 +123,15 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-05p";
-import { getLang, t } from "./js/i18n.js?v=2026-12-05p";
+import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-05r";
+import { getLang, t } from "./js/i18n.js?v=2026-12-05r";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05p";
-import { haptic } from "./js/haptics.js?v=2026-12-05p";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05p";
-import { attachPlaces } from "./js/places.js?v=2026-12-05p";
-const appReady = import("./js/app.js?v=2026-12-05p");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05r";
+import { haptic } from "./js/haptics.js?v=2026-12-05r";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05r";
+import { attachPlaces } from "./js/places.js?v=2026-12-05r";
+const appReady = import("./js/app.js?v=2026-12-05r");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -530,6 +536,17 @@ $("sendRequest").onclick = async () => {
   }
 };
 
+// "Deliver this every week": the payment form is told the card will be saved for later (Stripe requires
+// the form and the payment to agree), and the backend sets up the weekly order once this one is paid.
+let cardSfu = false, expressSfu = false;
+async function saveCardFor(on) {
+  const v = on ? "off_session" : null;
+  if (cardEls) { try { await cardEls.update({ setupFutureUsage: v }); cardSfu = on; } catch (_) { if (on) cardSfu = false; } }
+  if (express && express.elements) { try { await express.elements.update({ setupFutureUsage: v }); expressSfu = on; } catch (_) { if (on) expressSfu = false; } }
+}
+const repeat = (saved) => ({ weekly: $("weekly").checked && saved, save_card: saved, remind: !$("weekly").checked && $("remind").checked });
+$("weekly").addEventListener("change", () => { $("remindRow").hidden = $("weekly").checked; saveCardFor($("weekly").checked); });
+
 // While the payment form is showing, the order details are locked (the delivery time is being held).
 
 // One step: the card form is already on the page, so Pay holds the time, charges the card and confirms.
@@ -558,7 +575,7 @@ async function payNow() {
     if (cardError) throw cardError;
     busy("Holding your delivery time…");
     if (user && $("saveProfile").checked) api("saveProfile", details()).catch(() => {});
-    r = await api("createOrder", { ...details(), items: items(), slot_id: $("time").value, discount_code: $("code").value.trim(), lang: getLang() });
+    r = await api("createOrder", { ...details(), items: items(), slot_id: $("time").value, discount_code: $("code").value.trim(), lang: getLang(), ...repeat(cardSfu) });
     remember(r, { has_phone: false, has_email: true });
     if (r.free) return goToSuccess(r);
     busy("Processing payment…");
@@ -672,6 +689,7 @@ async function setupExpress() {
           items: items(), slot_id: (ev.shippingRate && ev.shippingRate.id) || $("time").value, discount_code: $("code").value, notes: notesOut(),
           name: ship.name || bill.name, phone: bill.phone, email: bill.email,
           address: [a.line1, a.line2, a.city].filter(Boolean).join(", "), zip: String(a.postal_code || "").slice(0, 5),
+          ...repeat(expressSfu),
         });
         remember(r, { has_phone: false, has_email: true });
         if (r.free) return goToSuccess(r);

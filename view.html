@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var q=(location.search.match(/[?&]lang=(es|en)\b/)||[])[1];var l=q||localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-05p"></script>
-<script type="module" src="js/cart.js?v=2026-12-05p"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-05p">
+<script type="module" src="js/i18n.js?v=2026-12-05r"></script>
+<script type="module" src="js/cart.js?v=2026-12-05r"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-05r">
 <meta name="robots" content="noindex">
 <title>Your order · Miel</title>
 </head>
@@ -46,6 +46,12 @@
   <div class="cap" style="margin-top:14px" id="cap"></div>
   <h1 class="serif" id="title"></h1>
   <div class="arrive" id="arrive"></div>
+  <div class="manage" id="manage" hidden>
+    <p class="small muted" id="changeNote" style="margin:0"></p>
+    <div class="manage-btns"><button class="btn outline small" id="changeTime" type="button">Change time</button><button class="btn outline small danger" id="cancelOrder" type="button">Cancel order</button></div>
+    <p class="small" id="manageMsg" role="status" style="margin:8px 0 0"></p>
+  </div>
+  <p class="small weekly-link" id="weeklyLink" hidden><a href="#">Manage your weekly order</a></p>
   <div class="rule-top" style="margin-top:18px"><span class="cap">Your order</span></div>
   <div class="lines" id="lines"></div>
   <div class="totals" id="totals"></div>
@@ -56,10 +62,11 @@
 <p class="msg" id="loading"><span class="spinner small" aria-hidden="true"></span>Loading your order…</p>
 </div>
 <script type="module">
-import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-05p";
-import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-05p";
-import { esDates } from "./js/i18n.js?v=2026-12-05p";
-import { mapHref } from "./js/maps.js?v=2026-12-05p";
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-05r";
+import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-05r";
+import { esDates } from "./js/i18n.js?v=2026-12-05r";
+import { mapHref } from "./js/maps.js?v=2026-12-05r";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05r";
 
 const menu = loadMenu().catch(() => null);
 const STATUS = { paid: "Confirmed", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded", expired: "Cancelled" };
@@ -92,6 +99,7 @@ async function show(o) {
     (o.discount_cents ? row(`Discount (${esc(o.discount_code)})`, "−" + money(o.discount_cents)) : "") +
     row("Delivery", "Free") + row(o.status === "refunded" ? "Total refunded" : "Total paid", money(o.total_cents), true);
   const c = m && contactLine(m.contact); if (c) { $("contact").innerHTML = c; $("contact").hidden = false; }
+  manage(o);
   $("loading").hidden = true; $("find").hidden = true; $("view").hidden = false;
   // Keep a link that works later (and can be shared), without the email or phone in it.
   if (o.key) {
@@ -107,6 +115,33 @@ async function show(o) {
     }
   }
   document.title = `Order #${o.id} · Miel`;
+}
+
+// Change the delivery time or cancel (with an automatic refund), until the Saturday cutoff.
+let armTimer = null;
+function manage(o) {
+  $("manage").hidden = !o.can_change;
+  if (o.weekly_link) { $("weeklyLink").querySelector("a").href = o.weekly_link; $("weeklyLink").hidden = false; } else $("weeklyLink").hidden = true;
+  if (!o.can_change) return;
+  $("changeNote").textContent = `You can change the time or cancel until ${o.change_until.replace(/ \((\w+) (\d+)\)/, " ($1\u00a0$2)")}.`;
+  const call = async (action, extra, done) => {
+    $("changeTime").disabled = $("cancelOrder").disabled = true;
+    $("manageMsg").innerHTML = '<span class="spinner small" aria-hidden="true"></span>Saving…';
+    try { const o2 = await api(action, { order_id: o.id, key: o.key, ...extra }); await show(o2); $("manageMsg").textContent = done(o2); }
+    catch (e) { $("manageMsg").textContent = e.message; }
+    finally { $("changeTime").disabled = $("cancelOrder").disabled = false; }
+  };
+  $("changeTime").onclick = () => openWhenSheet(o.times, o.slot_id, (id) => { if (id !== o.slot_id) call("customerChangeTime", { slot_id: id }, () => "Delivery time changed ✓"); }, "Free delivery to your door.");
+  const b = $("cancelOrder"); b.classList.remove("armed"); b.textContent = "Cancel order";
+  b.onclick = () => {
+    if (!b.classList.contains("armed")) { // a second tap confirms, so one stray tap never cancels
+      b.classList.add("armed"); b.textContent = o.total_cents ? `Tap again to cancel and refund ${money(o.total_cents)}` : "Tap again to cancel";
+      clearTimeout(armTimer); armTimer = setTimeout(() => { b.classList.remove("armed"); b.textContent = "Cancel order"; }, 5000);
+      return;
+    }
+    clearTimeout(armTimer);
+    call("customerCancel", {}, (o2) => o2.status === "refunded" ? `Cancelled. We refunded ${money(o2.total_cents)} to your card.` : "Cancelled.");
+  };
 }
 
 function showFind(message) {
