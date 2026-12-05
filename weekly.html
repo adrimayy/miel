@@ -20,15 +20,15 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var q=(location.search.match(/[?&]lang=(es|en)\b/)||[])[1];var l=q||localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06c"></script>
-<script type="module" src="js/cart.js?v=2026-12-06c"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06c">
+<script type="module" src="js/i18n.js?v=2026-12-06f"></script>
+<script type="module" src="js/cart.js?v=2026-12-06f"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06f">
 <meta name="robots" content="noindex">
 <title>Your weekly order · Miel</title>
 </head>
 <body>
-<div class="page">
-<header class="top inner"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
+<div class="page" role="main">
+<header class="top inner" role="none"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
 
 <div id="view" hidden>
   <div class="cap" style="margin-top:14px" id="cap">Weekly order</div>
@@ -49,13 +49,14 @@
   <p class="small muted" id="contact" hidden></p>
 </div>
 <p class="msg" id="loading"><span class="spinner small" aria-hidden="true"></span>Loading your weekly order…</p>
-<p class="msg" id="error" hidden></p>
+<h1 class="serif" id="errHead" hidden>This link didn't work</h1>
+<p class="msg" id="error" role="alert" hidden></p>
 </div>
 <script type="module">
-import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-06c";
-import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-06c";
-import { esDates } from "./js/i18n.js?v=2026-12-06c";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06c";
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-06f";
+import { loadMenu, contactLine, schedText } from "./js/menu.js?v=2026-12-06f";
+import { esDates } from "./js/i18n.js?v=2026-12-06f";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06f";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const id = qs("s"), key = qs("k");
@@ -93,7 +94,7 @@ async function show(w) {
       <span class="small muted">${l.available ? `Qty ${l.qty} · ${money(l.unit_cents)} each` : "Not on the menu right now"}</span></div></div>`;
   }).join("");
   $("totals").innerHTML = `<div class="trow"><span>Delivery</span><span>Free</span></div><div class="trow strong"><span>Each week</span><span>${money(w.total_cents)}</span></div>`;
-  $("note").textContent = on ? "We email you every Thursday before we charge, so you can skip that week." : "";
+  $("note").textContent = on ? schedText(m, "We email you every Thursday before we charge, so you can skip that week.") : "";
   $("changeTime").hidden = $("pause").hidden = $("cancel").hidden = gone;
   $("pause").textContent = paused ? "Resume" : "Pause";
   $("pause").onclick = () => act(paused ? "resume" : "pause", {}, paused ? "Resumed ✓" : "Paused. Nothing will be charged until you resume.");
@@ -114,7 +115,7 @@ async function show(w) {
   $("loading").hidden = true; $("view").hidden = false;
 }
 
-if (!id || !key) { $("loading").hidden = true; $("error").hidden = false; $("error").textContent = "Open this page from the link in one of your weekly order emails."; }
+if (!id || !key) { $("loading").hidden = true; $("error").hidden = $("errHead").hidden = false; $("error").textContent = "Open this page from the link in one of your weekly order emails."; }
 else {
   try {
     let w = await api("standingView", { id, key });
@@ -123,7 +124,7 @@ else {
       await show(w); $("msg").textContent = "Skipped ✓ Nothing will be charged this week.";
     } else await show(w);
     history.replaceState(null, "", location.pathname + "?s=" + encodeURIComponent(id) + "&k=" + encodeURIComponent(key));
-  } catch (e) { $("loading").hidden = true; $("error").hidden = false; $("error").textContent = e.message; }
+  } catch (e) { $("loading").hidden = true; $("error").hidden = $("errHead").hidden = false; $("error").textContent = e.message; }
 }
 </script>
 </body>
