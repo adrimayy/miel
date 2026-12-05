@@ -170,5 +170,24 @@
    "preferred": true
   }
  ],
- "published_at": "2026-12-05 00:00:19"
+ "delivery": {
+  "days": [
+   {
+    "weekday": 2,
+    "times": [
+     {
+      "start": "07:00",
+      "end": "10:00"
+     },
+     {
+      "start": "17:00",
+      "end": "21:00"
+     }
+    ]
+   }
+  ],
+  "cutoff_weekday": 6,
+  "cutoff_time": "23:59"
+ },
+ "published_at": "2026-12-05 17:45:29"
 }
