@@ -7,8 +7,8 @@ export function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-import "./copy-email.js?v=2026-12-05o";
-import { getLang, esDates, addTerms } from "./i18n.js?v=2026-12-05o";
+import "./copy-email.js?v=2026-12-05p";
+import { getLang, esDates, addTerms } from "./i18n.js?v=2026-12-05p";
 
 export async function loadMenu() {
   return tidy(await fetchMenu());
@@ -50,7 +50,7 @@ async function fetchMenu() {
     if (res.ok) return await res.json();
   } catch (_) { /* fall through */ }
   // Before the first publish, ask the backend instead (slower).
-  const { api } = await import("./app.js?v=2026-12-05o");
+  const { api } = await import("./app.js?v=2026-12-05p");
   const [cat, slots] = await Promise.all([api("getCatalog"), api("getSlots")]);
   return { ...cat, slots };
 }
