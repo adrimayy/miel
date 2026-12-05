@@ -1925,7 +1925,7 @@ function placeStanding_(s, d) {
     adminCardMail_(A_('Weekly order not charged: ' + s.name + ', ' + label, 'Pedido semanal sin cobrar: ' + s.name + ', ' + esLabel_(label)), A_('Weekly order not charged', 'Pedido semanal sin cobrar'),
       A_(s.name + '\'s card didn\'t go through for their weekly order (' + why + '). Nothing was charged and no bread was ordered for ' + label +
          '. We emailed them a link to order this week themselves. You might want to text them.',
-         'La tarjeta de ' + s.name + ' no pasó para su pedido semanal (' + why + '). No se cobró nada ni se pidió pan para el ' + esLabel_(label) +
+         'La tarjeta de ' + s.name + ' no pasó para su pedido semanal (' + (/declined/.test(why) ? 'tarjeta rechazada' : why) + '). No se cobró nada ni se pidió pan para el ' + esLabel_(label).replace(/\.$/, '') +
          '. Le mandamos un correo con un enlace para pedir esta semana. Quizás quieras escribirle.'),
       standingCardOrder_(s, label), { label: A_('Text ', 'Escribir a ') + String(s.name || '').split(' ')[0], text: lucyText_(s, 'Your card didn\'t go through for this week\'s bread. Want me to save you a loaf? You can also order here: ' + SITE_URL,
         'Tu tarjeta no pasó para el pan de esta semana. ¿Te guardo un pan? También puedes pedir aquí: ' + SITE_URL + '/?lang=es') });
