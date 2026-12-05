@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-05u"></script>
-<script type="module" src="js/cart.js?v=2026-12-05u"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-05u">
+<script type="module" src="js/i18n.js?v=2026-12-05v"></script>
+<script type="module" src="js/cart.js?v=2026-12-05v"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-05v">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -123,15 +123,15 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-05u";
-import { getLang, t } from "./js/i18n.js?v=2026-12-05u";
+import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-05v";
+import { getLang, t } from "./js/i18n.js?v=2026-12-05v";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05u";
-import { haptic } from "./js/haptics.js?v=2026-12-05u";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05u";
-import { attachPlaces } from "./js/places.js?v=2026-12-05u";
-const appReady = import("./js/app.js?v=2026-12-05u");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05v";
+import { haptic } from "./js/haptics.js?v=2026-12-05v";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05v";
+import { attachPlaces } from "./js/places.js?v=2026-12-05v";
+const appReady = import("./js/app.js?v=2026-12-05v");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));

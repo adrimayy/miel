@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var q=(location.search.match(/[?&]lang=(es|en)\b/)||[])[1];var l=q||localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-05u"></script>
-<script type="module" src="js/cart.js?v=2026-12-05u"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-05u">
+<script type="module" src="js/i18n.js?v=2026-12-05v"></script>
+<script type="module" src="js/cart.js?v=2026-12-05v"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-05v">
 <meta name="robots" content="noindex">
 <title>Your order · Miel</title>
 </head>
@@ -62,11 +62,11 @@
 <p class="msg" id="loading"><span class="spinner small" aria-hidden="true"></span>Loading your order…</p>
 </div>
 <script type="module">
-import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-05u";
-import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-05u";
-import { esDates } from "./js/i18n.js?v=2026-12-05u";
-import { mapHref } from "./js/maps.js?v=2026-12-05u";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05u";
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-05v";
+import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-05v";
+import { esDates } from "./js/i18n.js?v=2026-12-05v";
+import { mapHref } from "./js/maps.js?v=2026-12-05v";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05v";
 
 const menu = loadMenu().catch(() => null);
 const STATUS = { paid: "Confirmed", delivered: "Delivered", cancelled: "Cancelled", refunded: "Refunded", expired: "Cancelled" };
@@ -96,8 +96,8 @@ async function show(o) {
   const row = (a, b, strong) => `<div class="trow${strong ? " strong" : ""}"><span>${a}</span><span>${b}</span></div>`;
   $("totals").innerHTML =
     (o.subtotal_cents ? row("Subtotal", money(o.subtotal_cents)) : "") +
-    (o.discount_cents ? row(`Discount (${esc(o.discount_code)})`, "−" + money(o.discount_cents)) : "") +
-    row("Delivery", "Free") + row(o.status === "refunded" ? "Total refunded" : "Total paid", money(o.total_cents), true);
+    (o.discount_cents ? row(o.discount_code ? `Discount (${esc(o.discount_code)})` : "Discount", "−" + money(o.discount_cents)) : "") +
+    row("Delivery", "Free") + row(o.status === "refunded" ? "Total refunded" : o.paid_by ? `Paid with ${o.paid_by}` : "Total paid", money(o.total_cents), true);
   const c = m && contactLine(m.contact); if (c) { $("contact").innerHTML = c; $("contact").hidden = false; }
   manage(o);
   $("loading").hidden = true; $("find").hidden = true; $("view").hidden = false;
@@ -135,12 +135,13 @@ function manage(o) {
   const b = $("cancelOrder"); b.classList.remove("armed"); b.textContent = "Cancel order";
   b.onclick = () => {
     if (!b.classList.contains("armed")) { // a second tap confirms, so one stray tap never cancels
-      b.classList.add("armed"); b.textContent = o.total_cents ? `Tap again to cancel and refund ${money(o.total_cents)}` : "Tap again to cancel";
+      b.classList.add("armed"); b.textContent = o.total_cents && !o.paid_by ? `Tap again to cancel and refund ${money(o.total_cents)}` : "Tap again to cancel";
       clearTimeout(armTimer); armTimer = setTimeout(() => { b.classList.remove("armed"); b.textContent = "Cancel order"; }, 5000);
       return;
     }
     clearTimeout(armTimer);
-    call("customerCancel", {}, (o2) => o2.status === "refunded" ? `Cancelled. We refunded ${money(o2.total_cents)} to your card.` : "Cancelled.");
+    call("customerCancel", {}, (o2) => o2.status === "refunded" ? `Cancelled. We refunded ${money(o2.total_cents)} to your card.`
+      : o.paid_by && o.total_cents ? `Cancelled. Lucy will send your ${money(o.total_cents)} back by ${o.paid_by}.` : "Cancelled.");
   };
 }
 
