@@ -61,6 +61,8 @@ const DEFAULT_SETTINGS = {
   auto_texts: 'FALSE',         // TRUE only if the Mac text relay is running; otherwise customers get emails
   max_quantity: '10',
   nightly_hour: '18', // 24-hour clock: when buyers get their night-before reminder and you get tomorrow's list
+  admin_lang: 'es',   // language of the emails to you (es or en). Customers always get their own language.
+  admin_maps: 'apple', // apple or google: which maps app your delivery routes open in
 };
 
 const SITE_URL = 'https://mielhamptons.com';
@@ -341,12 +343,12 @@ function requestException(req, user) {
   append_('Requests', r);
   const admins = adminEmails_();
   if (admins.length) {
-    tryMail_(admins.join(','), 'Wants another time: ' + name + ', ' + preferred,
-      name + ' asked for: ' + preferred + '\nBreads: ' + (requestBreads_(r) || '-') + '\n' + (r.address ? r.address + ', ' : 'ZIP ') + zip +
-      '\nPhone: ' + (phone ? prettyPhone_(phone) : '-') + '\nEmail: ' + (email || '-') + (r.notes ? '\nNotes: ' + r.notes : '') +
-      (email ? '\n\nReply to this email to write to ' + name + ' directly.' : '') + '\n\nAll requests: ' + ADMIN_PAGE,
+    tryMail_(admins.join(','), A_('Wants another time: ', 'Quiere otro horario: ') + name + ', ' + preferred,
+      name + A_(' asked for: ', ' pidió: ') + preferred + '\n' + A_('Breads: ', 'Panes: ') + (requestBreads_(r) || '-') + '\n' + (r.address ? r.address + ', ' : 'ZIP ') + zip +
+      '\n' + A_('Phone: ', 'Teléfono: ') + (phone ? prettyPhone_(phone) : '-') + '\n' + A_('Email: ', 'Correo: ') + (email || '-') + (r.notes ? '\n' + A_('Notes: ', 'Notas: ') + r.notes : '') +
+      (email ? '\n\n' + A_('Reply to this email to write to ' + name + ' directly.', 'Responde a este correo para escribirle a ' + name + ' directamente.') : '') + '\n\n' + A_('All requests: ', 'Todas las solicitudes: ') + adminPage_(),
       email || '', // hitting Reply writes to the customer
-      htmlWrap_('Wants another time', requestCardHtml_(r)));
+      htmlWrap_(A_('Wants another time', 'Quiere otro horario'), requestCardHtml_(r)));
   }
   return { id: id };
 }
@@ -694,15 +696,17 @@ function notify_(o) {
   // Alert you (every address in ADMIN_EMAILS).
   const admins = adminEmails_();
   if (admins.length) {
-    const paid = 'Paid: ' + money_(o.total_cents) + (o.discount_code ? ' (code ' + o.discount_code + ')' : '');
+    const paid = A_('Paid: ', 'Pagado: ') + money_(o.total_cents) + (o.discount_code ? A_(' (code ', ' (código ') + o.discount_code + ')' : '');
     o.weekly_tag = weeklyTag_(o);
-    const kind = o.account_type === 'weekly' ? 'Weekly order #' : /^New weekly/.test(o.weekly_tag) ? 'New weekly customer! Order #' : 'New order #';
-    tryMail_(admins.join(','), kind + o.id + ': ' + orderText_(o) + ', ' + o.slot_label,
-      orderLines_(o) + '\n' + paid + '\nAccount: ' + o.account_type +
-      (o.email ? '\n\nReply to this email to write to ' + o.name + ' directly.' : '') + '\n\nAll orders: ' + ADMIN_PAGE,
+    const firstName = String(o.name || '').split(' ')[0];
+    const kind = o.account_type === 'weekly' ? A_('Weekly order #', 'Pedido semanal #')
+      : o.standing_id && /^W/.test(o.standing_id) ? A_('New weekly customer! Order #', '¡Nuevo cliente semanal! Pedido #') : A_('New order #', 'Nuevo pedido #');
+    tryMail_(admins.join(','), kind + o.id + ': ' + aText_(o) + ', ' + aWhen_(o.slot_label),
+      aLines_(o) + aWhen_(o.slot_label) + '\n' + paid +
+      (o.email ? '\n\n' + A_('Reply to this email to write to ' + o.name + ' directly.', 'Responde a este correo para escribirle a ' + o.name + ' directamente.') : '') + '\n\n' + A_('All orders: ', 'Todos los pedidos: ') + adminPage_(),
       o.email || '', // hitting Reply writes to the customer
-      htmlWrap_(kind + o.id, orderCardHtml_(o, false, o.account_type === 'weekly' ? { label: 'Text ' + String(o.name || '').split(' ')[0], text: '' } : null) +
-        '<p style="margin:14px 0 0;color:#5A625C">' + htmlEsc_(paid) + (o.email ? ' · Hit Reply to write to ' + htmlEsc_(o.name.split(' ')[0]) + ' directly.' : '') + '</p>'));
+      htmlWrap_(kind + o.id, orderCardHtml_(o, false, o.account_type === 'weekly' ? { label: A_('Text ', 'Escribir a ') + firstName, text: '' } : null) +
+        '<p style="margin:14px 0 0;color:#5A625C">' + htmlEsc_(paid) + (o.email ? ' · ' + A_('Hit Reply to write to ' + htmlEsc_(firstName) + ' directly.', 'Responde a este correo para escribirle a ' + htmlEsc_(firstName) + ' directamente.') : '') + '</p>'));
   }
 }
 
@@ -725,13 +729,18 @@ function contactInfo_() {
 }
 /** Opens the address in the phone's own maps app (Apple Maps on iPhone/Mac, the default app on Android, else Google Maps). */
 function mapsUrl_(o, pin) { return SITE_URL + '/map.html?' + (pin ? '' : 'go=1&') + 'a=' + encodeURIComponent(o.address + ', NY ' + o.zip); }
-/** All of a day's stops in order, as one Google Maps route from wherever you are. */
+/** All of a run's stops in order, as one route from wherever you are: Apple Maps (admin_maps = apple) or Google Maps. */
 function routeUrl_(orders) {
   const stops = orders.map(function (o) { return o.address + ', NY ' + o.zip; });
-  const last = stops[stops.length - 1], mid = stops.slice(0, -1).slice(0, 9);
+  const last = stops[stops.length - 1], mid = stops.slice(0, -1);
+  if (String(settings_().admin_maps || 'apple').toLowerCase() !== 'google') {
+    return 'https://maps.apple.com/directions?destination=' + encodeURIComponent(last) +
+      mid.slice(0, 14).map(function (x) { return '&waypoint=' + encodeURIComponent(x); }).join('') + '&mode=driving';
+  }
   return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(last) +
-    (mid.length ? '&waypoints=' + encodeURIComponent(mid.join('|')) : '');
+    (mid.length ? '&waypoints=' + encodeURIComponent(mid.slice(0, 9).join('|')) : '');
 }
+function mapsName_() { return String(settings_().admin_maps || 'apple').toLowerCase() === 'google' ? 'Google Maps' : 'Apple Maps'; }
 /* Texts your mom sends with one tap (they open in Messages, already written). */
 function sender_() { const st = settings_(), n = String(st.contact_name || '').trim(), b = st.business_name || 'Miel'; return n ? n + ' from ' + b : b; }
 /** Gmail blocks sms: links, so email buttons open our text page, which opens Messages with the text written.
@@ -765,29 +774,30 @@ function orderCardHtml_(o, deliveryDay, primary) {
     if (primary) {
       btns.push('<a href="' + smsLink_(o.phone, primary.text) + '" style="' + solid + '">' + htmlEsc_(primary.label) + '</a>');
     } else if (deliveryDay) {
-      btns.push('<a href="' + smsLink_(o.phone, reminderText_(o)) + '" style="' + solid + '">Text reminder</a>');
-      btns.push('<a href="' + smsLink_(o.phone, onWayText_(o)) + '" style="' + BTN_ + '">Text "On my way"</a>');
+      btns.push('<a href="' + smsLink_(o.phone, reminderText_(o)) + '" style="' + solid + '">' + A_('Text reminder', 'Mandar recordatorio') + '</a>');
+      btns.push('<a href="' + smsLink_(o.phone, onWayText_(o)) + '" style="' + BTN_ + '">' + A_('Text "On my way"', 'Mandar "Voy en camino"') + '</a>');
     } else {
-      btns.push('<a href="' + smsLink_(o.phone, thanksText_(o)) + '" style="' + solid + '">Text a thank-you</a>');
+      btns.push('<a href="' + smsLink_(o.phone, thanksText_(o)) + '" style="' + solid + '">' + A_('Text a thank-you', 'Mandar un gracias') + '</a>');
     }
-    btns.push('<a href="' + smsLink_(o.phone, '') + '" style="' + BTN_ + '">Text</a>');
-    btns.push('<a href="tel:' + o.phone + '" style="' + BTN_ + '">Call</a>');
+    btns.push('<a href="' + smsLink_(o.phone, '') + '" style="' + BTN_ + '">' + A_('Text', 'Mensaje') + '</a>');
+    btns.push('<a href="tel:' + o.phone + '" style="' + BTN_ + '">' + A_('Call', 'Llamar') + '</a>');
   }
-  if (o.email) btns.push('<a href="mailto:' + htmlEsc_(o.email) + '?subject=' + encodeURIComponent('Your ' + biz + ' order #' + o.id) + '" style="' + BTN_ + '">Email</a>');
-  btns.push('<a href="' + mapsUrl_(o) + '" style="' + BTN_ + '">Map</a>');
+  // The email to the customer is in their language.
+  if (o.email) btns.push('<a href="mailto:' + htmlEsc_(o.email) + '?subject=' + encodeURIComponent(o.lang === 'es' ? 'Tu pedido de ' + biz + (o.id ? ' #' + o.id : '') : 'Your ' + biz + ' order' + (o.id ? ' #' + o.id : '')) + '" style="' + BTN_ + '">' + A_('Email', 'Correo') + '</a>');
+  btns.push('<a href="' + mapsUrl_(o) + '" style="' + BTN_ + '">' + A_('Map', 'Mapa') + '</a>');
   return '<div style="border:1px solid #E2D9C8;border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#FBF8F2">' +
-    '<div style="font-size:16px;font-weight:600">' + htmlEsc_(o.name) + ' · ' + htmlEsc_(orderText_(o)) + '</div>' +
-    '<div style="color:#24302E;margin-top:2px">' + htmlEsc_(o.address) + ', ' + htmlEsc_(o.zip) + (deliveryDay ? '' : ' · ' + htmlEsc_(o.slot_label)) + '</div>' +
+    '<div style="font-size:16px;font-weight:600">' + htmlEsc_(o.name) + ' · ' + htmlEsc_(aText_(o)) + '</div>' +
+    '<div style="color:#24302E;margin-top:2px">' + htmlEsc_(o.address) + ', ' + htmlEsc_(o.zip) + (deliveryDay ? '' : ' · ' + htmlEsc_(aWhen_(o.slot_label))) + '</div>' +
     '<div style="color:#5A625C;font-size:14px;margin-top:2px">' + htmlEsc_(prettyPhone_(o.phone)) + (o.email ? ' · ' + htmlEsc_(o.email) : '') + (o.id ? ' · #' + htmlEsc_(o.id) : '') +
-      (o.lang === 'es' ? ' · <b style="color:#1D6B73">Habla español</b>' : '') + '</div>' +
+      (aes_() ? (o.lang === 'es' ? '' : ' · <b style="color:#1D6B73">Speaks English</b>') : (o.lang === 'es' ? ' · <b style="color:#1D6B73">Habla español</b>' : '')) + '</div>' +
     (o.weekly_tag ? '<div style="margin-top:4px;font-size:14px;color:#1D6B73;font-weight:600">' + htmlEsc_(o.weekly_tag) + '</div>' : '') +
-    (o.notes ? '<div style="margin-top:6px;padding:6px 10px;background:#F5EFE4;border-radius:6px">Note: ' + htmlEsc_(o.notes) + '</div>' : '') +
+    (o.notes ? '<div style="margin-top:6px;padding:6px 10px;background:#F5EFE4;border-radius:6px">' + A_('Note: ', 'Nota: ') + htmlEsc_(o.notes) + '</div>' : '') +
     '<div style="margin-top:8px">' + btns.join('') + '</div></div>';
 }
 /** "2x country-loaf, 1x whole-wheat" → "2 × Country Loaf, 1 × Whole Wheat" */
 function requestBreads_(r) {
   const names = {};
-  readAll_('Products').forEach(function (p) { names[p.id] = p.name; });
+  readAll_('Products').forEach(function (p) { names[p.id] = aes_() && p.name_es ? p.name_es : p.name; });
   return String(r.product_id || '').split(/,\s*/).filter(Boolean).map(function (x) {
     const m = x.match(/^(\d+)x (.+)$/); return m ? m[1] + ' × ' + (names[m[2]] || m[2]) : (names[x] || x);
   }).join(', ');
@@ -800,22 +810,23 @@ function requestCardHtml_(r) {
                    : 'Hi ' + first + ', this is ' + me + ' from ' + biz + '. About your bread for ' + r.preferred + ': ';
   const solid = BTN_ + 'background:#1D6B73;color:#fff', btns = [];
   if (r.phone) {
-    btns.push('<a href="' + smsLink_(r.phone, reply) + '" style="' + solid + '">Text ' + htmlEsc_(first) + '</a>');
-    btns.push('<a href="tel:' + r.phone + '" style="' + BTN_ + '">Call</a>');
+    btns.push('<a href="' + smsLink_(r.phone, reply) + '" style="' + solid + '">' + A_('Text ', 'Escribir a ') + htmlEsc_(first) + '</a>');
+    btns.push('<a href="tel:' + r.phone + '" style="' + BTN_ + '">' + A_('Call', 'Llamar') + '</a>');
   }
   if (r.email) btns.push('<a href="mailto:' + htmlEsc_(r.email) + '?subject=' + encodeURIComponent((es ? 'Tu pan de ' : 'Your bread from ') + biz) +
-    '&body=' + encodeURIComponent(reply) + '" style="' + (r.phone ? BTN_ : solid) + '">Email</a>');
-  if (r.address) btns.push('<a href="' + mapsUrl_({ address: r.address, zip: r.zip }) + '" style="' + BTN_ + '">Map</a>');
-  btns.push('<a href="' + ADMIN_PAGE + '" style="' + BTN_ + '">Open admin page</a>');
+    '&body=' + encodeURIComponent(reply) + '" style="' + (r.phone ? BTN_ : solid) + '">' + A_('Email', 'Correo') + '</a>');
+  if (r.address) btns.push('<a href="' + mapsUrl_({ address: r.address, zip: r.zip }) + '" style="' + BTN_ + '">' + A_('Map', 'Mapa') + '</a>');
+  btns.push('<a href="' + adminPage_() + '" style="' + BTN_ + '">' + A_('Open admin page', 'Abrir el panel') + '</a>');
   const breads = requestBreads_(r);
-  return '<p style="margin:0 0 12px;color:#5A625C">Someone wants bread but none of the open delivery times work for them. Get in touch to sort out a time, then mark it Done on the admin page.</p>' +
+  return '<p style="margin:0 0 12px;color:#5A625C">' + A_('Someone wants bread but none of the open delivery times work for them. Get in touch to sort out a time, then mark it Done on the admin page.',
+      'Alguien quiere pan pero ninguno de los horarios le funciona. Comunícate para acordar un horario y luego márcalo como Listo en el panel.') + '</p>' +
     '<div style="border:1px solid #E2D9C8;border-left:3px solid #51A8B1;border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#FBF8F2">' +
-    '<div style="font-size:16px;font-weight:600">' + htmlEsc_(r.name) + ' wants <span style="color:#1D6B73">' + htmlEsc_(r.preferred) + '</span></div>' +
+    '<div style="font-size:16px;font-weight:600">' + htmlEsc_(r.name) + A_(' wants ', ' quiere ') + '<span style="color:#1D6B73">' + htmlEsc_(r.preferred) + '</span></div>' +
     (breads ? '<div style="margin-top:2px">' + htmlEsc_(breads) + '</div>' : '') +
     '<div style="color:#24302E;margin-top:2px">' + (r.address ? htmlEsc_(r.address) + ', ' : 'ZIP ') + htmlEsc_(r.zip) + '</div>' +
     '<div style="color:#5A625C;font-size:14px;margin-top:2px">' + [r.phone ? htmlEsc_(prettyPhone_(r.phone)) : '', r.email ? htmlEsc_(r.email) : ''].filter(Boolean).join(' · ') +
-      (es ? ' · <b style="color:#1D6B73">Habla español</b>' : '') + '</div>' +
-    (r.notes ? '<div style="margin-top:6px;padding:6px 10px;background:#F5EFE4;border-radius:6px">Note: ' + htmlEsc_(r.notes) + '</div>' : '') +
+      (aes_() ? (es ? '' : ' · <b style="color:#1D6B73">Speaks English</b>') : (es ? ' · <b style="color:#1D6B73">Habla español</b>' : '')) + '</div>' +
+    (r.notes ? '<div style="margin-top:6px;padding:6px 10px;background:#F5EFE4;border-radius:6px">' + A_('Note: ', 'Nota: ') + htmlEsc_(r.notes) + '</div>' : '') +
     '<div style="margin-top:8px">' + btns.join('') + '</div></div>';
 }
 /** "Weekly customer · every Tuesday" for the cards in your emails. */
@@ -823,9 +834,11 @@ function weeklyTag_(o) {
   const st = o.standing_id && /^W/.test(o.standing_id) ? findRow_('Standing', 'id', o.standing_id) : null;
   if (!st) return '';
   const day = WEEKDAYS_[Number(st.weekday)] || '';
-  const every = 'every ' + day.charAt(0).toUpperCase() + day.slice(1) + ', ' + time12_(st.slot_start) + '–' + time12_(st.slot_end);
-  if (o.account_type === 'weekly') return 'Weekly customer · ' + every;
-  return 'New weekly customer · repeats ' + every;
+  const win = time12_(st.slot_start) + '–' + time12_(st.slot_end);
+  const every = A_('every ' + day.charAt(0).toUpperCase() + day.slice(1) + ', ' + win,
+    'cada ' + ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][Number(st.weekday)] + ', ' + esLabel_(win));
+  if (o.account_type === 'weekly') return A_('Weekly customer · ', 'Cliente semanal · ') + every;
+  return A_('New weekly customer · repeats ', 'Nuevo cliente semanal · se repite ') + every;
 }
 /** One of your alerts, as a card with Text / Call / Email buttons. intro is plain text. */
 function adminCardMail_(subject, title, intro, o, primary, extraText) {
@@ -833,14 +846,14 @@ function adminCardMail_(subject, title, intro, o, primary, extraText) {
   if (!admins.length) return;
   o.weekly_tag = o.weekly_tag || weeklyTag_(o);
   const first = String(o.name || '').split(' ')[0];
-  primary = primary || { label: 'Text ' + first, text: '' }; // never a "thank-you" text for these
+  primary = primary || { label: A_('Text ', 'Escribir a ') + first, text: '' }; // never a "thank-you" text for these
   tryMail_(admins.join(','), subject,
-    intro + '\n\n' + orderLines_(o) + (o.slot_label ? o.slot_label + '\n' : '') + (extraText ? '\n' + extraText + '\n' : '') +
-    (o.email ? '\nReply to this email to write to ' + first + ' directly.' : '') + '\nAll orders: ' + ADMIN_PAGE,
+    intro + '\n\n' + aLines_(o) + (o.slot_label ? aWhen_(o.slot_label) + '\n' : '') + (extraText ? '\n' + extraText + '\n' : '') +
+    (o.email ? '\n' + A_('Reply to this email to write to ' + first + ' directly.', 'Responde a este correo para escribirle a ' + first + ' directamente.') : '') + '\n' + A_('All orders: ', 'Todos los pedidos: ') + adminPage_(),
     o.email || '',
     htmlWrap_(title, '<p style="margin:0 0 12px;color:#24302E;font-size:15px;line-height:1.5">' + htmlEsc_(intro).replace(/\n/g, '<br>') + '</p>' + orderCardHtml_(o, false, primary) +
       (extraText ? '<p style="margin:10px 0 0;color:#5A625C">' + htmlEsc_(extraText) + '</p>' : '') +
-      (o.email ? '<p style="margin:10px 0 0;color:#5A625C">Hit Reply to write to ' + htmlEsc_(first) + ' directly.</p>' : '')));
+      (o.email ? '<p style="margin:10px 0 0;color:#5A625C">' + A_('Hit Reply to write to ' + htmlEsc_(first) + ' directly.', 'Responde a este correo para escribirle a ' + htmlEsc_(first) + ' directamente.') + '</p>' : '')));
 }
 /** A text from Lucy, in the customer's language. */
 function lucyText_(o, en, es) {
@@ -855,10 +868,22 @@ function cutoffText_(label, es) {
   const d = { Sunday: 'domingo', Monday: 'lunes', Tuesday: 'martes', Wednesday: 'miércoles', Thursday: 'jueves', Friday: 'viernes', Saturday: 'sábado' }[m[1]] || m[1];
   return d + ' ' + (m[2] === 'night' ? 'en la noche' : esLabel_(m[2])) + ', ' + m[4] + ' de ' + (ES_MO_[m[3]] || m[3]);
 }
+/* ---------- Emails to you: in admin_lang (Spanish by default). Texts to customers stay in their language. ---------- */
+function aes_() { return String(settings_().admin_lang || 'es').toLowerCase().indexOf('es') === 0; }
+function A_(en, es) { return aes_() ? es : en; }
+function adminPage_() { return ADMIN_PAGE + (aes_() ? '?lang=es' : ''); }
+/** Dates and times in your language: "Tue, Dec 15, 7am–10am" → "mar 15 de dic, 7–10 a. m." */
+function aWhen_(label) { return aes_() ? esLabel_(label) : label; }
+/** The breads with names in your language. */
+function aText_(o) { return aes_() ? localText_(Object.assign({}, o, { lang: 'es' })) : orderText_(o); }
+function aLines_(o) {
+  return '#' + (o.id || '') + '  ' + aText_(o) + '\n' + o.name + ' · ' + (o.phone ? prettyPhone_(o.phone) : A_('no phone', 'sin teléfono')) + (o.email ? ' · ' + o.email : '') + '\n' +
+    o.address + ', ' + o.zip + (o.notes ? '\n' + A_('Notes: ', 'Notas: ') + o.notes : '') + '\n';
+}
 function htmlWrap_(title, inner) {
   return '<div style="max-width:560px;font:15px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#24302E">' +
     '<div style="font:24px Georgia,serif;color:#1D6B73;margin:0 0 12px">' + htmlEsc_(title) + '</div>' + inner +
-    '<p style="margin-top:18px;font-size:13px"><a href="' + ADMIN_PAGE + '" style="color:#1D6B73">All orders</a></p></div>';
+    '<p style="margin-top:18px;font-size:13px"><a href="' + adminPage_() + '" style="color:#1D6B73">' + A_('All orders', 'Todos los pedidos') + '</a></p></div>';
 }
 
 /* ===================== Night-before reminders + tomorrow's list ===================== */
@@ -916,25 +941,26 @@ function sendTomorrow_(date) {
   const admins = adminEmails_();
   if (admins.length && orders.length) {
     const bake = {};
-    orders.forEach(function (o) { orderItems_(o).forEach(function (l) { bake[l.name] = (bake[l.name] || 0) + l.qty; }); });
-    let body = 'BAKE\n' + Object.keys(bake).map(function (k) { return '  ' + bake[k] + ' × ' + k; }).join('\n') + '\n';
+    orders.forEach(function (o) { (aes_() ? localItems_(Object.assign({}, o, { lang: 'es' })) : orderItems_(o)).forEach(function (l) { bake[l.name] = (bake[l.name] || 0) + l.qty; }); });
+    let body = A_('BAKE', 'HORNEAR') + '\n' + Object.keys(bake).map(function (k) { return '  ' + bake[k] + ' × ' + k; }).join('\n') + '\n';
     let lastSlot = '';
     orders.forEach(function (o) {
       const s = slots[o.slot_id];
       const win = time12_(s.start) + '–' + time12_(s.end);
       if (win !== lastSlot) { body += '\n' + win.toUpperCase() + '\n'; lastSlot = win; }
-      body += orderLines_(o);
+      body += aLines_(o);
     });
-    body += '\nReminder emails went to ' + reminded + (reminded === 1 ? ' customer' : ' customers') + ' just now.\nAll orders: ' + ADMIN_PAGE;
+    body += '\n' + A_('Reminder emails went to ' + reminded + (reminded === 1 ? ' customer' : ' customers') + ' just now.', 'Se mandó el recordatorio por correo a ' + reminded + (reminded === 1 ? ' cliente' : ' clientes') + '.') + '\n' + A_('All orders: ', 'Todos los pedidos: ') + adminPage_();
     const texting = orders.filter(function (o) { return o.phone; });
     let html = (texting.length ? '<div style="background:#F5EFE4;border-left:3px solid #51A8B1;border-radius:6px;padding:12px 14px;margin:0 0 18px">' +
-        '<div style="font-weight:600;margin-bottom:4px">Send tomorrow\'s reminder texts (' + texting.length + ')</div>' +
-        '<div style="color:#5A625C;font-size:14px;margin-bottom:6px">Tap each one: Messages opens with the reminder already written. Just press send.</div>' +
+        '<div style="font-weight:600;margin-bottom:4px">' + A_('Send tomorrow\'s reminder texts (', 'Manda los recordatorios de mañana (') + texting.length + ')</div>' +
+        '<div style="color:#5A625C;font-size:14px;margin-bottom:6px">' + A_('Tap each one: Messages opens with the reminder already written. Just press send.',
+          'Toca cada uno: Mensajes se abre con el recordatorio ya escrito, en el idioma de cada cliente. Solo dale enviar.') + '</div>' +
         texting.map(function (o) {
-          return '<div style="margin:6px 0"><a href="' + smsLink_(o.phone, reminderText_(o)) + '" style="' + BTN_ + 'background:#1D6B73;color:#fff">Text ' +
+          return '<div style="margin:6px 0"><a href="' + smsLink_(o.phone, reminderText_(o)) + '" style="' + BTN_ + 'background:#1D6B73;color:#fff">' + A_('Text ', 'Escribir a ') +
             htmlEsc_(o.name) + '</a> <span style="color:#5A625C;font-size:14px">' + htmlEsc_(time12_(slots[o.slot_id].start) + '–' + time12_(slots[o.slot_id].end)) + '</span></div>';
         }).join('') + '</div>' : '') +
-      '<h3 style="margin:0 0 6px;font:600 13px/1.4 sans-serif;letter-spacing:.12em;color:#5A625C">BAKE</h3>' +
+      '<h3 style="margin:0 0 6px;font:600 13px/1.4 sans-serif;letter-spacing:.12em;color:#5A625C">' + A_('BAKE', 'HORNEAR') + '</h3>' +
       Object.keys(bake).map(function (k) { return '<div style="font-size:16px">' + bake[k] + ' × ' + htmlEsc_(k) + '</div>'; }).join('');
     lastSlot = '';
     orders.forEach(function (o) {
@@ -943,16 +969,19 @@ function sendTomorrow_(date) {
         // Each delivery window gets its own route: all its stops in Google Maps, starting from wherever you are.
         const run = orders.filter(function (x) { return slots[x.slot_id].start === s.start; });
         html += '<h3 style="margin:22px 0 6px;font:600 13px/1.4 sans-serif;letter-spacing:.12em;color:#5A625C">' + win.toUpperCase() +
-          ' · ' + run.length + (run.length === 1 ? ' STOP' : ' STOPS') + '</h3>' +
-          '<p style="margin:0 0 10px"><a href="' + routeUrl_(run) + '" style="' + BTN_ + 'background:#1D6B73;color:#fff">Route for ' + win + ' in Google Maps</a></p>';
+          ' · ' + run.length + A_(run.length === 1 ? ' STOP' : ' STOPS', run.length === 1 ? ' PARADA' : ' PARADAS') + '</h3>' +
+          '<p style="margin:0 0 10px"><a href="' + routeUrl_(run) + '" style="' + BTN_ + 'background:#1D6B73;color:#fff">' + A_('Route for ' + win + ' in ' + mapsName_(), 'Ruta de ' + esLabel_(win) + ' en ' + mapsName_()) + '</a></p>';
         lastSlot = win;
       }
       html += orderCardHtml_(o, true);
     });
-    html += '<p style="color:#5A625C;font-size:13px">Reminder emails went to ' + reminded + (reminded === 1 ? ' customer' : ' customers') + ' just now.</p>';
-    tryMail_(admins.join(','), 'Tomorrow (' + dateLabel_(date) + '): ' + orders.length + (orders.length === 1 ? ' delivery' : ' deliveries') +
-      (texting.length ? ' · send ' + texting.length + ' reminder text' + (texting.length === 1 ? '' : 's') : ''), body, '',
-      htmlWrap_('Tomorrow · ' + dateLabel_(date), html));
+    html += '<p style="color:#5A625C;font-size:13px">' + A_('Reminder emails went to ' + reminded + (reminded === 1 ? ' customer' : ' customers') + ' just now.',
+      'Se mandó el recordatorio por correo a ' + reminded + (reminded === 1 ? ' cliente' : ' clientes') + '.') + '</p>';
+    tryMail_(admins.join(','), A_('Tomorrow (' + dateLabel_(date) + '): ' + orders.length + (orders.length === 1 ? ' delivery' : ' deliveries') +
+      (texting.length ? ' · send ' + texting.length + ' reminder text' + (texting.length === 1 ? '' : 's') : ''),
+      'Mañana (' + esLabel_(dateLabel_(date)) + '): ' + orders.length + (orders.length === 1 ? ' entrega' : ' entregas') +
+      (texting.length ? ' · manda ' + texting.length + (texting.length === 1 ? ' recordatorio' : ' recordatorios') : '')), body, '',
+      htmlWrap_(A_('Tomorrow · ' + dateLabel_(date), 'Mañana · ' + esLabel_(dateLabel_(date))), html));
   }
   return { date: date, deliveries: orders.length, reminded: reminded };
 }
@@ -1512,6 +1541,7 @@ const ES_MO_ = { Jan: 'ene', Feb: 'feb', Mar: 'mar', Apr: 'abr', May: 'may', Jun
 function esLabel_(str) {
   const mer = function (a) { return a === 'am' ? 'a. m.' : 'p. m.'; };
   return String(str || '')
+    .replace(/\bEvery (Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\b/g, function (_, w) { return 'Cada ' + { Sunday: 'domingo', Monday: 'lunes', Tuesday: 'martes', Wednesday: 'miércoles', Thursday: 'jueves', Friday: 'viernes', Saturday: 'sábado' }[w]; })
     .replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})\b/g, function (_, w, m, d) { return ES_WD_[w] + ' ' + d + ' de ' + ES_MO_[m]; })
     .replace(/(\d{1,2})(?::(\d\d))?(am|pm)\s*[–-]\s*(\d{1,2})(?::(\d\d))?(am|pm)/g, function (_, h1, m1, a1, h2, m2, a2) {
       const t = function (h, m) { return h + (m ? ':' + m : ''); };
@@ -1721,9 +1751,10 @@ function customerCancel(req) {
         'Tu pedido #' + o.id + ' (' + localText_(o) + ', ' + esLabel_(o.slot_label) + ') quedó cancelado.' + (refund ? ' Te reembolsamos ' + money_(o.total_cents) + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles.' : '')),
       receiptHtml_(o, 'cancelled'), o.lang);
   }
-  adminCardMail_('Cancelled: ' + o.name + ', ' + orderText_(o) + ', ' + o.slot_label, 'Order cancelled',
-    o.name + ' cancelled their order for ' + o.slot_label + ' on the order page.' + (refund ? ' We refunded ' + money_(o.total_cents) + ' automatically.' : '') + ' The delivery time is free again, nothing else to do.',
-    o, { label: 'Text ' + String(o.name || '').split(' ')[0], text: lucyText_(o, 'I saw you cancelled, no problem at all. Hope to bake for you another week!', 'Vi que cancelaste, no hay problema. ¡Espero hornear para ti otra semana!') });
+  adminCardMail_(A_('Cancelled: ', 'Cancelado: ') + o.name + ', ' + aText_(o) + ', ' + aWhen_(o.slot_label), A_('Order cancelled', 'Pedido cancelado'),
+    A_(o.name + ' cancelled their order for ' + o.slot_label + ' on the order page.' + (refund ? ' We refunded ' + money_(o.total_cents) + ' automatically.' : '') + ' The delivery time is free again, nothing else to do.',
+       o.name + ' canceló su pedido del ' + esLabel_(o.slot_label) + ' desde la página del pedido.' + (refund ? ' Le reembolsamos ' + money_(o.total_cents) + ' automáticamente.' : '') + ' El horario quedó libre, no tienes que hacer nada.'),
+    o, { label: A_('Text ', 'Escribir a ') + String(o.name || '').split(' ')[0], text: lucyText_(o, 'I saw you cancelled, no problem at all. Hope to bake for you another week!', 'Vi que cancelaste, no hay problema. ¡Espero hornear para ti otra semana!') });
   return viewOrder({ order_id: o.id, key: req.key });
 }
 
@@ -1753,9 +1784,10 @@ function customerChangeTime(req) {
       T('Your order #' + now.id + ' now arrives ' + label + '.\n\nView your order: ', 'Tu pedido #' + now.id + ' ahora llega el ' + esLabel_(label) + '.\n\nVer tu pedido: ') + orderLink_(now),
       receiptHtml_(now, 'changed'), now.lang);
   }
-  adminCardMail_('Time changed: ' + now.name + ', now ' + label, 'New delivery time',
-    now.name + ' changed their delivery time on the order page.\nWas: ' + was + '\nNow: ' + label, now,
-    { label: 'Text ' + String(now.name || '').split(' ')[0], text: lucyText_(now, 'Got your new time, see you ' + label + '!', '¡Recibí tu nuevo horario, nos vemos el ' + esLabel_(label) + '!') });
+  adminCardMail_(A_('Time changed: ' + now.name + ', now ' + label, 'Cambio de horario: ' + now.name + ', ahora ' + esLabel_(label)), A_('New delivery time', 'Nuevo horario de entrega'),
+    A_(now.name + ' changed their delivery time on the order page.\nWas: ' + was + '\nNow: ' + label,
+       now.name + ' cambió su horario de entrega desde la página del pedido.\nAntes: ' + esLabel_(was) + '\nAhora: ' + esLabel_(label)), now,
+    { label: A_('Text ', 'Escribir a ') + String(now.name || '').split(' ')[0], text: lucyText_(now, 'Got your new time, see you ' + label + '!', '¡Recibí tu nuevo horario, nos vemos el ' + esLabel_(label) + '!') });
   return viewOrder({ order_id: o.id, key: req.key });
 }
 
@@ -1781,7 +1813,9 @@ function followups_(o) {
     catch (e) {
       console.error('weekly order for ' + o.id + ': ' + e);
       const row = findRow_('Orders', 'id', o.id); if (row) update_('Orders', row._row, { standing_id: 'FAILED' });
-      adminAlert_('Weekly order not set up: #' + o.id, 'Order #' + o.id + ' (' + o.name + ') asked to repeat every week, but it couldn\'t be set up: ' + e + '\nThe order itself is paid and fine.');
+      adminAlert_(A_('Weekly order not set up: #', 'No se pudo crear el pedido semanal: #') + o.id,
+        A_('Order #' + o.id + ' (' + o.name + ') asked to repeat every week, but it couldn\'t be set up: ' + e + '\nThe order itself is paid and fine.',
+           'El pedido #' + o.id + ' (' + o.name + ') pidió repetirse cada semana, pero no se pudo configurar: ' + e + '\nEl pedido en sí está pagado y bien.'));
     }
   }
   if (o.remind === 'TRUE' && o.email) { try { upsertReminder_(o); } catch (e) { console.error('reminder for ' + o.id + ': ' + e); } }
@@ -1888,10 +1922,12 @@ function placeStanding_(s, d) {
     update_('Standing', s._row, { failed_date: d });
     standingMail_(s, 'declined', d);
     const why = String(e.message || '').replace(/^Payment error: /, '').replace(/\.$/, '').toLowerCase();
-    adminCardMail_('Weekly order not charged: ' + s.name + ', ' + label, 'Weekly order not charged',
-      s.name + '\'s card didn\'t go through for their weekly order (' + why + '). Nothing was charged and no bread was ordered for ' + label +
-      '. We emailed them a link to order this week themselves. You might want to text them.',
-      standingCardOrder_(s, label), { label: 'Text ' + String(s.name || '').split(' ')[0], text: lucyText_(s, 'Your card didn\'t go through for this week\'s bread. Want me to save you a loaf? You can also order here: ' + SITE_URL,
+    adminCardMail_(A_('Weekly order not charged: ' + s.name + ', ' + label, 'Pedido semanal sin cobrar: ' + s.name + ', ' + esLabel_(label)), A_('Weekly order not charged', 'Pedido semanal sin cobrar'),
+      A_(s.name + '\'s card didn\'t go through for their weekly order (' + why + '). Nothing was charged and no bread was ordered for ' + label +
+         '. We emailed them a link to order this week themselves. You might want to text them.',
+         'La tarjeta de ' + s.name + ' no pasó para su pedido semanal (' + why + '). No se cobró nada ni se pidió pan para el ' + esLabel_(label) +
+         '. Le mandamos un correo con un enlace para pedir esta semana. Quizás quieras escribirle.'),
+      standingCardOrder_(s, label), { label: A_('Text ', 'Escribir a ') + String(s.name || '').split(' ')[0], text: lucyText_(s, 'Your card didn\'t go through for this week\'s bread. Want me to save you a loaf? You can also order here: ' + SITE_URL,
         'Tu tarjeta no pasó para el pan de esta semana. ¿Te guardo un pan? También puedes pedir aquí: ' + SITE_URL + '/?lang=es') });
     return 'failed';
   }
@@ -1971,13 +2007,16 @@ function standingUpdate(req) {
   update_('Standing', s._row, patch);
   const after = findRow_('Standing', 'id', s.id);
   if (op === 'cancel' || op === 'pause' || op === 'resume') {
-    const word = { cancel: 'cancelled', pause: 'paused', resume: 'resumed' }[op];
+    const word = A_({ cancel: 'cancelled', pause: 'paused', resume: 'resumed' }[op], { cancel: 'cancelado', pause: 'en pausa', resume: 'reanudado' }[op]);
     const done = readAll_('Orders').filter(function (x) { return x.standing_id === s.id && x.status === 'delivered'; }).length;
-    const since = 'Weekly customer since ' + dateLabel_(String(s.created_at).slice(0, 10)) + ', ' + done + (done === 1 ? ' delivery' : ' deliveries') + ' so far.';
-    adminCardMail_('Weekly order ' + word + ': ' + s.name, 'Weekly order ' + word,
-      s.name + ' ' + word + ' their weekly order on the manage page.' + (op === 'pause' ? ' Nothing will be ordered until they resume.' : op === 'cancel' ? ' Nothing more will be ordered or charged.' : ' It starts again with the next delivery.') + '\n' + since,
+    const sinceDay = dateLabel_(String(s.created_at).slice(0, 10));
+    const since = A_('Weekly customer since ' + sinceDay + ', ' + done + (done === 1 ? ' delivery' : ' deliveries') + ' so far.',
+      'Cliente semanal desde el ' + esLabel_(sinceDay) + ', ' + done + (done === 1 ? ' entrega' : ' entregas') + ' hasta ahora.');
+    adminCardMail_(A_('Weekly order ' + word + ': ', 'Pedido semanal ' + word + ': ') + s.name, A_('Weekly order ', 'Pedido semanal ') + word,
+      A_(s.name + ' ' + word + ' their weekly order on the manage page.' + (op === 'pause' ? ' Nothing will be ordered until they resume.' : op === 'cancel' ? ' Nothing more will be ordered or charged.' : ' It starts again with the next delivery.'),
+         s.name + ' ' + { cancel: 'canceló', pause: 'pausó', resume: 'reanudó' }[op] + ' su pedido semanal.' + (op === 'pause' ? ' No se pedirá nada hasta que lo reanude.' : op === 'cancel' ? ' Ya no se pedirá ni se cobrará nada.' : ' Vuelve a empezar con la próxima entrega.')) + '\n' + since,
       standingCardOrder_(after),
-      op === 'cancel' ? { label: 'Text ' + String(s.name || '').split(' ')[0], text: lucyText_(s, 'Thank you for all the weekly orders! If you ever want bread again, I\'m here.', '¡Gracias por todos tus pedidos semanales! Si algún día quieres pan otra vez, aquí estoy.') } : null);
+      op === 'cancel' ? { label: A_('Text ', 'Escribir a ') + String(s.name || '').split(' ')[0], text: lucyText_(s, 'Thank you for all the weekly orders! If you ever want bread again, I\'m here.', '¡Gracias por todos tus pedidos semanales! Si algún día quieres pan otra vez, aquí estoy.') } : null);
   }
   return standingPublic_(after);
 }
@@ -1988,6 +2027,7 @@ function standingCardOrder_(s, label) {
   return { id: '', name: s.name, phone: s.phone, email: s.email, address: s.address, zip: s.zip, notes: s.notes, lang: s.lang, items: s.items,
     standing_id: s.id, account_type: 'weekly',
     slot_label: label || ('Every ' + day.charAt(0).toUpperCase() + day.slice(1) + ', ' + time12_(s.slot_start) + '–' + time12_(s.slot_end)) };
+  // (aWhen_ turns "Every Tuesday, 7am–10am" into Spanish in the card)
 }
 
 /** Emails about a weekly order, in the customer's language. */
