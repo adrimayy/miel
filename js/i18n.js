@@ -255,7 +255,7 @@ const ES = {
   "Please": "Por favor", "sign in": "inicia sesión", "with an admin account.": "con una cuenta de administrador.",
   "+ New order paid with Zelle": "+ Nuevo pedido pagado por Zelle", "New order paid with Zelle": "Nuevo pedido pagado por Zelle",
   "Make order": "Crear pedido", "Create order": "Crear pedido", "Address": "Dirección", "ZIP": "Código postal",
-  "Optional. We email them the confirmation and the reminder.": "Opcional. Le mandamos por correo la confirmación y el recordatorio.",
+  "We email them the confirmation, the reminder and a link to change or cancel.": "Le mandamos por correo la confirmación, el recordatorio y un enlace para cambiar o cancelar.",
   "Their language": "Su idioma", "Breads": "Panes", "Received by Zelle ($)": "Recibido por Zelle ($)", "Notes": "Notas",
   "Add at least one bread.": "Agrega al menos un pan.", "Order created": "Pedido creado", "Order created · we emailed them": "Pedido creado · le mandamos un correo",
   "Paid with Zelle": "Pagado con Zelle", "Tap again to cancel": "Toca otra vez para cancelar",
