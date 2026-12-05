@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var q=(location.search.match(/[?&]lang=(es|en)\b/)||[])[1];var l=q||localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06a"></script>
-<script type="module" src="js/cart.js?v=2026-12-06a"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06a">
+<script type="module" src="js/i18n.js?v=2026-12-06c"></script>
+<script type="module" src="js/cart.js?v=2026-12-06c"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06c">
 <meta name="robots" content="noindex">
 <title>Friday reminders · Miel</title>
 </head>
@@ -38,11 +38,11 @@
   <p class="small muted" id="who" style="margin-top:14px"></p>
   <p style="margin-top:22px"><a class="btn outline" href="./">Back to the breads</a></p>
 </div>
-<p class="msg" id="loading"><span class="spinner small" aria-hidden="true"></span>Updating…</p>
+<p class="msg" id="loading"><span class="spinner small" aria-hidden="true"></span>Loading…</p>
 <p class="msg" id="error" hidden></p>
 </div>
 <script type="module">
-import { api, $, qs } from "./js/app.js?v=2026-12-06a";
+import { api, $, qs } from "./js/app.js?v=2026-12-06c";
 const email = qs("e"), key = qs("k");
 function show(r) {
   $("state").textContent = r.on ? "You'll get one email on Fridays when you haven't ordered for that Tuesday yet." : "You won't get Friday reminders anymore.";
@@ -53,8 +53,9 @@ function show(r) {
 }
 if (!email || !key) { $("loading").hidden = true; $("error").hidden = false; $("error").textContent = "Open this page from the link at the bottom of a reminder email."; }
 else {
-  // Opening the link from the email turns reminders off right away: one click, no sign-in.
-  try { show(await api("reminderSet", { email, key, on: false })); }
+  // Opening the link only shows the page; the button turns reminders off. (Some email apps open every
+  // link by themselves to scan it, which used to switch reminders off without the person tapping anything.)
+  try { show(await api("reminderGet", { email, key })); }
   catch (e) { $("loading").hidden = true; $("error").hidden = false; $("error").textContent = e.message; }
 }
 </script>

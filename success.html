@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06a"></script>
-<script type="module" src="js/cart.js?v=2026-12-06a"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06a">
+<script type="module" src="js/i18n.js?v=2026-12-06c"></script>
+<script type="module" src="js/cart.js?v=2026-12-06c"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06c">
 <title>Order confirmed · Miel</title>
 </head>
 <body>
@@ -37,9 +37,9 @@
 
 </div>
 <script type="module">
-import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-06a";
-import { clearCart } from "./js/cart.js?v=2026-12-06a";
-import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-06a";
+import { api, $, qs, esc, money } from "./js/app.js?v=2026-12-06c";
+import { clearCart } from "./js/cart.js?v=2026-12-06c";
+import { loadMenu, contactLine } from "./js/menu.js?v=2026-12-06c";
 // The menu first: it has the contact details and (in Spanish) the breads' Spanish names.
 let menu = null;
 await loadMenu().then((m) => { menu = m; const t = contactLine(m.contact); if (t) { $("contact").innerHTML = t; $("contact").hidden = false; } }).catch(() => {});
@@ -52,6 +52,7 @@ function show(o) {
   $("out").innerHTML =
     `<div class="arrive"><div>Arrives <b>${esc(o.slot_label)}</b></div>` +
       (o.has_email ? `<div class="muted">A confirmation email is on its way, and we'll email you a reminder the evening before.</div>` : "") + `</div>` +
+    (o.weekly ? `<div class="arrive" style="margin-top:10px"><div><b>This order repeats every week.</b></div><div class="muted">We email you before each one so you can skip that week. Your confirmation email has the link to skip, pause or cancel.</div></div>` : "") +
     `<div class="rule-top" style="margin-top:18px"><span class="cap">Your order</span></div>` +
     `<ul class="lines">${ls.map((l) => `<li class="line">${photo(l.name) ? `<img src="${esc(photo(l.name))}" alt="">` : `<span class="ph"></span>`}<div class="line-main"><span class="line-name">${esc(l.name)}</span><span class="small muted">Qty ${l.qty}</span></div></li>`).join("")}</ul>` +
     `<div class="totals"><div class="trow"><span>Delivery</span><span>Free</span></div>` +
@@ -65,7 +66,7 @@ let saved = null;
 try { saved = JSON.parse(sessionStorage.getItem("miel-last-order") || "null"); } catch (_) {}
 if (saved && saved.paid && ((pi && saved.payment_intent === pi) || (oid && saved.order_id === oid))) {
   show({ id: saved.order_id, items: saved.lines, slot_label: saved.slot_label, total_cents: saved.total_cents,
-         discount_code: saved.discount_code, has_phone: saved.has_phone, has_email: saved.has_email });
+         discount_code: saved.discount_code, has_phone: saved.has_phone, has_email: saved.has_email, weekly: saved.weekly });
   clearCart();
 }
 
