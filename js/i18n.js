@@ -255,7 +255,7 @@ const ES = {
   "Please": "Por favor", "sign in": "inicia sesión", "with an admin account.": "con una cuenta de administrador.",
   "Monday": "lunes", "Tuesday": "martes", "Wednesday": "miércoles", "Thursday": "jueves", "Friday": "viernes", "Saturday": "sábado", "Sunday": "domingo",
 };
-// Bread names learned from the menu (English → Spanish), so "2 × Country Loaf" becomes "2 × Pan de campo".
+// Bread names learned from the menu (English → Spanish), so "2 × Country Loaf" becomes "2 × Pan de Campo".
 const TERMS = {};
 export function addTerms(map) { Object.assign(TERMS, map); }
 const RULES = [

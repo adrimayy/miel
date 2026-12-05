@@ -20,7 +20,7 @@ const SAMPLE = { "country-loaf": ["img/country-1.jpg", "img/country-2.jpg", "img
   "raisin": ["img/cranberry.jpg", "img/cranberry-loaf.jpg"] };
 // Spanish names until the Sheet has its own (name_es / description_es columns).
 const ES_NAMES = {
-  "country-loaf": ["Pan de campo", "Masa madre blanca clásica."],
+  "country-loaf": ["Pan de Campo", "Masa madre blanca clásica."],
   "whole-wheat": ["Integral", "Masa madre de trigo integral."],
   "pepper-jack": ["Pepper Jack", "Masa madre con queso pepper jack."],
   "cranberry-walnut": ["Arándano y Nuez", "Masa madre con arándanos secos y nueces."],

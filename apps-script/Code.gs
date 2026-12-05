@@ -168,7 +168,7 @@ function setup() {
   if (ids.indexOf('pepper-jack') < 0) append_('Products', { id: 'pepper-jack', name: 'Pepper Jack', description: 'Sourdough with pepper jack cheese.', price_cents: 1600, sort: 3, active: 'TRUE' });
   if (ids.indexOf('cranberry-walnut') < 0) append_('Products', { id: 'cranberry-walnut', name: 'Cranberry Walnut', description: 'Sourdough with dried cranberries and walnuts.', price_cents: 1600, sort: 4, active: 'TRUE' });
   // Spanish names for the breads, if none set yet (edit them on the admin page).
-  const esNames = { 'country-loaf': ['Pan de campo', 'Masa madre blanca clásica.'], 'whole-wheat': ['Integral', 'Masa madre de trigo integral.'],
+  const esNames = { 'country-loaf': ['Pan de Campo', 'Masa madre blanca clásica.'], 'whole-wheat': ['Integral', 'Masa madre de trigo integral.'],
     'pepper-jack': ['Pepper Jack', 'Masa madre con queso pepper jack.'], 'cranberry-walnut': ['Arándano y Nuez', 'Masa madre con arándanos secos y nueces.'] };
   readAll_('Products').forEach(function (p) {
     if (!p.name_es && esNames[p.id]) update_('Products', p._row, { name_es: esNames[p.id][0], description_es: esNames[p.id][1] });
