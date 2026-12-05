@@ -71,9 +71,10 @@ function open(kind, to, a) {
 }
 function note(a, email) {
   const n = place(a), es = ES();
-  n.innerHTML = `${es ? "Copiado ✓" : "Copied ✓"} · ${es ? "Abrir en" : "Open in"} ` +
-    `<a href="${WHERE.gmail(email)}" data-mail="gmail">Gmail</a> · <a href="${WHERE.outlook(email)}" data-mail="outlook">Outlook</a> · ` +
-    `<a href="${WHERE.app(email)}" data-mail="app">${es ? "app de correo" : "Mail app"}</a>`;
+  const gm = `<a href="${WHERE.gmail(email)}" data-mail="gmail">Gmail</a>`, ol = `<a href="${WHERE.outlook(email)}" data-mail="outlook">Outlook</a>`,
+    ma = `<a href="${WHERE.app(email)}" data-mail="app">${es ? "app de correo" : "Mail app"}</a>`;
+  // Phones: the phone's own mail app first. Computers: the websites first, since a mail program often isn't set up.
+  n.innerHTML = `${es ? "Copiado ✓" : "Copied ✓"} · ${es ? "Abrir en" : "Open in"} ` + (IOS || ANDROID ? [ma, gm, ol] : [gm, ol, ma]).join(" · ");
   n.addEventListener("click", (e) => { const o = e.target.closest("[data-mail]"); if (!o) return; e.preventDefault(); n.remove(); open(o.dataset.mail, email, a); });
   clearTimeout(note.t); note.t = setTimeout(() => n.remove(), 9000);
 }
