@@ -1,5 +1,5 @@
 // Tapping Miel's email address copies it, and a small note offers where to write from:
-// Gmail · Outlook · Mail app. The pick is remembered, so next time a tap opens it straight away.
+// Gmail · Outlook · Mail app (on phones, Gmail and Outlook open in their apps). The pick is remembered, so next time a tap opens it straight away.
 const ES = () => document.documentElement.lang === "es";
 const PREF = "miel-mail-pref";
 const enc = encodeURIComponent;
@@ -8,10 +8,29 @@ const WHERE = {
   outlook: (to) => `https://outlook.live.com/mail/0/deeplink/compose?to=${enc(to)}`,
   app: (to) => `mailto:${to}`,
 };
+// On phones, Gmail and Outlook open in their apps instead of the website. On Android, a phone without
+// the app falls back to the website. (No timed fallback on iPhone: Safari can ask "Open in Gmail?"
+// first, and a timer would jump to the website while that question is still on screen.)
+const UA = navigator.userAgent || "";
+const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const ANDROID = /Android/.test(UA);
+const APP = {
+  gmail: (to) => IOS ? `googlegmail:///co?to=${enc(to)}`
+    : ANDROID ? `intent:mailto:${to}#Intent;package=com.google.android.gm;S.browser_fallback_url=${enc(WHERE.gmail(to))};end` : "",
+  outlook: (to) => IOS ? `ms-outlook://compose?to=${enc(to)}`
+    : ANDROID ? `intent:mailto:${to}#Intent;package=com.microsoft.office.outlook;S.browser_fallback_url=${enc(WHERE.outlook(to))};end` : "",
+};
+function openApp(kind, to) {
+  const url = APP[kind] && APP[kind](to);
+  if (!url) return false;
+  location.href = url;
+  return true;
+}
 const pref = () => { try { return localStorage.getItem(PREF) || ""; } catch (_) { return ""; } };
 function open(kind, to) {
   try { localStorage.setItem(PREF, kind); } catch (_) {}
-  if (kind === "app") location.href = WHERE.app(to); else window.open(WHERE[kind](to), "_blank", "noopener");
+  if (kind === "app") location.href = WHERE.app(to);
+  else if (!openApp(kind, to)) window.open(WHERE[kind](to), "_blank", "noopener");
 }
 function note(a, email) {
   document.querySelectorAll(".copy-note").forEach((n) => n.remove());
