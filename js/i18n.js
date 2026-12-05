@@ -258,7 +258,8 @@ const ES = {
   "We email them the confirmation, the reminder and a link to change or cancel.": "Le mandamos por correo la confirmación, el recordatorio y un enlace para cambiar o cancelar.",
   "Their language": "Su idioma", "Breads": "Panes", "Received by Zelle ($)": "Recibido por Zelle ($)", "Notes": "Notas",
   "Add at least one bread.": "Agrega al menos un pan.", "Order created": "Pedido creado", "Order created · we emailed them": "Pedido creado · le mandamos un correo",
-  "Paid with Zelle": "Pagado con Zelle", "Tap again to cancel": "Toca otra vez para cancelar",
+  "Paid with Zelle": "Pagado con Zelle", "Tip, thank you!": "Propina, ¡gracias!",
+  "Refunded · we emailed them": "Reembolsado · le mandamos un correo", "Order cancelled · we emailed them": "Pedido cancelado · le mandamos un correo", "Tap again to cancel": "Toca otra vez para cancelar",
   "Monday": "lunes", "Tuesday": "martes", "Wednesday": "miércoles", "Thursday": "jueves", "Friday": "viernes", "Saturday": "sábado", "Sunday": "domingo",
 };
 // Bread names learned from the menu (English → Spanish), so "2 × Country Loaf" becomes "2 × Pan de Campo".

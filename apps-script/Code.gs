@@ -24,7 +24,7 @@ const SHEETS = {
               'product_id', 'product_name', 'quantity', 'slot_id', 'slot_label', 'discount_code',
               'subtotal_cents', 'discount_cents', 'total_cents', 'notes', 'stripe_payment_id', 'paid_at',
               'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified', 'lang', 'delivered_at',
-              'standing_id', 'remind', 'paid_by'],
+              'standing_id', 'remind', 'paid_by', 'tip_cents'],
   Users:     ['uid', 'email', 'name', 'phone', 'address', 'zip', 'updated_at', 'address2', 'contact_email'], // new columns go at the end
   Requests:  ['id', 'created_at', 'status', 'uid', 'name', 'phone', 'email', 'zip', 'product_id', 'preferred', 'notes', 'lang', 'address'],
   TextQueue: ['id', 'created_at', 'order_id', 'phone', 'message', 'status', 'sent_at'],
@@ -533,6 +533,7 @@ function adminSetOrderStatus(req, user) {
     update_('Orders', o._row, { status: 'paid' });
   } else if (req.status === 'cancelled') {
     releaseOrder_(o.id, 'cancelled'); // note: does NOT refund — use Refund for paid orders
+    if (o.status === 'paid') cancelledMail_(o, false);
   } else {
     throw new Error('Unknown status.');
   }
@@ -547,6 +548,7 @@ function adminRefund(req, user) {
   if (!o.stripe_payment_id) throw new Error('This order was free, so there is nothing to refund.');
   stripe_('post', 'refunds', { payment_intent: o.stripe_payment_id });
   releaseOrder_(o.id, 'refunded');
+  if (o.status === 'paid') cancelledMail_(o, true);
   return adminData(req, user);
 }
 
@@ -572,6 +574,11 @@ function adminCreateOrder(req, user) {
   const date = String(req.date || ''), start = hhmm_(req.start || ''), end = hhmm_(req.end || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(A_('Pick the delivery date.', 'Elige la fecha de entrega.'));
   if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end) || end <= start) throw new Error(A_('Pick the delivery time (from and to).', 'Elige el horario de entrega (desde y hasta).'));
+  const today = Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd');
+  if (date < today) throw new Error(A_('That date already passed.', 'Esa fecha ya pasó.'));
+  const tomorrow = Utilities.formatDate(new Date(Date.now() + 864e5), tz_(), 'yyyy-MM-dd');
+  // Tonight's emails already went out (or it's for today): this order won't be in them.
+  const late = date === today || (date === tomorrow && PropertiesService.getScriptProperties().getProperty('NIGHTLY_DAY') === today);
   const id = newId_();
   withLock_(function () {
     // Same time as one on the site: book it there (even if it's full). Otherwise make a private one-off time
@@ -586,19 +593,44 @@ function adminCreateOrder(req, user) {
       product_id: q.lines.map(function (l) { return l.id; }).join(','), product_name: q.summary, quantity: q.qty,
       items: JSON.stringify(q.lines.map(function (l) { return { id: l.id, name: l.name, qty: l.qty, unit_cents: l.unit_cents }; })),
       slot_id: slot.id, slot_label: dateLabel_(date) + ', ' + time12_(start) + '–' + time12_(end), discount_code: '',
-      subtotal_cents: q.subtotal, discount_cents: Math.max(0, q.subtotal - paid), total_cents: paid,
+      // Paid less than the breads cost: shown as a discount. Paid more: the extra is a tip.
+      subtotal_cents: q.subtotal, discount_cents: Math.max(0, q.subtotal - paid), tip_cents: Math.max(0, paid - q.subtotal), total_cents: paid,
       notes: clean_(req.notes, 300), email_sent: 'FALSE', text_queued: 'FALSE', standing_id: '', remind: '',
+      reminder_sent: late ? 'TRUE' : '', // the confirmation they just got already says when it arrives
     });
     if (req.request_id) { const r = findRow_('Requests', 'id', String(req.request_id)); if (r) update_('Requests', r._row, { status: 'handled' }); }
   });
   try { sendNotifications_(id); } catch (e) { console.error('manual order ' + id + ': ' + e); } // the 10-minute check retries
+  let note = '';
+  if (late && date === tomorrow) {
+    try { sendTomorrow_(date); } catch (e) { console.error('late list ' + id + ': ' + e); } // a fresh list for tomorrow, with this order in it
+    note = A_('It\'s for tomorrow, so we just emailed you an updated list for tomorrow with it in it.', 'Es para mañana: te mandamos por correo la lista de mañana actualizada, ya con este pedido.');
+  } else if (date === today) {
+    note = A_('It\'s for today, so it isn\'t in any of the nightly emails. It\'s under To deliver.', 'Es para hoy, así que no sale en los correos de la noche. Está en Por entregar.');
+  }
   const out = adminData(req, user);
-  out.created = id;
+  out.created = id; out.note = note;
   return out;
 }
 /** Paid with Zelle or cash instead of on the site (so refunds are done by hand). */
 function paidOutside_(o) { return o.paid_by === 'zelle' || o.paid_by === 'cash'; }
 function paidByName_(o, es) { return o.paid_by === 'cash' ? (es ? 'efectivo' : 'cash') : 'Zelle'; }
+
+/** Tells the customer their order was cancelled from the admin page (refunded to the card, or, if they paid
+ *  with Zelle, that it's coming back that way). */
+function cancelledMail_(o, refunded) {
+  if (!o.email) return;
+  const biz = settings_().business_name || 'Miel', es = o.lang === 'es', who = contactInfo_().name || 'Lucy';
+  const T = function (en, sp) { return es ? sp : en; }, amt = money_(o.total_cents), paid = Number(o.total_cents) > 0;
+  customerMail_(o.email, biz + T(': order #' + o.id + ' cancelled', ': pedido #' + o.id + ' cancelado'),
+    T('Your order #' + o.id + ' (' + orderText_(o) + ', ' + o.slot_label + ') is cancelled.' +
+        (refunded ? ' We refunded ' + amt + ' to your card. It usually shows up in 5 to 10 business days.' : paidOutside_(o) && paid ? ' ' + who + ' will send your ' + amt + ' back by ' + paidByName_(o) + '.' : '') +
+        ' Questions? Just reply to this email.',
+      'Tu pedido #' + o.id + ' (' + localText_(o) + ', ' + esLabel_(o.slot_label) + ') quedó cancelado.' +
+        (refunded ? ' Te reembolsamos ' + amt + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles.' : paidOutside_(o) && paid ? ' ' + who + ' te devolverá tus ' + amt + (o.paid_by === 'cash' ? ' en efectivo.' : ' por Zelle.') : '') +
+        ' ¿Preguntas? Solo responde a este correo.'),
+    receiptHtml_(o, 'cancelled', { refunded: refunded }), o.lang);
+}
 
 function adminSetRequestStatus(req, user) {
   requireAdmin_(user);
@@ -1087,7 +1119,7 @@ function viewOrder(req) {
   const out = publicOrder_(o);
   out.first_name = String(o.name || '').split(' ')[0];
   out.address = o.address; out.zip = o.zip; out.notes = o.notes;
-  out.subtotal_cents = Number(o.subtotal_cents); out.discount_cents = Number(o.discount_cents);
+  out.subtotal_cents = Number(o.subtotal_cents); out.discount_cents = Number(o.discount_cents); out.tip_cents = Number(o.tip_cents) || 0;
   out.items = orderItems_(o).map(function (l) { return { id: l.id, name: l.name, qty: l.qty, unit_cents: l.unit_cents }; });
   out.key = orderKey_(o.id); // so the page can keep a working link
   Object.assign(out, changeInfo_(o));
@@ -1657,14 +1689,16 @@ function receiptHtml_(o, kind, opt) {
   };
   const sub = Number(o.subtotal_cents) || lines.reduce(function (t, l) { return t + l.unit_cents * l.qty; }, 0);
   const outside = paidOutside_(o), owed = outside && Number(o.total_cents) > 0;
-  const lastLabel = kind === 'cancelled' ? (Number(o.total_cents) && !outside ? T('Refunded', 'Reembolsado') : T('Total', 'Total'))
+  const refunded = kind === 'cancelled' && Number(o.total_cents) > 0 && !outside && opt.refunded !== false;
+  const lastLabel = kind === 'cancelled' ? (refunded ? T('Refunded', 'Reembolsado') : T('Total', 'Total'))
     : kind === 'notice' ? T('Charged Saturday night', 'Se cobra el sábado en la noche')
     : outside ? T('Paid with ' + paidByName_(o), 'Pagado con ' + paidByName_(o, true)) : T('Total paid', 'Total pagado');
   // Usual week: baked Sunday and Monday, delivered Tuesday. Other days (arranged with her) get plainer words.
   const usualDay = !sl || weekdayOf_(sl.date) === weekday_(st.preferred_day || 'Tuesday');
   const totals = total('Subtotal', money_(sub)) +
     (Number(o.discount_cents) ? total(T('Discount', 'Descuento') + (o.discount_code ? ' (' + e(o.discount_code) + ')' : ''), '−' + money_(o.discount_cents)) : '') +
-    total(T('Delivery', 'Entrega'), T('Free', 'Gratis')) + total(lastLabel, money_(o.total_cents), true);
+    total(T('Delivery', 'Entrega'), T('Free', 'Gratis')) + (Number(o.tip_cents) ? total(T('Tip, thank you!', 'Propina, ¡gracias!'), money_(o.tip_cents)) : '') +
+    total(lastLabel, money_(o.total_cents), true);
   const phoneLink = c.phone ? '<a href="' + e(smsLink_(c.phone, '')) + '" style="color:' + E_.deep + '">' + e(c.phone_pretty) + '</a>' : '';
   const contact = es
     ? '¿Preguntas? Solo responde a este correo' + (c.phone ? ', o escribe o llama a ' + e(c.name || 'nosotros') + ' al ' + phoneLink : '') + '.'
@@ -1693,7 +1727,7 @@ function receiptHtml_(o, kind, opt) {
     cancelled: { cap: T('Cancelled', 'Cancelado') + id, heading: T('Your order is cancelled.', 'Tu pedido quedó cancelado.'),
       intro: owed ? T(e(contactInfo_().name || 'Lucy') + ' will send your ' + money_(o.total_cents) + ' back by ' + paidByName_(o) + '. We hope to bake for you another week.',
                       e(contactInfo_().name || 'Lucy') + ' te devolverá tus ' + money_(o.total_cents) + (o.paid_by === 'cash' ? ' en efectivo' : ' por Zelle') + '. Esperamos hornear para ti otra semana.')
-           : Number(o.total_cents) && !outside ? T('We refunded ' + money_(o.total_cents) + ' to your card. It usually shows up in 5 to 10 business days. We hope to bake for you another week.',
+           : refunded ? T('We refunded ' + money_(o.total_cents) + ' to your card. It usually shows up in 5 to 10 business days. We hope to bake for you another week.',
                                        'Te reembolsamos ' + money_(o.total_cents) + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles. Esperamos hornear para ti otra semana.')
                                    : T('We hope to bake for you another week.', 'Esperamos hornear para ti otra semana.'),
       arrive: T('Was for', 'Era para el'), preview: T('Order #', 'Pedido #') + e(o.id) + T(' cancelled', ' cancelado') },
@@ -1817,7 +1851,7 @@ function customerCancel(req) {
           (owed ? ' ' + who + ' will send your ' + money_(o.total_cents) + ' back by ' + paidByName_(o) + '.' : ''),
         'Tu pedido #' + o.id + ' (' + localText_(o) + ', ' + esLabel_(o.slot_label) + ') quedó cancelado.' + (refund ? ' Te reembolsamos ' + money_(o.total_cents) + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles.' : '') +
         (owed ? ' ' + who + ' te devolverá tus ' + money_(o.total_cents) + (o.paid_by === 'cash' ? ' en efectivo.' : ' por Zelle.') : '')),
-      receiptHtml_(o, 'cancelled'), o.lang);
+      receiptHtml_(o, 'cancelled', { refunded: refund }), o.lang);
   }
   adminCardMail_(A_('Cancelled: ', 'Cancelado: ') + o.name + ', ' + aText_(o) + ', ' + aWhen_(o.slot_label), A_('Order cancelled', 'Pedido cancelado'),
     A_(o.name + ' cancelled their order for ' + o.slot_label + ' on the order page.' + (refund ? ' We refunded ' + money_(o.total_cents) + ' automatically.' : '') + (owed ? ' They paid ' + money_(o.total_cents) + ' with ' + paidByName_(o) + ': send it back to them.' : ' The delivery time is free again, nothing else to do.'),
