@@ -754,3 +754,15 @@ html { font-synthesis-weight: none; }
 /* Weekly order page */
 .next-box { text-wrap: pretty; margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 6px; background: #fff; font-size: 15px; line-height: 1.5; }
 .next-box:empty { display: none; }
+/* "None of these times work?" on checkout and in the time picker */
+.other-time { display: block; width: 100%; margin: 10px 0 0; padding: 12px 14px; border: 1px dashed var(--teal); border-radius: 6px; background: transparent;
+  color: var(--ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer; line-height: 1.4; }
+.other-time span { color: var(--muted); }
+.other-time b { color: var(--deep); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.exception { margin: 10px 0 0; padding: 14px; border: 1px solid var(--rule); border-radius: 6px; background: var(--paper); }
+.exception label { margin-top: 0; }
+.when-none { display: block; width: 100%; margin: 14px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--rule); background: none;
+  font: inherit; font-size: 15px; color: var(--muted); text-align: left; cursor: pointer; }
+.when-none b { color: var(--deep); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.when-none[hidden] { display: none; }
+.exception #reqMsg { display: block; margin-top: 8px; }

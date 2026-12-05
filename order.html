@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-05r"></script>
-<script type="module" src="js/cart.js?v=2026-12-05r"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-05r">
+<script type="module" src="js/i18n.js?v=2026-12-05s"></script>
+<script type="module" src="js/cart.js?v=2026-12-05s"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-05s">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -66,11 +66,11 @@
   <button type="button" class="when-field" id="timeBtn" aria-labelledby="timeLabel timeShown" aria-haspopup="dialog"><span id="timeShown">—</span><svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <select id="time" class="vh-select" aria-hidden="true" tabindex="-1"></select>
   <select id="date" hidden aria-hidden="true" tabindex="-1"></select>
-  <button type="button" class="link-btn" id="noTime">None of these times work</button>
-  <div id="exception" hidden>
-    <label>What day and time would work? <input id="preferred"></label>
-    <p class="small muted">We'll use your name, ZIP, phone and email from this page to get back to you.</p>
-    <button type="button" class="btn outline small" id="sendRequest">Send request</button> <span id="reqMsg" class="small"></span>
+  <button type="button" class="other-time" id="noTime" aria-expanded="false" aria-controls="exception"><span>None of these times work?</span> <b>Ask for another day or time</b></button>
+  <div id="exception" class="exception" hidden>
+    <label>What day and time would work? <input id="preferred" placeholder="For example, Wednesday after 5pm" enterkeyhint="send"></label>
+    <p class="small muted">We'll text or email you to arrange it. Nothing is charged until then. We use your name, phone, email and address from this page.</p>
+    <button type="button" class="btn small" id="sendRequest">Send request</button> <span id="reqMsg" class="small" role="status"></span>
   </div>
 </fieldset>
 </div>
@@ -123,15 +123,15 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-05r";
-import { getLang, t } from "./js/i18n.js?v=2026-12-05r";
+import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-05s";
+import { getLang, t } from "./js/i18n.js?v=2026-12-05s";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05r";
-import { haptic } from "./js/haptics.js?v=2026-12-05r";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05r";
-import { attachPlaces } from "./js/places.js?v=2026-12-05r";
-const appReady = import("./js/app.js?v=2026-12-05r");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05s";
+import { haptic } from "./js/haptics.js?v=2026-12-05s";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05s";
+import { attachPlaces } from "./js/places.js?v=2026-12-05s";
+const appReady = import("./js/app.js?v=2026-12-05s");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -228,7 +228,7 @@ function showWhen() {
   $("timeShown").textContent = slot() ? slot().label : (slots.length ? "Choose a time" : "No delivery times open");
   $("timeBtn").disabled = !slots.length;
 }
-$("timeBtn").onclick = () => openWhenSheet(slots, $("time").value, (id) => { $("time").value = id; $("time").dispatchEvent(new Event("change")); });
+$("timeBtn").onclick = () => openWhenSheet(slots, $("time").value, (id) => { $("time").value = id; $("time").dispatchEvent(new Event("change")); }, undefined, () => askOtherTime(true));
 
 function checkZip() {
   const z = $("zip").value.trim();
@@ -522,19 +522,31 @@ $("time").onchange = () => { if (slot()) $("date").value = slot().date; showWhen
 function notesOut() { const n = $("notes").value.trim(); return ($("sliced").checked ? "Sliced, please." + (n ? " " : "") : "") + n; }
 $("addNotes").onclick = () => { $("notesWrap").hidden = false; $("addNotes").hidden = true; $("notes").focus(); };
 $("address").onblur = () => { if (addrInput() !== addrKey) { clearTimeout(addrTimer); checkAddressNow(); } };
-$("noTime").onclick = () => { $("exception").hidden = !$("exception").hidden; };
-
+function askOtherTime(open = true) {
+  $("exception").hidden = !open; $("noTime").setAttribute("aria-expanded", String(open));
+  if (open) { $("exception").scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => $("preferred").focus({ preventScroll: true }), 350); }
+}
+$("noTime").onclick = () => askOtherTime($("exception").hidden);
+$("preferred").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("sendRequest").click(); } });
 $("sendRequest").onclick = async () => {
+  // The request goes to Lucy with the details on this page, so make sure she can reach them.
+  const need = !$("preferred").value.trim() ? ["preferred", "Tell us what day and time would work."]
+    : !$("name").value.trim() ? ["name", "Add your name so we know who's asking."]
+    : !$("phone").value.trim() && !$("email").value.trim() ? ["phone", "Add a phone number or email so we can reply."]
+    : !zip5($("zip").value) && !$("address").value.trim() ? ["address", "Add your address so we know where to deliver."] : null;
+  if (need) { $("reqMsg").textContent = need[1]; $(need[0]).focus(); $(need[0]).scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   $("sendRequest").disabled = true;
-  $("reqMsg").textContent = "Sending…";
+  $("reqMsg").innerHTML = '<span class="spinner small" aria-hidden="true"></span>Sending…';
   try {
-    await api("requestException", { ...details(), product_id: lines().map((l) => `${l.qty}x ${l.p.id}`).join(", "), preferred: $("preferred").value });
-    $("reqMsg").textContent = "Sent! We'll get back to you about that time.";
+    await api("requestException", { ...details(), zip: zip5($("zip").value) || (addrResult && addrResult.zip) || "", lang: getLang(),
+      product_id: lines().map((l) => `${l.qty}x ${l.p.id}`).join(", "), preferred: $("preferred").value });
+    $("reqMsg").textContent = "Sent ✓ We'll text or email you soon to arrange it.";
   } catch (e) {
     $("reqMsg").textContent = e.message;
     $("sendRequest").disabled = false;
   }
 };
+if (new URLSearchParams(location.search).get("ask")) setTimeout(() => askOtherTime(true), 600);
 
 // "Deliver this every week": the payment form is told the card will be saved for later (Stripe requires
 // the form and the payment to agree), and the backend sets up the weekly order once this one is paid.
