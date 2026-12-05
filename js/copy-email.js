@@ -22,7 +22,12 @@ const APP = {
     : ANDROID ? `intent:mailto:${to}#Intent;package=com.microsoft.office.outlook;S.browser_fallback_url=${enc(WHERE.outlook(to))};end` : "",
 };
 const NAME = { gmail: "Gmail", outlook: "Outlook" };
+// Apps that didn't open on this phone. After one miss we stop trying the app and use the website,
+// so a tap never silently does nothing twice.
+const NOAPP = "miel-mail-noapp";
+const noApp = () => { try { return JSON.parse(localStorage.getItem(NOAPP) || "[]"); } catch (_) { return []; } };
 function openApp(kind, to, a) {
+  if (noApp().includes(kind)) return false;
   const url = APP[kind] && APP[kind](to);
   if (!url) return false;
   let left = false;
@@ -36,11 +41,12 @@ function openApp(kind, to, a) {
 }
 // The app didn't open: say so, and offer the website or another choice.
 function blocked(a, kind, to) {
+  try { localStorage.setItem(NOAPP, JSON.stringify([...new Set([...noApp(), kind])])); } catch (_) {}
   const es = ES(), n = place(a); n.classList.add("long");
   n.innerHTML = (es ? `No se abrió la app de ${NAME[kind]}. Puede que no esté instalada, o que tu navegador no deje abrir otras apps. ` +
-      `<a href="${WHERE[kind](to)}" data-web>Abrir ${NAME[kind]} en la web</a> · <a href="#" data-other>Elegir otra opción</a> · El correo ya está copiado.`
+      `<a href="${WHERE[kind](to)}" data-web>Abrir ${NAME[kind]} en la web</a> · <a href="#" data-other>Elegir otra opción</a> · El correo ya está copiado. La próxima vez, ${NAME[kind]} se abrirá en la web.`
     : `${NAME[kind]} didn't open. The app may not be installed, or your browser may be set to block other apps. ` +
-      `<a href="${WHERE[kind](to)}" data-web>Open ${NAME[kind]} on the web</a> · <a href="#" data-other>Choose another way</a> · The address is copied.`);
+      `<a href="${WHERE[kind](to)}" data-web>Open ${NAME[kind]} on the web</a> · <a href="#" data-other>Choose another way</a> · The address is copied. Next time, ${NAME[kind]} will open on the web.`);
   n.addEventListener("click", (e) => {
     if (e.target.closest("[data-other]")) { e.preventDefault(); try { localStorage.removeItem(PREF); } catch (_) {} note(a, to); }
     else if (e.target.closest("[data-web]")) { e.preventDefault(); location.href = WHERE[kind](to); }
