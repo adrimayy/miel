@@ -45,6 +45,13 @@ const ES = {
   "Sourdough · Free Hamptons delivery": "Masa madre · Entrega gratis en los Hamptons",
   "Bread, made slowly": "Pan, hecho con calma",
   "Why I bake": "Por qué hago pan",
+  "None of these times work?": "¿Ningún horario te sirve?", "Ask for another day or time": "Pide otro día u horario", "None of these work?": "¿Ninguno te sirve?",
+  "For example, Wednesday after 5pm": "Por ejemplo, miércoles después de las 5 p. m.",
+  "We'll text or email you to arrange it. Nothing is charged until then. We use your name, phone, email and address from this page.":
+    "Te escribiremos por mensaje o correo para arreglarlo. No se cobra nada hasta entonces. Usamos tu nombre, teléfono, correo y dirección de esta página.",
+  "Tell us what day and time would work.": "Dinos qué día y hora te funcionan.", "Add your name so we know who's asking.": "Agrega tu nombre para saber quién pide.",
+  "Add a phone number or email so we can reply.": "Agrega un teléfono o correo para poder responderte.", "Add your address so we know where to deliver.": "Agrega tu dirección para saber dónde entregar.",
+  "Sent ✓ We'll text or email you soon to arrange it.": "Enviado ✓ Pronto te escribiremos para arreglarlo.", "Sending…": "Enviando…",
   "Deliver this every week": "Entregar esto cada semana",
   "Same breads and time each week. We email you on Thursday so you can skip, and charge your card Saturday night. Pause or cancel anytime.":
     "Los mismos panes y horario cada semana. Te escribimos el jueves para que puedas saltarte esa semana, y cobramos tu tarjeta el sábado en la noche. Pausa o cancela cuando quieras.",

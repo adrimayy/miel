@@ -9,14 +9,16 @@ function sheet() {
   d = document.createElement("dialog");
   d.className = "sheet"; d.id = "whenSheet"; d.setAttribute("aria-labelledby", "whenTitle");
   d.innerHTML = `<form method="dialog"><div class="sheet-head"><h2 class="serif" id="whenTitle">Delivery time</h2><button class="sheet-x" value="close" aria-label="Close">${X}</button></div>
-    <p class="small muted" style="margin:0 0 6px" id="whenNote">Free delivery to your door.</p><div id="whenList"></div></form>`;
+    <p class="small muted" style="margin:0 0 6px" id="whenNote">Free delivery to your door.</p><div id="whenList"></div>
+    <button type="button" class="when-none" id="whenNone" hidden>None of these work? <b>Ask for another day or time</b></button></form>`;
   d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); // tap outside closes
   document.body.appendChild(d);
   return d;
 }
 
-export function openWhenSheet(slots, currentId, onPick, note) {
+export function openWhenSheet(slots, currentId, onPick, note, onNone) {
   const d = sheet(), list = d.querySelector("#whenList"), days = [];
+  const none = d.querySelector("#whenNone"); none.hidden = !onNone; none.onclick = () => { d.close(); onNone && onNone(); };
   d.querySelector("#whenNote").textContent = note || "Free delivery to your door.";
   slots.forEach((x) => { let g = days.find((y) => y.date === x.date); if (!g) days.push(g = { date: x.date, label: x.date_label, by: x.order_by, items: [] }); g.items.push(x); });
   list.innerHTML = days.map((g) => `<div class="when-day"><div class="when-date"><span>${esc(g.label)}</span>${g.by ? `<span class="small muted">Order by ${esc(g.by.replace(/ (night|en la noche)/, ""))}</span>` : ""}</div>` +
