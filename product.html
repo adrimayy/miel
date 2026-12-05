@@ -20,10 +20,11 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06f"></script>
-<script type="module" src="js/cart.js?v=2026-12-06f"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06f">
-<title>Bread · Miel</title>
+<script type="module" src="js/i18n.js?v=2026-12-06g"></script>
+<script type="module" src="js/cart.js?v=2026-12-06g"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06g">
+<link rel="canonical" id="canon" href="https://mielhamptons.com/">
+<title>Sourdough bread · Miel</title>
 </head>
 <body>
 <div class="page product" role="main">
@@ -65,10 +66,10 @@
   <div class="lb-count" id="lbCount"></div>
 </div>
 <script type="module">
-import { loadMenu, $, qs, esc, money } from "./js/menu.js?v=2026-12-06f";
-import { addToCart, cartLines, cartCount, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-06f";
-import { haptic } from "./js/haptics.js?v=2026-12-06f";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06f";
+import { loadMenu, $, qs, esc, money, deliveryText } from "./js/menu.js?v=2026-12-06g";
+import { addToCart, cartLines, cartCount, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-06g";
+import { haptic } from "./js/haptics.js?v=2026-12-06g";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06g";
 const msg = (t) => { $("msg").textContent = t; };
 
 let menu, p, qty = 1, addedTimer;
@@ -221,7 +222,20 @@ async function init() {
   menu = await loadMenu();
   p = menu.products.find((x) => x.id === qs("bread")) || menu.products[0];
   if (!p) { msg("Nothing on the menu right now."); return; }
-  document.title = `${p.name} · Miel`;
+  // For Google and shared links: each bread has its own title, description, address and price details.
+  const SITE = "https://mielhamptons.com/", url = SITE + "product.html?bread=" + encodeURIComponent(p.id);
+  document.title = `${p.name} · Miel · Sourdough delivered in the Hamptons`;
+  const dt = deliveryText(menu), about = [p.description, dt ? dt.hero : "", "Free delivery in the Hamptons."].filter(Boolean).join(" ");
+  const meta = document.querySelector('meta[name="description"]'); if (meta) meta.content = about;
+  $("canon").href = url;
+  const ld = document.createElement("script"); ld.type = "application/ld+json";
+  ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "Product", name: p.name, description: about, url,
+    image: p.photos.filter((x) => !isVideo(x)).map((x) => SITE + x), brand: { "@type": "Brand", name: "Miel" }, category: "Sourdough bread",
+    offers: { "@type": "Offer", price: (p.price_cents / 100).toFixed(2), priceCurrency: "USD", url,
+      availability: menu.slots.length ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      shippingDetails: { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: "0", currency: "USD" },
+        shippingDestination: { "@type": "DefinedRegion", addressCountry: "US", addressRegion: "NY" } } } });
+  document.head.appendChild(ld);
   $("name").textContent = p.name; $("price").textContent = price(p.price_cents); $("desc").textContent = p.description;
   $("thumbs").innerHTML = p.photos.length > 1 ? p.photos.map((src, i) =>
     `<button class="thumb${isVideo(src) ? " is-video" : ""}" type="button" aria-label="Show ${isVideo(src) ? "video" : "photo"} ${i + 1}"><img src="${esc(isVideo(src) ? poster(src) : src)}" alt="">${isVideo(src) ? '<span class="vid-badge" aria-hidden="true"><svg viewBox="0 0 12 12" width="10" height="10"><path d="M3 1.8v8.4L10 6z" fill="#fff"/></svg></span>' : ""}</button>`).join("") : "";
