@@ -168,7 +168,7 @@ const ES = {
   "✓ All set. Thank you!": "✓ Todo listo. ¡Gracias!",
   "A confirmation email is on its way, and we'll email you a reminder the evening before.":
     "Tu correo de confirmación va en camino, y te mandaremos un recordatorio la noche anterior.",
-  "Your payment went through. If this page doesn't update, your confirmation text and email will still arrive.":
+  "Your payment went through. If this page doesn't update, your confirmation email will still arrive.":
     "Tu pago se completó. Si esta página no se actualiza, igual te llegará la confirmación por correo.",
   "or email": "o escribe a",
   // account
@@ -191,7 +191,7 @@ const ES = {
   "Too many tries. Please wait a few minutes, or text us.": "Demasiados intentos. Espera unos minutos o escríbenos.",
   "That link didn't work. Enter your order number and email or phone instead.": "Ese enlace no funcionó. Escribe tu número de pedido y tu correo o teléfono.",
   "Delivered. Enjoy!": "Entregado. ¡Buen provecho!", "Thank you.": "Gracias.", "This order was refunded.": "Este pedido fue reembolsado.",
-  "This order was cancelled.": "Este pedido fue cancelado.", "Total refunded": "Total reembolsado",
+  "This order was cancelled.": "Este pedido fue cancelado.", "View this order": "Ver este pedido", "Total refunded": "Total reembolsado",
   "Copy link to this order": "Copiar el enlace de este pedido", "Link copied": "Enlace copiado", "Share this order": "Compartir este pedido", "View or share this order": "Ver o compartir este pedido",
   "View": "Ver", "Opening maps…": "Abriendo mapas…", "No address given": "No hay dirección",
   "If nothing opened:": "Si no se abrió nada:", "Miel · East Hampton, NY": "Miel · East Hampton, NY", "Discount": "Descuento", "If you paid, your confirmation email has a link to your order.": "Si pagaste, tu correo de confirmación tiene un enlace a tu pedido.",
