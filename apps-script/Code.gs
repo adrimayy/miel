@@ -123,8 +123,8 @@ function setup() {
   const ss = ss_();
   Object.keys(SHEETS).forEach(function (name) {
     const s = ss.getSheetByName(name) || ss.insertSheet(name);
-    s.getRange('A:Z').setNumberFormat('@'); // keep everything as plain text (no auto dates)
     s.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]);
+    s.getRange(1, 1, s.getMaxRows(), s.getMaxColumns()).setNumberFormat('@'); // keep everything as plain text (no auto dates), in every column
     s.setFrozenRows(1);
   });
 
