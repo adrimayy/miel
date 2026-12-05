@@ -23,11 +23,18 @@ const SHEETS = {
   Orders:    ['id', 'created_at', 'status', 'account_type', 'uid', 'name', 'phone', 'email', 'address', 'zip',
               'product_id', 'product_name', 'quantity', 'slot_id', 'slot_label', 'discount_code',
               'subtotal_cents', 'discount_cents', 'total_cents', 'notes', 'stripe_payment_id', 'paid_at',
-              'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified', 'lang', 'delivered_at'],
+              'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified', 'lang', 'delivered_at',
+              'standing_id', 'remind'],
   Users:     ['uid', 'email', 'name', 'phone', 'address', 'zip', 'updated_at', 'address2', 'contact_email'], // new columns go at the end
   Requests:  ['id', 'created_at', 'status', 'uid', 'name', 'phone', 'email', 'zip', 'product_id', 'preferred', 'notes'],
   TextQueue: ['id', 'created_at', 'order_id', 'phone', 'message', 'status', 'sent_at'],
   Settings:  ['key', 'value'],
+  // Weekly orders: the same breads every week, charged to the saved card on the night of the cutoff.
+  Standing:  ['id', 'created_at', 'status', 'uid', 'name', 'phone', 'email', 'address', 'zip', 'lang', 'items',
+              'weekday', 'slot_start', 'slot_end', 'notes', 'customer', 'payment_method', 'first_order',
+              'last_date', 'skip_date', 'noticed_date', 'failed_date'],
+  // People who asked for a Friday "order by Saturday night" email.
+  Reminders: ['email', 'created_at', 'status', 'name', 'lang', 'items', 'last_sent', 'uid'],
 };
 
 const DEFAULT_SETTINGS = {
@@ -71,6 +78,8 @@ const ACTIONS = {
   ping: function () { return true; }, notifyOrder: notifyOrder, viewOrder: viewOrder,
   createOrder: createOrder, confirmOrder: confirmOrder, cancelOrder: cancelOrder,
   requestException: requestException,
+  customerCancel: customerCancel, customerChangeTime: customerChangeTime,
+  standingView: standingView, standingUpdate: standingUpdate, reminderGet: reminderGet, reminderSet: reminderSet,
   // signed-in buyers
   getProfile: getProfile, saveProfile: saveProfile, myOrders: myOrders,
   // admins
@@ -243,6 +252,7 @@ function createOrder(req, user) {
       slot_id: req.slot_id, slot_label: slotLabel, discount_code: q.code,
       subtotal_cents: q.subtotal, discount_cents: q.discount, total_cents: q.total,
       notes: clean_(req.notes, 300), email_sent: 'FALSE', text_queued: 'FALSE',
+      standing_id: req.weekly && q.total > 0 ? 'NEW' : '', remind: req.remind && !req.weekly ? 'TRUE' : '',
     });
   });
 
@@ -262,6 +272,13 @@ function createOrder(req, user) {
       'metadata[order_id]': id,
     };
     if (email) params['receipt_email'] = email;
+    // A weekly order saves the card (with Stripe, never here) so next week's bread can be charged automatically.
+    // save_card says the payment form was set up for that; the two must match or Stripe refuses the payment.
+    if (req.save_card) {
+      const cus = stripe_('post', 'customers', { email: email, name: name, phone: phone || '', 'metadata[source]': 'miel weekly order' });
+      params['customer'] = cus.id;
+      params['setup_future_usage'] = 'off_session';
+    }
     const pi = stripe_('post', 'payment_intents', params);
     const o = findRow_('Orders', 'id', id);
     update_('Orders', o._row, { stripe_payment_id: pi.id });
@@ -393,6 +410,8 @@ function adminData(req, user) {
     discounts: strip(readAll_('Discounts')),
     orders: strip(readAll_('Orders')).reverse().slice(0, 300),
     requests: strip(readAll_('Requests')).reverse().slice(0, 200),
+    standing: strip(readAll_('Standing')).filter(function (x) { return x.status !== 'cancelled'; })
+      .map(function (x) { delete x.customer; delete x.payment_method; return x; }),
     settings: settings,
   };
 }
@@ -637,6 +656,7 @@ function needsNotify_(o) {
 }
 
 function notify_(o) {
+  followups_(o); // sets up a weekly order / Friday reminders the customer asked for
   const biz = settings_().business_name;
   const summary = orderText_(o) + ', delivered ' + o.slot_label + '. Total ' + money_(o.total_cents) + '.';
   const patch = {};
@@ -766,6 +786,7 @@ function htmlWrap_(title, inner) {
 function nightly(force) {
   const props = PropertiesService.getScriptProperties();
   const now = new Date();
+  try { standingTick_(now); } catch (e) { console.error('weekly orders: ' + e); } // every hour: charges weekly orders before the cutoff
   const today = Utilities.formatDate(now, tz_(), 'yyyy-MM-dd');
   const hour = Number(Utilities.formatDate(now, tz_(), 'H'));
   if (force !== true) {
@@ -773,6 +794,8 @@ function nightly(force) {
   }
   props.setProperty('NIGHTLY_DAY', today);
   try { ensureWeeklySlots_(); } catch (e) { console.error('weekly times: ' + e); }
+  try { standingNotices_(now); } catch (e) { console.error('weekly notices: ' + e); }
+  try { fridayReminders_(now); } catch (e) { console.error('friday reminders: ' + e); }
   const tomorrow = Utilities.formatDate(new Date(now.getTime() + 864e5), tz_(), 'yyyy-MM-dd');
   return sendTomorrow_(tomorrow);
 }
@@ -900,6 +923,7 @@ function viewOrder(req) {
   out.subtotal_cents = Number(o.subtotal_cents); out.discount_cents = Number(o.discount_cents);
   out.items = orderItems_(o).map(function (l) { return { id: l.id, name: l.name, qty: l.qty, unit_cents: l.unit_cents }; });
   out.key = orderKey_(o.id); // so the page can keep a working link
+  Object.assign(out, changeInfo_(o));
   return out;
 }
 
@@ -990,9 +1014,9 @@ function cutoffOf_(ymd) {
   const back = (weekdayOf_(ymd) - weekday_(st.order_cutoff_day || 'Saturday') + 7) % 7 || 7;
   return { date: addDays_(ymd, -back), time: hhmm_(st.order_cutoff_time || '23:59') };
 }
-function pastCutoff_(ymd) {
+function pastCutoff_(ymd, now) {
   const c = cutoffOf_(ymd);
-  return Utilities.formatDate(new Date(), tz_(), 'yyyy-MM-dd HH:mm') > c.date + ' ' + c.time;
+  return Utilities.formatDate(now || new Date(), tz_(), 'yyyy-MM-dd HH:mm') > c.date + ' ' + c.time;
 }
 function cutoffLabel_(ymd) {
   const c = cutoffOf_(ymd);
@@ -1504,5 +1528,456 @@ function receiptHtml_(o, kind) {
     '<tr><td align="center" style="padding:22px 0 0"><a href="' + e(done ? SITE_URL + (es ? '/?lang=es' : '/') : orderLink_(o)) + '" style="display:inline-block;background:' + E_.deep + ';color:#ffffff;text-decoration:none;font:500 13px ' + E_.sans + ';letter-spacing:.15em;text-transform:uppercase;padding:15px 28px;border-radius:3px">' + (done ? T('Order again', 'Pedir de nuevo') : T('View your order', 'Ver tu pedido')) + '</a></td></tr>' +
     (done ? '<tr><td align="center" style="padding:12px 0 0;font:13px ' + E_.sans + '"><a href="' + e(orderLink_(o)) + '" style="color:' + E_.deep + '">' + T('View this order', 'Ver este pedido') + '</a></td></tr>' : '') +
     '<tr><td align="center" style="padding:18px 0 0;font:12px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + e(st.business_name || 'Miel') + T(' · Sourdough, delivered in the Hamptons · ', ' · Masa madre, entregada en los Hamptons · ') + '<a href="' + SITE_URL + '" style="color:' + E_.muted + '">mielhamptons.com</a></td></tr>' +
+    '</table></td></tr></table></body></html>';
+}
+
+/* ===================== Changing or cancelling your own order ===================== */
+// From the order's private link (confirmation email or "Find my order"), until the Saturday cutoff.
+
+function orderFromKey_(req) {
+  const id = String(req.order_id || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 12);
+  const o = findRow_('Orders', 'id', id);
+  if (!o || !req.key || String(req.key) !== orderKey_(o.id)) throw new Error('That order link didn\'t work. Open the link in your confirmation email.');
+  return o;
+}
+function slotOf_(o) { return findRow_('Slots', 'id', o.slot_id); }
+function canChange_(o) { const sl = slotOf_(o); return o.status === 'paid' && !!sl && !pastCutoff_(sl.date); }
+/** What the order page needs to offer Change time / Cancel. */
+function changeInfo_(o) {
+  const out = { can_change: canChange_(o) };
+  const sl = slotOf_(o);
+  if (sl) out.change_until = cutoffLabel_(sl.date);
+  if (out.can_change) {
+    out.slot_id = o.slot_id;
+    const times = availableSlots_();
+    if (!times.some(function (x) { return x.id === o.slot_id; })) { // their own time, even if it's now full
+      const day = dateLabel_(sl.date), time = time12_(sl.start) + '–' + time12_(sl.end);
+      times.push({ id: sl.id, date: sl.date, date_label: day, time_label: time, label: day + ', ' + time, order_by: cutoffLabel_(sl.date) });
+      times.sort(function (a, b) { return a.label === b.label ? 0 : (a.date + a.time_label).localeCompare(b.date + b.time_label); });
+    }
+    out.times = times.map(function (x) { return { id: x.id, date: x.date, date_label: x.date_label, time_label: x.time_label, label: x.label, order_by: x.order_by }; });
+  }
+  if (o.standing_id && /^W/.test(o.standing_id)) {
+    const st = findRow_('Standing', 'id', o.standing_id);
+    if (st && st.status !== 'cancelled') out.weekly_link = standingLink_(st);
+  }
+  return out;
+}
+
+function customerCancel(req) {
+  const o = orderFromKey_(req);
+  if (!canChange_(o)) throw new Error(o.status === 'paid' ? 'It\'s past the Saturday cutoff, so this order can\'t be cancelled online. Text or email us.' : 'This order can\'t be cancelled.');
+  const refund = !!o.stripe_payment_id && Number(o.total_cents) > 0;
+  if (refund) stripe_('post', 'refunds', { payment_intent: o.stripe_payment_id, 'metadata[reason]': 'cancelled by customer' });
+  releaseOrder_(o.id, refund ? 'refunded' : 'cancelled');
+  const biz = settings_().business_name || 'Miel', es = o.lang === 'es';
+  if (o.email) {
+    const T = function (en, sp) { return es ? sp : en; };
+    customerMail_(o.email, biz + T(': order #' + o.id + ' cancelled', ': pedido #' + o.id + ' cancelado'),
+      T('Your order #' + o.id + ' (' + orderText_(o) + ', ' + o.slot_label + ') is cancelled.' + (refund ? ' We refunded ' + money_(o.total_cents) + ' to your card. It usually shows up in 5 to 10 business days.' : ''),
+        'Tu pedido #' + o.id + ' (' + localText_(o) + ', ' + esLabel_(o.slot_label) + ') quedó cancelado.' + (refund ? ' Te reembolsamos ' + money_(o.total_cents) + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles.' : '')),
+      simpleHtml_(es, T('Order #', 'Pedido #') + o.id + T(' · cancelled', ' · cancelado'), T('Your order is cancelled.', 'Tu pedido quedó cancelado.'),
+        [T(localText_(o) + ', ' + o.slot_label + '.', localText_(o) + ', ' + esLabel_(o.slot_label) + '.'),
+         refund ? T('We refunded ' + money_(o.total_cents) + ' to your card. It usually shows up in 5 to 10 business days.', 'Te reembolsamos ' + money_(o.total_cents) + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles.') : ''],
+        [{ label: T('Order again', 'Pedir de nuevo'), url: SITE_URL + (es ? '/?lang=es' : '/') }]), o.lang);
+  }
+  adminAlert_('Cancelled by customer: #' + o.id + ', ' + o.name, o.name + ' cancelled order #' + o.id + ' (' + orderText_(o) + ', ' + o.slot_label + ').' +
+    (refund ? '\nRefunded ' + money_(o.total_cents) + ' automatically.' : '') + '\nThe delivery time is free again.\n\nAll orders: ' + ADMIN_PAGE);
+  return viewOrder({ order_id: o.id, key: req.key });
+}
+
+function customerChangeTime(req) {
+  const o = orderFromKey_(req);
+  if (!canChange_(o)) throw new Error(o.status === 'paid' ? 'It\'s past the Saturday cutoff, so the time can\'t be changed online. Text or email us.' : 'This order can\'t be changed.');
+  const to = String(req.slot_id || '');
+  if (!to || to === o.slot_id) return viewOrder({ order_id: o.id, key: req.key });
+  const was = o.slot_label;
+  let label = '';
+  withLock_(function () {
+    const avail = availableSlots_().filter(function (x) { return x.id === to; })[0], ns = findRow_('Slots', 'id', to);
+    if (!avail || !ns) throw new Error('That delivery time just filled up. Please pick another.');
+    const cur = findRow_('Orders', 'id', o.id);
+    if (!cur || cur.status !== 'paid') throw new Error('This order can\'t be changed.');
+    const old = findRow_('Slots', 'id', cur.slot_id);
+    if (old) update_('Slots', old._row, { booked: Math.max(0, Number(old.booked || 0) - 1) });
+    update_('Slots', ns._row, { booked: Number(ns.booked || 0) + 1 });
+    update_('Orders', cur._row, { slot_id: to, slot_label: avail.label, reminder_sent: '' });
+    label = avail.label;
+  });
+  const biz = settings_().business_name || 'Miel', es = o.lang === 'es';
+  if (o.email) {
+    const T = function (en, sp) { return es ? sp : en; };
+    const when = es ? esLabel_(label) : label;
+    customerMail_(o.email, biz + T(': new delivery time for #', ': nuevo horario para el pedido #') + o.id,
+      T('Your order #' + o.id + ' now arrives ' + label + '.\n\nView your order: ', 'Tu pedido #' + o.id + ' ahora llega el ' + when + '.\n\nVer tu pedido: ') + orderLink_(o),
+      simpleHtml_(es, T('Order #', 'Pedido #') + o.id, T('New delivery time', 'Nuevo horario de entrega'),
+        [T('Your bread now arrives <b>' + htmlEsc_(label) + '</b>.', 'Tu pan ahora llega el <b>' + htmlEsc_(when) + '</b>.')],
+        [{ label: T('View your order', 'Ver tu pedido'), url: orderLink_(o) }]), o.lang);
+  }
+  adminAlert_('Time changed: #' + o.id + ', ' + o.name, o.name + ' moved order #' + o.id + ' (' + orderText_(o) + ')\nfrom ' + was + '\nto   ' + label + '\n\nAll orders: ' + ADMIN_PAGE);
+  return viewOrder({ order_id: o.id, key: req.key });
+}
+
+function adminAlert_(subject, body) {
+  const admins = adminEmails_();
+  if (admins.length) tryMail_(admins.join(','), subject, body);
+}
+
+/* ===================== Weekly orders ===================== */
+// Ticked "Deliver this every week" at checkout: the card is saved with Stripe, and each week, a few hours
+// before the Saturday cutoff, the same breads are ordered and charged. On Thursday they get an email with
+// Skip this week / Pause / Manage. Prices are always today's prices.
+
+function standingKey_(id) { return orderKey_('W:' + id); }
+function standingLink_(s, extra) {
+  return SITE_URL + '/weekly.html?s=' + encodeURIComponent(s.id) + '&k=' + standingKey_(s.id) + (s.lang === 'es' ? '&lang=es' : '') + (extra || '');
+}
+
+/** After an order is paid: start the weekly order and/or Friday reminders the customer asked for. */
+function followups_(o) {
+  if (o.standing_id === 'NEW') {
+    try { const st = createStanding_(o); if (st) standingMail_(st, 'started'); }
+    catch (e) {
+      console.error('weekly order for ' + o.id + ': ' + e);
+      const row = findRow_('Orders', 'id', o.id); if (row) update_('Orders', row._row, { standing_id: 'FAILED' });
+      adminAlert_('Weekly order not set up: #' + o.id, 'Order #' + o.id + ' (' + o.name + ') asked to repeat every week, but it couldn\'t be set up: ' + e + '\nThe order itself is paid and fine.');
+    }
+  }
+  if (o.remind === 'TRUE' && o.email) { try { upsertReminder_(o); } catch (e) { console.error('reminder for ' + o.id + ': ' + e); } }
+}
+
+function createStanding_(o) {
+  if (!o.stripe_payment_id) throw new Error('no card payment');
+  const pi = stripe_('get', 'payment_intents/' + o.stripe_payment_id);
+  const pm = typeof pi.payment_method === 'object' && pi.payment_method ? pi.payment_method.id : pi.payment_method;
+  const cus = typeof pi.customer === 'object' && pi.customer ? pi.customer.id : pi.customer;
+  if (!pm || !cus) throw new Error('the card wasn\'t saved');
+  const sl = slotOf_(o);
+  const id = 'W' + newId_();
+  append_('Standing', {
+    id: id, created_at: now_(), status: 'active', uid: o.uid, name: o.name, phone: o.phone, email: o.email, address: o.address, zip: o.zip,
+    lang: o.lang, items: o.items, weekday: sl ? weekdayOf_(sl.date) : weekday_(settings_().preferred_day || 'Tuesday'),
+    slot_start: sl ? sl.start : '', slot_end: sl ? sl.end : '', notes: o.notes, customer: cus, payment_method: pm,
+    first_order: o.id, last_date: sl ? sl.date : '', skip_date: '', noticed_date: '', failed_date: '',
+  });
+  const row = findRow_('Orders', 'id', o.id); if (row) update_('Orders', row._row, { standing_id: id });
+  o.standing_id = id;
+  return findRow_('Standing', 'id', id);
+}
+
+/** The next delivery date for a weekly order whose cutoff hasn't passed yet. */
+function nextStandingDate_(s, now) {
+  now = now || new Date();
+  const minDays = Number(settings_().min_days_ahead);
+  const first = Utilities.formatDate(new Date(now.getTime() + (isNaN(minDays) ? 1 : minDays) * 864e5), tz_(), 'yyyy-MM-dd');
+  let d = addDays_(first, (Number(s.weekday) - weekdayOf_(first) + 7) % 7);
+  while (pastCutoff_(d, now)) d = addDays_(d, 7);
+  return d;
+}
+/** Weekly orders are placed and charged from 3 hours before the cutoff (Saturday ~9pm). */
+function chargeFrom_(d) {
+  const c = cutoffOf_(d), t = c.time.split(':').map(Number);
+  const m = Math.max(0, t[0] * 60 + t[1] - 180);
+  return c.date + ' ' + ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
+}
+
+/** Runs every hour. */
+function standingTick_(now) {
+  now = now || new Date();
+  const at = Utilities.formatDate(now, tz_(), 'yyyy-MM-dd HH:mm');
+  const out = { charged: 0, skipped: 0, failed: 0 };
+  readAll_('Standing').filter(function (s) { return s.status === 'active'; }).forEach(function (s) {
+    try {
+      const d = nextStandingDate_(s, now);
+      if (at < chargeFrom_(d) || String(s.last_date || '') >= d) return;
+      if (s.skip_date === d) { update_('Standing', s._row, { last_date: d }); out.skipped++; return; }
+      out[placeStanding_(s, d)]++;
+    } catch (e) { console.error('weekly ' + s.id + ': ' + e); }
+  });
+  return out;
+}
+
+/** Orders and charges one week of a weekly order. Returns 'charged' or 'failed'. */
+function placeStanding_(s, d) {
+  update_('Standing', s._row, { last_date: d }); // claimed first, so a retry can never charge twice
+  const active = {};
+  readAll_('Products').forEach(function (p) { if (isOn_(p.active)) active[p.id] = true; });
+  let items = [];
+  try { items = JSON.parse(s.items || '[]'); } catch (e) {}
+  items = items.filter(function (l) { return active[l.id]; }).map(function (l) { return { product_id: l.id, quantity: l.qty }; });
+  if (!items.length) { standingMail_(s, 'gone', d); return 'failed'; }
+  const q = price_({ items: items }, '');
+  const id = newId_();
+  let label = '';
+  withLock_(function () {
+    const open = readAll_('Slots').filter(function (x) { return x.date === d && isOn_(x.active) && Number(x.capacity) - Number(x.booked || 0) > 0; })
+      .sort(function (a, b) { return a.start.localeCompare(b.start); });
+    const sl = open.filter(function (x) { return x.start === s.slot_start; })[0] || open[0];
+    if (!sl) return;
+    update_('Slots', sl._row, { booked: Number(sl.booked || 0) + 1 });
+    label = dateLabel_(sl.date) + ', ' + time12_(sl.start) + '–' + time12_(sl.end);
+    append_('Orders', {
+      id: id, created_at: now_(), status: 'pending_payment', account_type: 'weekly', uid: s.uid,
+      name: s.name, phone: s.phone, email: s.email, address: s.address, zip: s.zip, address_check: 'weekly', lang: s.lang,
+      product_id: q.lines.map(function (l) { return l.id; }).join(','), product_name: q.summary, quantity: q.qty,
+      items: JSON.stringify(q.lines.map(function (l) { return { id: l.id, name: l.name, qty: l.qty, unit_cents: l.unit_cents }; })),
+      slot_id: sl.id, slot_label: label, discount_code: '', subtotal_cents: q.subtotal, discount_cents: 0, total_cents: q.total,
+      notes: s.notes, email_sent: 'FALSE', text_queued: 'FALSE', standing_id: s.id,
+    });
+  });
+  if (!label) { standingMail_(s, 'full', d); return 'failed'; }
+  try {
+    const pi = stripe_('post', 'payment_intents', {
+      'amount': String(q.total), 'currency': 'usd', 'customer': s.customer, 'payment_method': s.payment_method,
+      'off_session': 'true', 'confirm': 'true', 'description': q.summary + ' (weekly order #' + id + '), delivery ' + label,
+      'metadata[order_id]': id, 'metadata[standing_id]': s.id, 'receipt_email': s.email,
+    });
+    const row = findRow_('Orders', 'id', id); if (row) update_('Orders', row._row, { stripe_payment_id: pi.id });
+    if (pi.status === 'succeeded') {
+      finalize_(id);
+      try { sendNotifications_(id); } catch (e) { console.error('notify ' + id + ': ' + e); }
+      if (s.failed_date) update_('Standing', s._row, { failed_date: '' });
+      return 'charged';
+    }
+    if (pi.status === 'processing') return 'charged'; // the 10-minute check finishes it
+    try { stripe_('post', 'payment_intents/' + pi.id + '/cancel', {}); } catch (e) {}
+    throw new Error('the bank wanted the customer to confirm (' + pi.status + ')');
+  } catch (e) {
+    releaseOrder_(id, 'expired');
+    update_('Standing', s._row, { failed_date: d });
+    standingMail_(s, 'declined', d);
+    adminAlert_('Weekly order not charged: ' + s.name, 'This week\'s weekly order for ' + s.name + ' (' + q.summary + ', ' + label + ') couldn\'t be charged: ' + e.message +
+      '\nWe emailed them a link to order this week themselves. Nothing was charged and the delivery time is free.');
+    return 'failed';
+  }
+}
+
+/** Thursday (two days before the cutoff), at the nightly hour: "Your bread this week… Skip / Manage". */
+function standingNotices_(now) {
+  now = now || new Date();
+  const today = Utilities.formatDate(now, tz_(), 'yyyy-MM-dd');
+  let sent = 0;
+  readAll_('Standing').filter(function (s) { return s.status === 'active'; }).forEach(function (s) {
+    try {
+      const d = nextStandingDate_(s, now);
+      if (today < addDays_(cutoffOf_(d).date, -2) || s.noticed_date === d || s.skip_date === d || String(s.last_date || '') >= d) return;
+      standingMail_(s, 'notice', d);
+      update_('Standing', s._row, { noticed_date: d });
+      sent++;
+    } catch (e) { console.error('weekly notice ' + s.id + ': ' + e); }
+  });
+  return sent;
+}
+
+/** The weekly order as the manage page shows it, with today's prices. */
+function standingPublic_(s) {
+  const now = new Date();
+  let d = nextStandingDate_(s, now);
+  if (String(s.last_date || '') > d) d = s.last_date; // the first order can be for a later week: that's "this week" until it's delivered
+  const prods = {};
+  readAll_('Products').forEach(function (p) { if (isOn_(p.active)) prods[p.id] = p; });
+  let items = [];
+  try { items = JSON.parse(s.items || '[]'); } catch (e) {}
+  const lines = items.map(function (l) {
+    const p = prods[l.id];
+    return { id: l.id, name: p ? (s.lang === 'es' && p.name_es ? p.name_es : p.name) : l.name, qty: Number(l.qty), unit_cents: p ? Math.round(Number(p.price_cents)) : 0, available: !!p };
+  });
+  const total = lines.reduce(function (t, l) { return t + (l.available ? l.unit_cents * l.qty : 0); }, 0);
+  let thisWeek = null, weekDone = false;
+  if (String(s.last_date || '') >= d) { // this week is already decided: ordered, or skipped / cancelled / declined
+    const o = readAll_('Orders').filter(function (x) { return x.standing_id === s.id && (x.status === 'paid' || x.status === 'delivered'); }).pop();
+    if (o && String(o.slot_label).indexOf(dateLabel_(d)) === 0) thisWeek = { id: o.id, link: orderLink_(o), label: o.slot_label };
+    else weekDone = true;
+  }
+  return {
+    id: s.id, status: s.status, first_name: String(s.name || '').split(' ')[0], address: s.address, zip: s.zip, email: s.email,
+    items: lines, total_cents: total, weekday: Number(s.weekday), start: s.slot_start, end: s.slot_end,
+    time_label: time12_(s.slot_start) + '–' + time12_(s.slot_end),
+    next_date: d, next_label: dateLabel_(d), charge_label: cutoffLabel_(d), skipping: s.skip_date === d, this_week: thisWeek, week_done: weekDone,
+    following_label: dateLabel_(addDays_(d, 7)),
+    failed: !!s.failed_date,
+    times: weeklyTimes_().map(function (t) { return { weekday: t.weekday, start: t.start, end: t.end, label: time12_(t.start) + '–' + time12_(t.end) }; }),
+  };
+}
+function standingFromKey_(req) {
+  const s = findRow_('Standing', 'id', String(req.id || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase());
+  if (!s || !req.key || String(req.key) !== standingKey_(s.id)) throw new Error('That link didn\'t work. Open the link in one of your weekly order emails.');
+  return s;
+}
+function standingView(req) { return standingPublic_(standingFromKey_(req)); }
+function standingUpdate(req) {
+  const s = standingFromKey_(req), op = String(req.op || '');
+  if (s.status === 'cancelled') throw new Error('This weekly order was cancelled. You can start a new one at checkout.');
+  let d = nextStandingDate_(s, new Date());
+  if (String(s.last_date || '') > d) d = s.last_date;
+  const patch = {};
+  if (op === 'skip') {
+    if (String(s.last_date || '') >= d) throw new Error('This week\'s bread is already ordered. You can still cancel it from its order page until Saturday night.');
+    patch.skip_date = d;
+  } else if (op === 'unskip') patch.skip_date = '';
+  else if (op === 'pause') patch.status = 'paused';
+  else if (op === 'resume') patch.status = 'active';
+  else if (op === 'cancel') patch.status = 'cancelled';
+  else if (op === 'time') {
+    const t = weeklyTimes_().filter(function (x) { return x.start === hhmm_(req.start) && x.weekday === Number(req.weekday); })[0];
+    if (!t) throw new Error('That delivery time isn\'t available.');
+    patch.weekday = t.weekday; patch.slot_start = t.start; patch.slot_end = t.end;
+  } else throw new Error('Unknown change.');
+  update_('Standing', s._row, patch);
+  const after = findRow_('Standing', 'id', s.id);
+  if (op === 'cancel' || op === 'pause' || op === 'resume') {
+    adminAlert_('Weekly order ' + { cancel: 'cancelled', pause: 'paused', resume: 'resumed' }[op] + ': ' + s.name,
+      s.name + ' ' + { cancel: 'cancelled', pause: 'paused', resume: 'resumed' }[op] + ' their weekly order (' + orderText_({ items: s.items }) + ').');
+  }
+  return standingPublic_(after);
+}
+
+/** Emails about a weekly order, in the customer's language. */
+function standingMail_(s, kind, d) {
+  if (!s.email) return false;
+  const es = s.lang === 'es', T = function (en, sp) { return es ? sp : en; };
+  const biz = settings_().business_name || 'Miel', first = String(s.name || '').split(' ')[0];
+  const v = standingPublic_(s);
+  const what = v.items.filter(function (l) { return l.available; }).map(function (l) { return l.qty + ' × ' + l.name; }).join(', ');
+  const day = d ? (es ? esLabel_(dateLabel_(d)) : dateLabel_(d)) : '';
+  const time = es ? esLabel_(v.time_label) : v.time_label;
+  const manage = standingLink_(s), skip = standingLink_(s, '&do=skip');
+  const order = SITE_URL + '/?again=' + encodeURIComponent(v.items.filter(function (l) { return l.available; }).map(function (l) { return l.id + ':' + l.qty; }).join(',')) + (es ? '&lang=es' : '');
+  let subject, lines, buttons, cap, heading;
+  if (kind === 'started') {
+    cap = T('Weekly order', 'Pedido semanal'); heading = T('Your bread, every week.', 'Tu pan, cada semana.');
+    subject = biz + T(': your weekly order is set', ': tu pedido semanal está listo');
+    lines = [T('Every week, ', 'Cada semana, ') + '<b>' + htmlEsc_(what) + '</b>' + T(', delivered ', ', entregado ') + htmlEsc_(time) + '.',
+      T('On Thursday we email you so you can skip that week. If you don\'t, we charge your card on Saturday night at that week\'s prices.',
+        'Los jueves te mandamos un correo para que puedas saltarte esa semana. Si no, cobramos tu tarjeta el sábado en la noche con los precios de esa semana.'),
+      T('You can skip a week, pause or cancel anytime.', 'Puedes saltarte una semana, pausar o cancelar cuando quieras.')];
+    buttons = [{ label: T('Manage your weekly order', 'Administrar tu pedido semanal'), url: manage }];
+  } else if (kind === 'notice') {
+    cap = T('Weekly order', 'Pedido semanal'); heading = T('Your bread this week', 'Tu pan de esta semana');
+    subject = biz + T(': your bread for ', ': tu pan para el ') + day;
+    lines = ['<b>' + htmlEsc_(what) + '</b> · ' + money_(v.total_cents), T('Arrives ', 'Llega el ') + htmlEsc_(day) + ', ' + htmlEsc_(time) + '.',
+      T('We\'ll charge your card on Saturday night. Not this week? Skip it before then.', 'Cobraremos tu tarjeta el sábado en la noche. ¿Esta semana no? Sáltala antes.')];
+    buttons = [{ label: T('Skip this week', 'Saltar esta semana'), url: skip }, { label: T('Manage', 'Administrar'), url: manage, light: true }];
+  } else if (kind === 'declined') {
+    cap = T('Weekly order', 'Pedido semanal'); heading = T('We couldn\'t charge your card', 'No pudimos cobrar tu tarjeta');
+    subject = biz + T(': this week\'s bread wasn\'t ordered', ': no se hizo el pedido de esta semana');
+    lines = [T('Your card was declined for this week\'s weekly order (' + what + ', ' + day + '), so nothing was charged and no bread was ordered.',
+               'Tu tarjeta fue rechazada para el pedido semanal de esta semana (' + what + ', ' + day + '), así que no se cobró nada ni se hizo el pedido.'),
+      T('You can still order this week yourself until Saturday at midnight. To keep your weekly order going with another card, start a new weekly order at checkout and cancel this one.',
+        'Todavía puedes pedir esta semana hasta el sábado a medianoche. Para seguir con tu pedido semanal con otra tarjeta, empieza uno nuevo al pagar y cancela este.')];
+    buttons = [{ label: T('Order this week', 'Pedir esta semana'), url: order }, { label: T('Manage', 'Administrar'), url: manage, light: true }];
+  } else if (kind === 'full') {
+    cap = T('Weekly order', 'Pedido semanal'); heading = T('We\'re full this week', 'Esta semana estamos llenos');
+    subject = biz + T(': no delivery this week', ': sin entrega esta semana');
+    lines = [T('Every delivery time on ' + day + ' is full, so we didn\'t order or charge anything this week. Your weekly order continues next week.',
+               'Todos los horarios del ' + day + ' están llenos, así que esta semana no se pidió ni se cobró nada. Tu pedido semanal sigue la próxima semana.')];
+    buttons = [{ label: T('Manage', 'Administrar'), url: manage }];
+  } else if (kind === 'gone') {
+    cap = T('Weekly order', 'Pedido semanal'); heading = T('Your breads aren\'t on the menu', 'Tus panes no están en el menú');
+    subject = biz + T(': your weekly order needs a look', ': revisa tu pedido semanal');
+    lines = [T('The breads in your weekly order aren\'t on the menu this week, so nothing was ordered or charged.',
+               'Los panes de tu pedido semanal no están en el menú esta semana, así que no se pidió ni se cobró nada.')];
+    buttons = [{ label: T('See this week\'s bread', 'Ver el pan de esta semana'), url: SITE_URL + (es ? '/?lang=es' : '/') }];
+  } else return false;
+  const text = (T('Hi ', 'Hola ') + first + ',\n\n') + lines.map(function (x) { return x.replace(/<[^>]+>/g, ''); }).join('\n\n') + '\n\n' +
+    buttons.map(function (b) { return b.label + ': ' + b.url; }).join('\n');
+  return customerMail_(s.email, subject, text, simpleHtml_(es, cap, heading, lines, buttons), s.lang);
+}
+
+/* ===================== Friday reminders ===================== */
+// Ticked "Remind me on Fridays" at checkout. The day before the cutoff, anyone who hasn't ordered
+// for that week gets one email with "Order the same again", and an off switch.
+
+function reminderKey_(email) { return orderKey_('R:' + String(email || '').trim().toLowerCase()); }
+function reminderLink_(email, lang) {
+  return SITE_URL + '/reminders.html?e=' + encodeURIComponent(String(email).toLowerCase()) + '&k=' + reminderKey_(email) + (lang === 'es' ? '&lang=es' : '');
+}
+function upsertReminder_(o) {
+  const email = String(o.email).trim().toLowerCase();
+  const row = findRow_('Reminders', 'email', email);
+  const patch = { email: email, status: 'on', name: o.name, lang: o.lang, items: o.items, uid: o.uid };
+  if (row) update_('Reminders', row._row, patch); else { patch.created_at = now_(); patch.last_sent = ''; append_('Reminders', patch); }
+}
+function fridayReminders_(now) {
+  now = now || new Date();
+  const today = Utilities.formatDate(now, tz_(), 'yyyy-MM-dd');
+  const d = nextStandingDate_({ weekday: weekday_(settings_().preferred_day || 'Tuesday') }, now);
+  if (today !== addDays_(cutoffOf_(d).date, -1)) return 0;
+  const slots = {};
+  readAll_('Slots').forEach(function (x) { slots[x.id] = x; });
+  const ordered = {}, weekly = {};
+  readAll_('Orders').forEach(function (o) {
+    if ((o.status === 'paid' || o.status === 'pending_payment') && slots[o.slot_id] && slots[o.slot_id].date === d) ordered[String(o.email).toLowerCase()] = true;
+  });
+  readAll_('Standing').forEach(function (s) { if (s.status === 'active') weekly[String(s.email).toLowerCase()] = true; });
+  const prods = {};
+  readAll_('Products').forEach(function (p) { if (isOn_(p.active)) prods[p.id] = p; });
+  let sent = 0;
+  readAll_('Reminders').filter(function (r) { return r.status === 'on' && r.last_sent !== d; }).forEach(function (r) {
+    try {
+      if (ordered[r.email] || weekly[r.email]) return;
+      const es = r.lang === 'es', T = function (en, sp) { return es ? sp : en; };
+      let items = [];
+      try { items = JSON.parse(r.items || '[]'); } catch (e) {}
+      items = items.filter(function (l) { return prods[l.id]; });
+      const what = items.map(function (l) { return l.qty + ' × ' + (es && prods[l.id].name_es ? prods[l.id].name_es : prods[l.id].name); }).join(', ');
+      const again = SITE_URL + '/?again=' + encodeURIComponent(items.map(function (l) { return l.id + ':' + l.qty; }).join(',')) + (es ? '&lang=es' : '');
+      const home = SITE_URL + (es ? '/?lang=es' : '/'), off = reminderLink_(r.email, r.lang);
+      const day = es ? esLabel_(dateLabel_(d)) : dateLabel_(d), first = String(r.name || '').split(' ')[0];
+      const lines = [T('Orders for ' + day + ' close tomorrow (Saturday) at midnight.', 'Los pedidos para el ' + day + ' cierran mañana (sábado) a medianoche.'),
+        what ? T('Last time you had <b>' + htmlEsc_(what) + '</b>.', 'La última vez pediste <b>' + htmlEsc_(what) + '</b>.') : ''];
+      const buttons = (what ? [{ label: T('Order the same again', 'Pedir lo mismo'), url: again }, { label: T('Choose bread', 'Elegir pan'), url: home, light: true }]
+                            : [{ label: T('Order bread', 'Pedir pan'), url: home }]);
+      const foot = T('You asked for a Friday reminder. <a href="' + off + '" style="color:' + E_.muted + '">Turn these off</a>.',
+                     'Pediste un recordatorio los viernes. <a href="' + off + '" style="color:' + E_.muted + '">Desactivarlos</a>.');
+      const ok = customerMail_(r.email, (settings_().business_name || 'Miel') + T(': order by tomorrow for ', ': pide antes de mañana para el ') + day,
+        T('Hi ', 'Hola ') + first + ',\n\n' + lines.filter(Boolean).map(function (x) { return x.replace(/<[^>]+>/g, ''); }).join('\n') + '\n\n' +
+        buttons.map(function (b) { return b.label + ': ' + b.url; }).join('\n') + '\n\n' + T('Turn off Friday reminders: ', 'Desactivar los recordatorios: ') + off,
+        simpleHtml_(es, T('Friday reminder', 'Recordatorio'), T('Bread for ', 'Pan para el ') + htmlEsc_(day) + '?', lines, buttons, foot), r.lang);
+      if (ok) { update_('Reminders', r._row, { last_sent: d }); sent++; }
+    } catch (e) { console.error('reminder ' + r.email + ': ' + e); }
+  });
+  return sent;
+}
+function reminderFromKey_(req) {
+  const email = String(req.email || '').trim().toLowerCase();
+  if (!email || !req.key || String(req.key) !== reminderKey_(email)) throw new Error('That link didn\'t work. Use the link at the bottom of a reminder email.');
+  return email;
+}
+function reminderGet(req) {
+  const email = reminderFromKey_(req), r = findRow_('Reminders', 'email', email);
+  return { email: email, on: !!r && r.status === 'on' };
+}
+function reminderSet(req) {
+  const email = reminderFromKey_(req), r = findRow_('Reminders', 'email', email);
+  if (r) update_('Reminders', r._row, { status: req.on ? 'on' : 'off' });
+  else if (req.on) append_('Reminders', { email: email, created_at: now_(), status: 'on', name: '', lang: req.lang === 'es' ? 'es' : 'en', items: '', last_sent: '' });
+  return { email: email, on: !!req.on };
+}
+
+/** A short customer email in the same style as the order emails. */
+function simpleHtml_(es, cap, heading, lines, buttons, foot) {
+  const st = settings_(), c = contactInfo_();
+  const btn = function (b) {
+    return '<a href="' + htmlEsc_(b.url) + '" style="display:inline-block;margin:6px 8px 0 0;' + (b.light
+      ? 'background:#ffffff;color:' + E_.deep + ';border:1px solid ' + E_.deep + ';'
+      : 'background:' + E_.deep + ';color:#ffffff;border:1px solid ' + E_.deep + ';') +
+      'text-decoration:none;font:500 13px ' + E_.sans + ';letter-spacing:.12em;text-transform:uppercase;padding:13px 22px;border-radius:3px">' + htmlEsc_(b.label) + '</a>';
+  };
+  const contact = es ? '¿Preguntas? Solo responde a este correo' + (c.phone ? ', o escribe o llama a ' + htmlEsc_(c.name || 'nosotros') + ' al ' + htmlEsc_(c.phone_pretty) : '') + '.'
+                     : 'Questions? Just reply to this email' + (c.phone ? ', or text or call ' + htmlEsc_(c.name || 'us') + ' at ' + htmlEsc_(c.phone_pretty) : '') + '.';
+  return '<!doctype html><html lang="' + (es ? 'es' : 'en') + '"><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<link href="https://fonts.googleapis.com/css2?family=Forum&family=Mulish:wght@400;500;600;700&display=swap" rel="stylesheet"></head>' +
+    '<body style="margin:0;padding:0;background:' + E_.linen + '"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' + E_.linen + '"><tr><td align="center" style="padding:28px 12px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">' +
+    '<tr><td align="center" style="padding:0 0 18px"><a href="' + SITE_URL + '"><img src="' + SITE_URL + '/img/email/miel-wordmark.png" width="120" alt="' + htmlEsc_(st.business_name || 'Miel') + '" style="display:block;width:120px;height:auto;border:0"></a></td></tr>' +
+    '<tr><td style="background:' + E_.paper + ';border:1px solid ' + E_.rule + ';border-top:3px solid ' + E_.teal + ';border-radius:10px;padding:26px 28px">' +
+    '<div style="font:600 11px/1.4 ' + E_.sans + ';letter-spacing:.22em;text-transform:uppercase;color:' + E_.muted + '">' + htmlEsc_(cap) + '</div>' +
+    '<div style="font:32px/1.1 ' + E_.serif + ';color:' + E_.ink + ';margin:8px 0 10px">' + heading + '</div>' +
+    lines.filter(Boolean).map(function (l) { return '<p style="margin:0 0 10px;font:15px/1.55 ' + E_.sans + ';color:' + E_.ink + '">' + l + '</p>'; }).join('') +
+    '<div style="margin:12px 0 4px">' + buttons.map(btn).join('') + '</div>' +
+    '<p style="margin:18px 0 0;font:14px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + contact + '</p></td></tr>' +
+    '<tr><td align="center" style="padding:18px 0 0;font:12px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + (foot ? foot + '<br>' : '') +
+    htmlEsc_(st.business_name || 'Miel') + (es ? ' · Masa madre, entregada en los Hamptons · East Hampton, NY' : ' · Sourdough, delivered in the Hamptons · East Hampton, NY') + '</td></tr>' +
     '</table></td></tr></table></body></html>';
 }
