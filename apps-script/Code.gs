@@ -1450,6 +1450,15 @@ function publishMenu() {
     throw err;
   }
   props.setProperties({ MENU_HASH: hash, MENU_DAY: today });
+  // The sitemap (what Google reads to find the pages) lists one page per bread: republish it when the breads change.
+  try {
+    const ids = JSON.parse(body).products.map(function (p) { return p.id; });
+    if (ids.join(',') !== props.getProperty('SITEMAP_IDS')) {
+      githubPut_('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n <url><loc>' + SITE_URL + '/</loc></url>\n' +
+        ids.map(function (id) { return ' <url><loc>' + SITE_URL + '/product.html?bread=' + encodeURIComponent(id) + '</loc></url>\n'; }).join('') + '</urlset>\n', 'Update sitemap');
+      props.setProperty('SITEMAP_IDS', ids.join(','));
+    }
+  } catch (err) { console.error('sitemap: ' + err); }
   return 'published';
 }
 
