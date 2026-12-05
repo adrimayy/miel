@@ -7,8 +7,8 @@ export function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-import "./copy-email.js?v=2026-12-05a";
-import { getLang, esDates, addTerms } from "./i18n.js?v=2026-12-05a";
+import "./copy-email.js?v=2026-12-05b";
+import { getLang, esDates, addTerms } from "./i18n.js?v=2026-12-05b";
 
 export async function loadMenu() {
   return tidy(await fetchMenu());
@@ -23,7 +23,7 @@ const ES_NAMES = {
   "country-loaf": ["Pan de campo", "Masa madre blanca clásica."],
   "whole-wheat": ["Integral", "Masa madre de trigo integral."],
   "pepper-jack": ["Pepper Jack", "Masa madre con queso pepper jack."],
-  "cranberry-walnut": ["Arándano y nuez", "Masa madre con arándanos secos y nueces."],
+  "cranberry-walnut": ["Arándano y Nuez", "Masa madre con arándanos secos y nueces."],
 };
 function tidy(m) {
   const es = getLang() === "es";
@@ -50,7 +50,7 @@ async function fetchMenu() {
     if (res.ok) return await res.json();
   } catch (_) { /* fall through */ }
   // Before the first publish, ask the backend instead (slower).
-  const { api } = await import("./app.js?v=2026-12-05a");
+  const { api } = await import("./app.js?v=2026-12-05b");
   const [cat, slots] = await Promise.all([api("getCatalog"), api("getSlots")]);
   return { ...cat, slots };
 }
