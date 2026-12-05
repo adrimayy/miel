@@ -1132,6 +1132,7 @@ function publicOrder_(o) {
     items: orderItems_(o).map(function (l) { return { name: l.name, qty: l.qty }; }), summary: orderText_(o),
     slot_label: o.slot_label, total_cents: Number(o.total_cents), discount_code: o.discount_code,
     has_email: !!o.email, has_phone: !!o.phone, paid_by: paidOutside_(o) ? paidByName_(o) : '',
+    weekly: o.standing_id === 'NEW' || (/^W/.test(o.standing_id || '') && o.account_type !== 'weekly'), // the order that started a weekly order
   };
 }
 
@@ -1378,6 +1379,14 @@ function menu_() {
   m.slots = availableSlots_().map(function (s) {
     return { id: s.id, date: s.date, date_label: s.date_label, time_label: s.time_label, label: s.label, order_by: s.order_by, preferred: s.preferred };
   });
+  // The weekly schedule in plain data, so the pages can say "We deliver on Tuesday, 7–10am or 5–9pm" from Settings.
+  const days = [], st = settings_();
+  weeklyTimes_().forEach(function (t) {
+    let g = days.filter(function (x) { return x.weekday === t.weekday; })[0];
+    if (!g) days.push(g = { weekday: t.weekday, times: [] });
+    g.times.push({ start: t.start, end: t.end });
+  });
+  m.delivery = { days: days, cutoff_weekday: weekday_(st.order_cutoff_day || 'Saturday'), cutoff_time: hhmm_(st.order_cutoff_time || '23:59') };
   return m;
 }
 

@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06a"></script>
-<script type="module" src="js/cart.js?v=2026-12-06a"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06a">
+<script type="module" src="js/i18n.js?v=2026-12-06c"></script>
+<script type="module" src="js/cart.js?v=2026-12-06c"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06c">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -50,7 +50,7 @@
 
 <fieldset class="o-deliv">
   <legend>Delivery · Hamptons only</legend>
-  <p class="small muted" style="margin:4px 0 0">We deliver on Tuesday, 7–10am or 5–9pm. Orders close Saturday night, since the bread is made over Sunday and Monday.</p>
+  <p class="small muted" id="delivLine" style="margin:4px 0 0">We deliver on Tuesday, 7–10am or 5–9pm. Orders close Saturday night, since the bread is made over Sunday and Monday.</p>
   <p class="small muted" style="margin:6px 0 0">If no one's home, we'll leave it at your door. If we have to come back another time, redelivery is $5.</p>
   <label>Street address <input id="address" name="address-line1" autocomplete="shipping address-line1" placeholder="House number, street and town" enterkeyhint="next" required></label>
   <p id="addrMsg" class="small addr-msg" aria-live="polite" hidden></p>
@@ -123,15 +123,15 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-06a";
-import { getLang, t } from "./js/i18n.js?v=2026-12-06a";
+import { loadMenu, $, qs, esc, money, contactLine, deliveryText, setDeliveryText } from "./js/menu.js?v=2026-12-06c";
+import { getLang, t } from "./js/i18n.js?v=2026-12-06c";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-06a";
-import { haptic } from "./js/haptics.js?v=2026-12-06a";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06a";
-import { attachPlaces } from "./js/places.js?v=2026-12-06a";
-const appReady = import("./js/app.js?v=2026-12-06a");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-06c";
+import { haptic } from "./js/haptics.js?v=2026-12-06c";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06c";
+import { attachPlaces } from "./js/places.js?v=2026-12-06c";
+const appReady = import("./js/app.js?v=2026-12-06c");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -403,6 +403,7 @@ async function init() {
   const cat = await loadMenu();
   products = cat.products; slots = cat.slots; allowedZips = cat.allowed_zips; publishableKey = cat.stripe_publishable_key;
   maxQty = cat.max_quantity || 10;
+  { const dt = deliveryText(cat); if (dt) setDeliveryText($("delivLine"), dt.checkout); }
   { const t = contactLine(cat.contact); if (t) { $("contact").innerHTML = t; $("contact").hidden = false; } }
   // Links like order.html?bread=raisin&qty=2 (Instagram) put that bread in the order once.
   const want = qs("bread");
@@ -556,6 +557,7 @@ async function saveCardFor(on) {
   if (cardEls) { try { await cardEls.update({ setupFutureUsage: v }); cardSfu = on; } catch (_) { if (on) cardSfu = false; } }
   if (express && express.elements) { try { await express.elements.update({ setupFutureUsage: v }); expressSfu = on; } catch (_) { if (on) expressSfu = false; } }
 }
+const WEEKLY_OFF = "We couldn't set up the weekly order just now. Try again, or untick \"Deliver this every week\" to order just this once.";
 const repeat = (saved) => ({ weekly: $("weekly").checked && saved, save_card: saved, remind: !$("weekly").checked && $("remind").checked });
 $("weekly").addEventListener("change", () => { $("remindRow").hidden = $("weekly").checked; saveCardFor($("weekly").checked); });
 
@@ -574,6 +576,13 @@ async function payNow() {
   }
   if (!$("time").value) return payError("Pick a delivery time, or use \"None of these times work\".");
   if (!cardEls && lastTotal > 0) return payError("The card form is still loading. Try again in a second.");
+  // Weekly needs the card form set to save the card. If that didn't take, try once more; never place a
+  // one-time order for someone who asked for weekly.
+  if ($("weekly").checked && lastTotal > 0 && !cardSfu) {
+    paying = true; // a second tap while this runs must not start a second order
+    try { await saveCardFor(true); } finally { paying = false; }
+    if (!cardSfu) return payError(WEEKLY_OFF);
+  }
   paying = true; $("pay").disabled = true; msg("");
   busy("Checking your details…");
   let r = null;
@@ -588,7 +597,7 @@ async function payNow() {
     busy("Holding your delivery time…");
     if (user && $("saveProfile").checked) api("saveProfile", details()).catch(() => {});
     r = await api("createOrder", { ...details(), items: items(), slot_id: $("time").value, discount_code: $("code").value.trim(), lang: getLang(), ...repeat(cardSfu) });
-    remember(r, { has_phone: false, has_email: true });
+    remember(r, { has_phone: false, has_email: true, weekly: repeat(cardSfu).weekly && !r.free });
     if (r.free) return goToSuccess(r);
     busy("Processing payment…");
     const { error, paymentIntent } = await stripe.confirmPayment({
@@ -695,6 +704,7 @@ async function setupExpress() {
       let r = null;
       busy("Placing your order…");
       try {
+        if ($("weekly").checked && lastTotal > 0 && !expressSfu) throw new Error(WEEKLY_OFF);
         const { error: submitError } = await els.submit();
         if (submitError) throw submitError;
         const ship = ev.shippingAddress || {}, a = ship.address || {}, bill = ev.billingDetails || {};
@@ -704,7 +714,7 @@ async function setupExpress() {
           address: [a.line1, a.line2, a.city].filter(Boolean).join(", "), zip: String(a.postal_code || "").slice(0, 5),
           ...repeat(expressSfu),
         });
-        remember(r, { has_phone: false, has_email: true });
+        remember(r, { has_phone: false, has_email: true, weekly: repeat(expressSfu).weekly && !r.free });
         if (r.free) return goToSuccess(r);
         busy("Processing payment…");
         const { error, paymentIntent } = await stripe.confirmPayment({
