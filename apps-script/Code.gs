@@ -398,7 +398,12 @@ function saveProfile(req, user) {
 
 function myOrders(req, user) {
   requireUser_(user);
-  return readAll_('Orders').filter(function (o) { return o.uid === user.uid && o.status !== 'pending_payment'; })
+  // Also orders placed under their email without signing in (guest checkout, or paid by Zelle and made by your mom),
+  // but only once the sign-in has proven they own that email, so nobody can see someone else's orders.
+  const mine = user.emailVerified && user.email ? String(user.email).toLowerCase() : '';
+  return readAll_('Orders').filter(function (o) {
+    return o.status !== 'pending_payment' && (o.uid === user.uid || (!!mine && String(o.email || '').toLowerCase() === mine));
+  })
     .reverse().map(function (o) { const out = publicOrder_(o); out.key = orderKey_(o.id); return out; });
 }
 
