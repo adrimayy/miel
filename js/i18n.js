@@ -45,6 +45,9 @@ const ES = {
   "Sourdough · Free Hamptons delivery": "Masa madre · Entrega gratis en los Hamptons",
   "Bread, made slowly": "Pan, hecho con calma",
   "Why I bake": "Por qué hago pan",
+  "Your emails and maps": "Tus correos y mapas", "Language of the emails to you": "Idioma de los correos que te llegan",
+  "Customers always get emails and texts in their own language": "Los clientes siempre reciben correos y mensajes en su propio idioma",
+  "Delivery routes open in": "Las rutas de entrega se abren en",
   "None of these times work?": "¿Ningún horario te sirve?", "Ask for another day or time": "Pide otro día u horario", "None of these work?": "¿Ninguno te sirve?",
   "For example, Wednesday after 5pm": "Por ejemplo, miércoles después de las 5 p. m.",
   "We'll text or email you to arrange it. Nothing is charged until then. We use your name, phone, email and address from this page.":
