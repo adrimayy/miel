@@ -663,6 +663,7 @@ function needsNotify_(o) {
 function notify_(o) {
   followups_(o); // sets up a weekly order / Friday reminders the customer asked for
   const biz = settings_().business_name;
+  const osl = slotOf_(o), until = osl ? cutoffLabel_(osl.date) : '';
   const summary = orderText_(o) + ', delivered ' + o.slot_label + '. Total ' + money_(o.total_cents) + '.';
   const patch = {};
   if (o.email) {
@@ -671,12 +672,12 @@ function notify_(o) {
       ? customerMail_(o.email, biz + ': pedido #' + o.id + ' confirmado',
           '¡Gracias, ' + o.name + '!\n\nPedido #' + o.id + '\n' + localText_(o) + ', entrega ' + esLabel_(o.slot_label) + '. Total ' + money_(o.total_cents) + '.' +
           '\nEntrega en: ' + o.address + ', ' + o.zip + (o.discount_code ? '\nDescuento: ' + o.discount_code + ' (−' + money_(o.discount_cents) + ')' : '') +
-          '\n\nVer tu pedido: ' + orderLink_(o),
+          '\n\nVer, cambiar o cancelar tu pedido' + (until ? ' (hasta el ' + cutoffText_(until, true) + ')' : '') + ': ' + orderLink_(o),
           receiptHtml_(o, 'confirmed'), 'es')
       : customerMail_(o.email, biz + ': order #' + o.id + ' confirmed',
           'Thanks, ' + o.name + '!\n\nOrder #' + o.id + '\n' + summary + '\nDelivering to: ' + o.address + ', ' + o.zip +
           (o.discount_code ? '\nDiscount: ' + o.discount_code + ' (−' + money_(o.discount_cents) + ')' : '') +
-          '\n\nView your order: ' + orderLink_(o),
+          '\n\nView, change or cancel your order' + (until ? ' (until ' + cutoffText_(until) + ')' : '') + ': ' + orderLink_(o),
           receiptHtml_(o, 'confirmed'));
     patch.email_sent = ok ? 'TRUE' : 'FAILED';
   }
@@ -694,11 +695,13 @@ function notify_(o) {
   const admins = adminEmails_();
   if (admins.length) {
     const paid = 'Paid: ' + money_(o.total_cents) + (o.discount_code ? ' (code ' + o.discount_code + ')' : '');
-    tryMail_(admins.join(','), 'New order #' + o.id + ': ' + orderText_(o) + ', ' + o.slot_label,
+    o.weekly_tag = weeklyTag_(o);
+    const kind = o.account_type === 'weekly' ? 'Weekly order #' : /^New weekly/.test(o.weekly_tag) ? 'New weekly customer! Order #' : 'New order #';
+    tryMail_(admins.join(','), kind + o.id + ': ' + orderText_(o) + ', ' + o.slot_label,
       orderLines_(o) + '\n' + paid + '\nAccount: ' + o.account_type +
       (o.email ? '\n\nReply to this email to write to ' + o.name + ' directly.' : '') + '\n\nAll orders: ' + ADMIN_PAGE,
       o.email || '', // hitting Reply writes to the customer
-      htmlWrap_('New order #' + o.id, orderCardHtml_(o, false) +
+      htmlWrap_(kind + o.id, orderCardHtml_(o, false, o.account_type === 'weekly' ? { label: 'Text ' + String(o.name || '').split(' ')[0], text: '' } : null) +
         '<p style="margin:14px 0 0;color:#5A625C">' + htmlEsc_(paid) + (o.email ? ' · Hit Reply to write to ' + htmlEsc_(o.name.split(' ')[0]) + ' directly.' : '') + '</p>'));
   }
 }
@@ -754,12 +757,14 @@ function onWayText_(o) {
     : 'Hi ' + f + '! This is ' + sender_() + '. Your bread is on its way and will be there in about 15 minutes.';
 }
 /** An order as a little card with one-tap buttons. On the night-before list: "Text reminder" and "On my way" first. */
-function orderCardHtml_(o, deliveryDay) {
+function orderCardHtml_(o, deliveryDay, primary) {
   const biz = settings_().business_name || 'Miel';
   const btns = [];
   const solid = BTN_ + 'background:#1D6B73;color:#fff';
   if (o.phone) {
-    if (deliveryDay) {
+    if (primary) {
+      btns.push('<a href="' + smsLink_(o.phone, primary.text) + '" style="' + solid + '">' + htmlEsc_(primary.label) + '</a>');
+    } else if (deliveryDay) {
       btns.push('<a href="' + smsLink_(o.phone, reminderText_(o)) + '" style="' + solid + '">Text reminder</a>');
       btns.push('<a href="' + smsLink_(o.phone, onWayText_(o)) + '" style="' + BTN_ + '">Text "On my way"</a>');
     } else {
@@ -773,8 +778,9 @@ function orderCardHtml_(o, deliveryDay) {
   return '<div style="border:1px solid #E2D9C8;border-radius:10px;padding:12px 14px;margin:0 0 10px;background:#FBF8F2">' +
     '<div style="font-size:16px;font-weight:600">' + htmlEsc_(o.name) + ' · ' + htmlEsc_(orderText_(o)) + '</div>' +
     '<div style="color:#24302E;margin-top:2px">' + htmlEsc_(o.address) + ', ' + htmlEsc_(o.zip) + (deliveryDay ? '' : ' · ' + htmlEsc_(o.slot_label)) + '</div>' +
-    '<div style="color:#5A625C;font-size:14px;margin-top:2px">' + htmlEsc_(prettyPhone_(o.phone)) + (o.email ? ' · ' + htmlEsc_(o.email) : '') + ' · #' + htmlEsc_(o.id) +
+    '<div style="color:#5A625C;font-size:14px;margin-top:2px">' + htmlEsc_(prettyPhone_(o.phone)) + (o.email ? ' · ' + htmlEsc_(o.email) : '') + (o.id ? ' · #' + htmlEsc_(o.id) : '') +
       (o.lang === 'es' ? ' · <b style="color:#1D6B73">Habla español</b>' : '') + '</div>' +
+    (o.weekly_tag ? '<div style="margin-top:4px;font-size:14px;color:#1D6B73;font-weight:600">' + htmlEsc_(o.weekly_tag) + '</div>' : '') +
     (o.notes ? '<div style="margin-top:6px;padding:6px 10px;background:#F5EFE4;border-radius:6px">Note: ' + htmlEsc_(o.notes) + '</div>' : '') +
     '<div style="margin-top:8px">' + btns.join('') + '</div></div>';
 }
@@ -811,6 +817,43 @@ function requestCardHtml_(r) {
       (es ? ' · <b style="color:#1D6B73">Habla español</b>' : '') + '</div>' +
     (r.notes ? '<div style="margin-top:6px;padding:6px 10px;background:#F5EFE4;border-radius:6px">Note: ' + htmlEsc_(r.notes) + '</div>' : '') +
     '<div style="margin-top:8px">' + btns.join('') + '</div></div>';
+}
+/** "Weekly customer · every Tuesday" for the cards in your emails. */
+function weeklyTag_(o) {
+  const st = o.standing_id && /^W/.test(o.standing_id) ? findRow_('Standing', 'id', o.standing_id) : null;
+  if (!st) return '';
+  const day = WEEKDAYS_[Number(st.weekday)] || '';
+  const every = 'every ' + day.charAt(0).toUpperCase() + day.slice(1) + ', ' + time12_(st.slot_start) + '–' + time12_(st.slot_end);
+  if (o.account_type === 'weekly') return 'Weekly customer · ' + every;
+  return 'New weekly customer · repeats ' + every;
+}
+/** One of your alerts, as a card with Text / Call / Email buttons. intro is plain text. */
+function adminCardMail_(subject, title, intro, o, primary, extraText) {
+  const admins = adminEmails_();
+  if (!admins.length) return;
+  o.weekly_tag = o.weekly_tag || weeklyTag_(o);
+  const first = String(o.name || '').split(' ')[0];
+  primary = primary || { label: 'Text ' + first, text: '' }; // never a "thank-you" text for these
+  tryMail_(admins.join(','), subject,
+    intro + '\n\n' + orderLines_(o) + (o.slot_label ? o.slot_label + '\n' : '') + (extraText ? '\n' + extraText + '\n' : '') +
+    (o.email ? '\nReply to this email to write to ' + first + ' directly.' : '') + '\nAll orders: ' + ADMIN_PAGE,
+    o.email || '',
+    htmlWrap_(title, '<p style="margin:0 0 12px;color:#24302E;font-size:15px;line-height:1.5">' + htmlEsc_(intro).replace(/\n/g, '<br>') + '</p>' + orderCardHtml_(o, false, primary) +
+      (extraText ? '<p style="margin:10px 0 0;color:#5A625C">' + htmlEsc_(extraText) + '</p>' : '') +
+      (o.email ? '<p style="margin:10px 0 0;color:#5A625C">Hit Reply to write to ' + htmlEsc_(first) + ' directly.</p>' : '')));
+}
+/** A text from Lucy, in the customer's language. */
+function lucyText_(o, en, es) {
+  const c = contactInfo_(), biz = settings_().business_name || 'Miel', first = String(o.name || '').split(' ')[0], me = c.name || biz;
+  return o.lang === 'es' ? 'Hola ' + first + ', soy ' + me + ' de ' + biz + '. ' + es : 'Hi ' + first + ', this is ' + me + ' from ' + biz + '. ' + en;
+}
+/** "Saturday night (Dec 12)" → "Saturday night, Dec 12" / "sábado en la noche, 12 de dic" */
+function cutoffText_(label, es) {
+  const m = String(label || '').match(/^(\w+) (night|[\d:apm]+) \((\w+) (\d+)\)$/);
+  if (!m) return label;
+  if (!es) return m[1] + ' ' + m[2] + ', ' + m[3] + ' ' + m[4];
+  const d = { Sunday: 'domingo', Monday: 'lunes', Tuesday: 'martes', Wednesday: 'miércoles', Thursday: 'jueves', Friday: 'viernes', Saturday: 'sábado' }[m[1]] || m[1];
+  return d + ' ' + (m[2] === 'night' ? 'en la noche' : esLabel_(m[2])) + ', ' + m[4] + ' de ' + (ES_MO_[m[3]] || m[3]);
 }
 function htmlWrap_(title, inner) {
   return '<div style="max-width:560px;font:15px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#24302E">' +
@@ -882,7 +925,7 @@ function sendTomorrow_(date) {
       if (win !== lastSlot) { body += '\n' + win.toUpperCase() + '\n'; lastSlot = win; }
       body += orderLines_(o);
     });
-    body += '\nReminders went to ' + reminded + ' buyer(s) just now.\nAll orders: ' + ADMIN_PAGE;
+    body += '\nReminder emails went to ' + reminded + (reminded === 1 ? ' customer' : ' customers') + ' just now.\nAll orders: ' + ADMIN_PAGE;
     const texting = orders.filter(function (o) { return o.phone; });
     let html = (texting.length ? '<div style="background:#F5EFE4;border-left:3px solid #51A8B1;border-radius:6px;padding:12px 14px;margin:0 0 18px">' +
         '<div style="font-weight:600;margin-bottom:4px">Send tomorrow\'s reminder texts (' + texting.length + ')</div>' +
@@ -906,8 +949,8 @@ function sendTomorrow_(date) {
       }
       html += orderCardHtml_(o, true);
     });
-    html += '<p style="color:#5A625C;font-size:13px">Reminder emails went to ' + reminded + ' customer(s) just now.</p>';
-    tryMail_(admins.join(','), 'Tomorrow (' + dateLabel_(date) + '): ' + orders.length + ' deliveries' +
+    html += '<p style="color:#5A625C;font-size:13px">Reminder emails went to ' + reminded + (reminded === 1 ? ' customer' : ' customers') + ' just now.</p>';
+    tryMail_(admins.join(','), 'Tomorrow (' + dateLabel_(date) + '): ' + orders.length + (orders.length === 1 ? ' delivery' : ' deliveries') +
       (texting.length ? ' · send ' + texting.length + ' reminder text' + (texting.length === 1 ? '' : 's') : ''), body, '',
       htmlWrap_('Tomorrow · ' + dateLabel_(date), html));
   }
@@ -1496,13 +1539,23 @@ function breadPhoto_(id) {
   const img = first.replace(/\.(mp4|webm|mov)$/i, '.jpg');
   return /^https?:/.test(img) ? img : SITE_URL + '/' + img.replace(/^\//, '');
 }
-/** The order confirmation ("confirmed") or the night-before reminder ("tomorrow"), styled like mielhamptons.com. */
-function receiptHtml_(o, kind) {
+/** Customer emails styled like mielhamptons.com, all built on the same receipt:
+ *  confirmed · tomorrow (night before) · delivered · changed (new time) · cancelled · notice (weekly order, Thursday).
+ *  opt: { buttons: [{label, url, light}], cutoff: 'Saturday night (Dec 12)' } */
+function receiptHtml_(o, kind, opt) {
+  opt = opt || {};
   const e = htmlEsc_, st = settings_(), c = contactInfo_(), first = String(o.name || '').split(' ')[0];
   const es = o.lang === 'es', T = function (en, sp) { return es ? sp : en; };
   const slot = es ? esLabel_(o.slot_label) : o.slot_label;
   const lines = localItems_(o);
+  const weeklyCharge = o.account_type === 'weekly';
+  const standing = o.standing_id && /^W/.test(o.standing_id) ? findRow_('Standing', 'id', o.standing_id) : null;
+  const firstWeekly = !!standing && !weeklyCharge && kind === 'confirmed';
+  const sl = o.slot_id ? slotOf_(o) : null;
+  const cutoff = opt.cutoff || (sl ? cutoffLabel_(sl.date) : '');
+  const cutoffTxt = cutoffText_(cutoff, es);
   const cap = function (t) { return '<div style="font:600 11px/1.4 ' + E_.sans + ';letter-spacing:.22em;text-transform:uppercase;color:' + E_.muted + '">' + t + '</div>'; };
+  const p = function (t) { return '<p style="margin:0 0 6px;font:14px/1.6 ' + E_.sans + ';color:' + E_.ink + '">' + t + '</p>'; };
   const rows = lines.map(function (l) {
     const photo = breadPhoto_(l.id);
     return '<tr>' +
@@ -1517,56 +1570,107 @@ function receiptHtml_(o, kind) {
       '<td align="right" style="padding:3px 0;font:' + (strong ? '600 16px' : '14px') + ' ' + E_.sans + ';color:' + E_.ink + '">' + value + '</td></tr>';
   };
   const sub = Number(o.subtotal_cents) || lines.reduce(function (t, l) { return t + l.unit_cents * l.qty; }, 0);
+  const lastLabel = kind === 'cancelled' ? (Number(o.total_cents) ? T('Refunded', 'Reembolsado') : T('Total', 'Total'))
+    : kind === 'notice' ? T('Charged Saturday night', 'Se cobra el sábado en la noche') : T('Total paid', 'Total pagado');
   const totals = total('Subtotal', money_(sub)) +
     (Number(o.discount_cents) ? total(T('Discount', 'Descuento') + ' (' + e(o.discount_code) + ')', '−' + money_(o.discount_cents)) : '') +
-    total(T('Delivery', 'Entrega'), T('Free', 'Gratis')) + total(T('Total paid', 'Total pagado'), money_(o.total_cents), true);
+    total(T('Delivery', 'Entrega'), T('Free', 'Gratis')) + total(lastLabel, money_(o.total_cents), true);
   const phoneLink = c.phone ? '<a href="' + e(smsLink_(c.phone, '')) + '" style="color:' + E_.deep + '">' + e(c.phone_pretty) + '</a>' : '';
   const contact = es
     ? '¿Preguntas? Solo responde a este correo' + (c.phone ? ', o escribe o llama a ' + e(c.name || 'nosotros') + ' al ' + phoneLink : '') + '.'
     : 'Questions? Just reply to this email' + (c.phone ? ', or text or call ' + e(c.name || 'us') + ' at ' + phoneLink : '') + '.';
-  const done = kind === 'delivered';
-  const heading = done ? T('Enjoy, ', '¡Buen provecho, ') + e(first) + T('.', '!') :
-    kind === 'tomorrow' ? T('See you tomorrow, ', 'Nos vemos mañana, ') + e(first) + '.' : T('Thank you, ', 'Gracias, ') + e(first) + '.';
-  const intro = done
-    ? T('Your bread is at your door. Thank you for ordering from Miel. We hope you love it.',
-        'Tu pan ya está en tu puerta. Gracias por pedir a Miel. Esperamos que te encante.')
-    : kind === 'tomorrow'
-    ? T('Your bread is baked and arrives tomorrow. Won\'t be home? Reply to this email or text us so we can sort it out.',
-        'Tu pan ya está horneado y llega mañana. ¿No vas a estar? Responde a este correo o escríbenos para arreglarlo.')
-    : T('Your order is in. We bake on Sunday and Monday, and bring it to your door on Tuesday.',
-        'Recibimos tu pedido. Horneamos el domingo y el lunes, y lo llevamos a tu puerta el martes.');
-  const next = kind !== 'confirmed' ? '' :
-    '<tr><td style="padding:22px 28px 0">' + cap(T('What happens next', 'Qué sigue')) +
+  const id = o.id ? ' · #' + e(o.id) : '';
+  const K = {
+    confirmed: { cap: weeklyCharge ? T('Weekly order', 'Pedido semanal') + id : T('Order confirmed', 'Pedido confirmado') + id,
+      heading: weeklyCharge ? T('Your bread is ordered, ', 'Tu pan ya está pedido, ') + e(first) + T('.', '.') : T('Thank you, ', 'Gracias, ') + e(first) + '.',
+      intro: weeklyCharge ? T('This week\'s bread from your weekly order is paid. We bake on Sunday and Monday, and bring it to your door on Tuesday.',
+                              'El pan de esta semana de tu pedido semanal ya está pagado. Horneamos el domingo y el lunes, y lo llevamos a tu puerta el martes.')
+                          : T('Your order is in. We bake on Sunday and Monday, and bring it to your door on Tuesday.',
+                              'Recibimos tu pedido. Horneamos el domingo y el lunes, y lo llevamos a tu puerta el martes.'),
+      arrive: T('Arrives', 'Llega el'), preview: T('Order #', 'Pedido #') + e(o.id) + T(' · arriving ', ' · llega el ') + e(slot) },
+    tomorrow: { cap: T('Delivery tomorrow', 'Entrega mañana'), heading: T('See you tomorrow, ', 'Nos vemos mañana, ') + e(first) + '.',
+      intro: T('Your bread is baked and arrives tomorrow. Won\'t be home? We\'ll leave it at your door. Reply to this email or text us if anything changes.',
+               'Tu pan ya está horneado y llega mañana. ¿No vas a estar? Lo dejamos en tu puerta. Responde a este correo o escríbenos si algo cambia.'),
+      arrive: T('Arrives', 'Llega el'), preview: T('Arriving ', 'Llega el ') + e(slot) },
+    delivered: { cap: T('Delivered', 'Entregado') + id, heading: T('Enjoy, ', '¡Buen provecho, ') + e(first) + T('.', '!'),
+      intro: T('Your bread is at your door. Thank you for ordering from Miel. We hope you love it.', 'Tu pan ya está en tu puerta. Gracias por pedir a Miel. Esperamos que te encante.'),
+      arrive: T('Delivered', 'Entregado el'), preview: T('Delivered · order #', 'Entregado · pedido #') + e(o.id) },
+    changed: { cap: T('New delivery time', 'Nuevo horario') + id, heading: T('See you then, ', 'Nos vemos entonces, ') + e(first) + '.',
+      intro: T('Your delivery time is changed. Everything else about your order stays the same.', 'Cambiamos tu horario de entrega. Todo lo demás de tu pedido sigue igual.'),
+      arrive: T('Now arrives', 'Ahora llega el'), preview: T('Now arriving ', 'Ahora llega el ') + e(slot) },
+    cancelled: { cap: T('Cancelled', 'Cancelado') + id, heading: T('Your order is cancelled.', 'Tu pedido quedó cancelado.'),
+      intro: Number(o.total_cents) ? T('We refunded ' + money_(o.total_cents) + ' to your card. It usually shows up in 5 to 10 business days. We hope to bake for you another week.',
+                                       'Te reembolsamos ' + money_(o.total_cents) + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles. Esperamos hornear para ti otra semana.')
+                                   : T('We hope to bake for you another week.', 'Esperamos hornear para ti otra semana.'),
+      arrive: T('Was for', 'Era para el'), preview: T('Order #', 'Pedido #') + e(o.id) + T(' cancelled', ' cancelado') },
+    notice: { cap: T('Your weekly order', 'Tu pedido semanal'), heading: T('Your bread for ', 'Tu pan para el ') + e(slot.replace(/, [^,]*$/, '')),
+      intro: T('Here\'s what\'s coming. We\'ll charge your card Saturday night. Not this week? Skip it before then, nothing else to do.',
+               'Esto es lo que viene. Cobraremos tu tarjeta el sábado en la noche. ¿Esta semana no? Sáltala antes, no tienes que hacer nada más.'),
+      arrive: T('Arrives', 'Llega el'), preview: T('Arriving ', 'Llega el ') + e(slot) + T(' · skip by Saturday night', ' · sáltala antes del sábado en la noche') },
+  }[kind];
+  // Extra sections
+  let extra = '';
+  if (kind === 'confirmed' && !weeklyCharge) {
+    extra += '<tr><td style="padding:22px 28px 0">' + cap(T('What happens next', 'Qué sigue')) +
       '<ol style="margin:8px 0 0;padding-left:20px;font:14px/1.6 ' + E_.sans + ';color:' + E_.ink + '">' +
       T('<li>Your loaves are made over Sunday and Monday.</li><li>The evening before, we email you a reminder.</li>' +
         '<li>We deliver to your door <span style="white-space:nowrap">' + e(slot) + '</span>.</li>',
         '<li>Tus panes se hacen entre domingo y lunes.</li><li>La noche anterior te mandamos un recordatorio por correo.</li>' +
         '<li>Lo entregamos en tu puerta el <span style="white-space:nowrap">' + e(slot) + '</span>.</li>') + '</ol></td></tr>';
+  }
+  if (firstWeekly) {
+    const every = T('every ', 'cada ') + (es ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] : WEEKDAYS_.map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }))[Number(standing.weekday)] +
+      ', ' + (es ? esLabel_(time12_(standing.slot_start) + '–' + time12_(standing.slot_end)) : time12_(standing.slot_start) + '–' + time12_(standing.slot_end));
+    extra += '<tr><td style="padding:22px 28px 0"><div style="background:' + E_.linen + ';border-radius:6px;padding:14px 16px">' + cap(T('Every week', 'Cada semana')) +
+      '<p style="margin:6px 0 6px;font:14px/1.6 ' + E_.sans + ';color:' + E_.ink + '">' +
+      T('This order repeats <b>' + e(every) + '</b>. Each Thursday we email you first so you can skip that week; otherwise we charge your card Saturday night.',
+        'Este pedido se repite <b>' + e(every) + '</b>. Cada jueves te escribimos antes para que puedas saltarte esa semana; si no, cobramos tu tarjeta el sábado en la noche.') + '</p>' +
+      '<a href="' + e(standingLink_(standing)) + '" style="font:600 14px ' + E_.sans + ';color:' + E_.deep + '">' + T('Skip, pause or cancel anytime', 'Saltar, pausar o cancelar cuando quieras') + '</a></div></td></tr>';
+  } else if (weeklyCharge && standing && kind !== 'notice') {
+    extra += '<tr><td style="padding:18px 28px 0;font:14px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + T('From your weekly order. ', 'De tu pedido semanal. ') +
+      '<a href="' + e(standingLink_(standing)) + '" style="color:' + E_.deep + '">' + T('Manage it', 'Administrarlo') + '</a></td></tr>';
+  }
+  if ((kind === 'confirmed' || kind === 'changed') && cutoff && sl && !pastCutoff_(sl.date)) {
+    extra += '<tr><td style="padding:18px 28px 0">' + p(T('Need to change something? You can change the time or cancel for a full refund until <b>' + e(cutoffTxt) + '</b> on your <a href="' + e(orderLink_(o)) + '" style="color:' + E_.deep + '">order page</a>.',
+      '¿Necesitas cambiar algo? Puedes cambiar el horario o cancelar con reembolso completo hasta el <b>' + e(cutoffTxt) + '</b> en la <a href="' + e(orderLink_(o)) + '" style="color:' + E_.deep + '">página de tu pedido</a>.')) + '</td></tr>';
+  }
+  const btn = function (b) {
+    return '<a href="' + e(b.url) + '" style="display:inline-block;margin:6px 4px 0;' + (b.light
+      ? 'background:#ffffff;color:' + E_.deep + ';border:1px solid ' + E_.deep + ';' : 'background:' + E_.deep + ';color:#ffffff;border:1px solid ' + E_.deep + ';') +
+      'text-decoration:none;font:500 13px ' + E_.sans + ';letter-spacing:.15em;text-transform:uppercase;padding:15px 26px;border-radius:3px">' + e(b.label) + '</a>';
+  };
+  const buttons = opt.buttons || ({
+    confirmed: [{ label: T('View your order', 'Ver tu pedido'), url: orderLink_(o) }],
+    tomorrow: [{ label: T('View your order', 'Ver tu pedido'), url: orderLink_(o) }],
+    changed: [{ label: T('View your order', 'Ver tu pedido'), url: orderLink_(o) }],
+    delivered: [{ label: T('Order again', 'Pedir de nuevo'), url: SITE_URL + '/?again=' + encodeURIComponent(lines.map(function (l) { return l.id + ':' + l.qty; }).join(',')) + (es ? '&lang=es' : '') },
+                { label: T('View this order', 'Ver este pedido'), url: orderLink_(o), light: true }],
+    cancelled: [{ label: T('Order again', 'Pedir de nuevo'), url: SITE_URL + (es ? '/?lang=es' : '/') }],
+  }[kind]) || [];
   return '<!doctype html><html lang="' + (es ? 'es' : 'en') + '"><head><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<link href="https://fonts.googleapis.com/css2?family=Forum&family=Mulish:wght@400;500;600;700&display=swap" rel="stylesheet"></head>' +
     '<body style="margin:0;padding:0;background:' + E_.linen + '">' +
-    '<div style="display:none;max-height:0;overflow:hidden">' + (done ? T('Delivered · order #', 'Entregado · pedido #') + e(o.id) : (kind === 'tomorrow' ? T('Arriving ', 'Llega el ') : T('Order #', 'Pedido #') + e(o.id) + T(' · arriving ', ' · llega el ')) + e(slot)) + '</div>' +
+    '<div style="display:none;max-height:0;overflow:hidden">' + K.preview + '</div>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' + E_.linen + '"><tr><td align="center" style="padding:28px 12px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">' +
     '<tr><td align="center" style="padding:0 0 18px"><a href="' + SITE_URL + '"><img src="' + SITE_URL + '/img/email/miel-wordmark.png" width="120" alt="' + e(st.business_name || 'Miel') + '" style="display:block;width:120px;height:auto;border:0"></a></td></tr>' +
-    '<tr><td style="background:' + E_.paper + ';border:1px solid ' + E_.rule + ';border-top:3px solid ' + E_.teal + ';border-radius:10px">' +
+    '<tr><td style="background:' + E_.paper + ';border:1px solid ' + E_.rule + ';border-top:3px solid ' + (kind === 'cancelled' ? E_.rule : E_.teal) + ';border-radius:10px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' +
-    '<tr><td style="padding:26px 28px 0">' + cap(done ? T('Delivered · #', 'Entregado · #') + e(o.id) : kind === 'tomorrow' ? T('Delivery tomorrow', 'Entrega mañana') : T('Order confirmed · #', 'Pedido confirmado · #') + e(o.id)) +
-      '<div style="font:34px/1.1 ' + E_.serif + ';color:' + E_.ink + ';margin:8px 0 8px">' + heading + '</div>' +
-      '<div style="font:15px/1.5 ' + E_.sans + ';color:' + E_.muted + '">' + intro + '</div></td></tr>' +
-    '<tr><td style="padding:20px 28px 0"><div style="background:' + E_.linen + ';border-left:3px solid ' + E_.teal + ';border-radius:4px;padding:12px 14px">' +
-      '<div style="font:15px ' + E_.sans + ';color:' + E_.ink + '">' + (done ? T('Delivered', 'Entregado el') : T('Arrives', 'Llega el')) + ' <b>' + e(slot) + '</b></div>' +
+    '<tr><td style="padding:26px 28px 0">' + cap(K.cap) +
+      '<div style="font:34px/1.1 ' + E_.serif + ';color:' + E_.ink + ';margin:8px 0 8px">' + K.heading + '</div>' +
+      '<div style="font:15px/1.5 ' + E_.sans + ';color:' + E_.muted + '">' + K.intro + '</div></td></tr>' +
+    '<tr><td style="padding:20px 28px 0"><div style="background:' + E_.linen + ';border-left:3px solid ' + (kind === 'cancelled' ? E_.rule : E_.teal) + ';border-radius:4px;padding:12px 14px">' +
+      '<div style="font:15px ' + E_.sans + ';color:' + (kind === 'cancelled' ? E_.muted : E_.ink) + '">' + K.arrive + ' <b' + (kind === 'cancelled' ? ' style="text-decoration:line-through"' : '') + '>' + e(slot) + '</b></div>' +
       '<div style="font:14px/1.5 ' + E_.sans + '"><a href="' + e(mapsUrl_(o, true)) + '" style="color:' + E_.muted + '">' + e(o.address) + ', NY ' + e(o.zip) + '</a></div>' +
       (o.notes ? '<div style="font:14px/1.5 ' + E_.sans + ';color:' + E_.muted + '">' + T('Note: ', 'Nota: ') + e(o.notes) + '</div>' : '') + '</div></td></tr>' +
-    '<tr><td style="padding:18px 28px 0">' + cap(T('Your order', 'Tu pedido')) +
+    '<tr><td style="padding:18px 28px 0">' + cap(kind === 'notice' ? T('Your weekly order', 'Tu pedido semanal') : T('Your order', 'Tu pedido')) +
       '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:4px">' + rows + '</table></td></tr>' +
     '<tr><td style="padding:8px 28px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ' + E_.rule + ';padding-top:8px">' + totals + '</table></td></tr>' +
-    next +
+    extra +
     '<tr><td style="padding:22px 28px 26px;font:14px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + contact + '</td></tr>' +
     '</table></td></tr>' +
-    '<tr><td align="center" style="padding:22px 0 0"><a href="' + e(done ? SITE_URL + (es ? '/?lang=es' : '/') : orderLink_(o)) + '" style="display:inline-block;background:' + E_.deep + ';color:#ffffff;text-decoration:none;font:500 13px ' + E_.sans + ';letter-spacing:.15em;text-transform:uppercase;padding:15px 28px;border-radius:3px">' + (done ? T('Order again', 'Pedir de nuevo') : T('View your order', 'Ver tu pedido')) + '</a></td></tr>' +
-    (done ? '<tr><td align="center" style="padding:12px 0 0;font:13px ' + E_.sans + '"><a href="' + e(orderLink_(o)) + '" style="color:' + E_.deep + '">' + T('View this order', 'Ver este pedido') + '</a></td></tr>' : '') +
-    '<tr><td align="center" style="padding:18px 0 0;font:12px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + e(st.business_name || 'Miel') + T(' · Sourdough, delivered in the Hamptons · ', ' · Masa madre, entregada en los Hamptons · ') + '<a href="' + SITE_URL + '" style="color:' + E_.muted + '">mielhamptons.com</a></td></tr>' +
+    '<tr><td align="center" style="padding:18px 0 0">' + buttons.map(btn).join('') + '</td></tr>' +
+    '<tr><td align="center" style="padding:18px 0 0;font:12px/1.6 ' + E_.sans + ';color:' + E_.muted + '">' + (opt.foot ? opt.foot + '<br>' : '') + e(st.business_name || 'Miel') + T(' · Sourdough, delivered in the Hamptons · ', ' · Masa madre, entregada en los Hamptons · ') + '<a href="' + SITE_URL + '" style="color:' + E_.muted + '">mielhamptons.com</a></td></tr>' +
     '</table></td></tr></table></body></html>';
 }
 
@@ -1610,18 +1714,16 @@ function customerCancel(req) {
   if (refund) stripe_('post', 'refunds', { payment_intent: o.stripe_payment_id, 'metadata[reason]': 'cancelled by customer' });
   releaseOrder_(o.id, refund ? 'refunded' : 'cancelled');
   const biz = settings_().business_name || 'Miel', es = o.lang === 'es';
+  const T = function (en, sp) { return es ? sp : en; };
   if (o.email) {
-    const T = function (en, sp) { return es ? sp : en; };
     customerMail_(o.email, biz + T(': order #' + o.id + ' cancelled', ': pedido #' + o.id + ' cancelado'),
       T('Your order #' + o.id + ' (' + orderText_(o) + ', ' + o.slot_label + ') is cancelled.' + (refund ? ' We refunded ' + money_(o.total_cents) + ' to your card. It usually shows up in 5 to 10 business days.' : ''),
         'Tu pedido #' + o.id + ' (' + localText_(o) + ', ' + esLabel_(o.slot_label) + ') quedó cancelado.' + (refund ? ' Te reembolsamos ' + money_(o.total_cents) + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles.' : '')),
-      simpleHtml_(es, T('Order #', 'Pedido #') + o.id + T(' · cancelled', ' · cancelado'), T('Your order is cancelled.', 'Tu pedido quedó cancelado.'),
-        [T(localText_(o) + ', ' + o.slot_label + '.', localText_(o) + ', ' + esLabel_(o.slot_label) + '.'),
-         refund ? T('We refunded ' + money_(o.total_cents) + ' to your card. It usually shows up in 5 to 10 business days.', 'Te reembolsamos ' + money_(o.total_cents) + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles.') : ''],
-        [{ label: T('Order again', 'Pedir de nuevo'), url: SITE_URL + (es ? '/?lang=es' : '/') }]), o.lang);
+      receiptHtml_(o, 'cancelled'), o.lang);
   }
-  adminAlert_('Cancelled by customer: #' + o.id + ', ' + o.name, o.name + ' cancelled order #' + o.id + ' (' + orderText_(o) + ', ' + o.slot_label + ').' +
-    (refund ? '\nRefunded ' + money_(o.total_cents) + ' automatically.' : '') + '\nThe delivery time is free again.\n\nAll orders: ' + ADMIN_PAGE);
+  adminCardMail_('Cancelled: ' + o.name + ', ' + orderText_(o) + ', ' + o.slot_label, 'Order cancelled',
+    o.name + ' cancelled their order for ' + o.slot_label + ' on the order page.' + (refund ? ' We refunded ' + money_(o.total_cents) + ' automatically.' : '') + ' The delivery time is free again, nothing else to do.',
+    o, { label: 'Text ' + String(o.name || '').split(' ')[0], text: lucyText_(o, 'I saw you cancelled, no problem at all. Hope to bake for you another week!', 'Vi que cancelaste, no hay problema. ¡Espero hornear para ti otra semana!') });
   return viewOrder({ order_id: o.id, key: req.key });
 }
 
@@ -1644,16 +1746,16 @@ function customerChangeTime(req) {
     label = avail.label;
   });
   const biz = settings_().business_name || 'Miel', es = o.lang === 'es';
-  if (o.email) {
+  const now = findRow_('Orders', 'id', o.id);
+  if (now.email) {
     const T = function (en, sp) { return es ? sp : en; };
-    const when = es ? esLabel_(label) : label;
-    customerMail_(o.email, biz + T(': new delivery time for #', ': nuevo horario para el pedido #') + o.id,
-      T('Your order #' + o.id + ' now arrives ' + label + '.\n\nView your order: ', 'Tu pedido #' + o.id + ' ahora llega el ' + when + '.\n\nVer tu pedido: ') + orderLink_(o),
-      simpleHtml_(es, T('Order #', 'Pedido #') + o.id, T('New delivery time', 'Nuevo horario de entrega'),
-        [T('Your bread now arrives <b>' + htmlEsc_(label) + '</b>.', 'Tu pan ahora llega el <b>' + htmlEsc_(when) + '</b>.')],
-        [{ label: T('View your order', 'Ver tu pedido'), url: orderLink_(o) }]), o.lang);
+    customerMail_(now.email, biz + T(': new delivery time for #', ': nuevo horario para el pedido #') + now.id,
+      T('Your order #' + now.id + ' now arrives ' + label + '.\n\nView your order: ', 'Tu pedido #' + now.id + ' ahora llega el ' + esLabel_(label) + '.\n\nVer tu pedido: ') + orderLink_(now),
+      receiptHtml_(now, 'changed'), now.lang);
   }
-  adminAlert_('Time changed: #' + o.id + ', ' + o.name, o.name + ' moved order #' + o.id + ' (' + orderText_(o) + ')\nfrom ' + was + '\nto   ' + label + '\n\nAll orders: ' + ADMIN_PAGE);
+  adminCardMail_('Time changed: ' + now.name + ', now ' + label, 'New delivery time',
+    now.name + ' changed their delivery time on the order page.\nWas: ' + was + '\nNow: ' + label, now,
+    { label: 'Text ' + String(now.name || '').split(' ')[0], text: lucyText_(now, 'Got your new time, see you ' + label + '!', '¡Recibí tu nuevo horario, nos vemos el ' + esLabel_(label) + '!') });
   return viewOrder({ order_id: o.id, key: req.key });
 }
 
@@ -1675,7 +1777,7 @@ function standingLink_(s, extra) {
 /** After an order is paid: start the weekly order and/or Friday reminders the customer asked for. */
 function followups_(o) {
   if (o.standing_id === 'NEW') {
-    try { const st = createStanding_(o); if (st) standingMail_(st, 'started'); }
+    try { createStanding_(o); } // the order confirmation explains the weekly order
     catch (e) {
       console.error('weekly order for ' + o.id + ': ' + e);
       const row = findRow_('Orders', 'id', o.id); if (row) update_('Orders', row._row, { standing_id: 'FAILED' });
@@ -1785,8 +1887,12 @@ function placeStanding_(s, d) {
     releaseOrder_(id, 'expired');
     update_('Standing', s._row, { failed_date: d });
     standingMail_(s, 'declined', d);
-    adminAlert_('Weekly order not charged: ' + s.name, 'This week\'s weekly order for ' + s.name + ' (' + q.summary + ', ' + label + ') couldn\'t be charged: ' + e.message +
-      '\nWe emailed them a link to order this week themselves. Nothing was charged and the delivery time is free.');
+    const why = String(e.message || '').replace(/^Payment error: /, '').replace(/\.$/, '').toLowerCase();
+    adminCardMail_('Weekly order not charged: ' + s.name + ', ' + label, 'Weekly order not charged',
+      s.name + '\'s card didn\'t go through for their weekly order (' + why + '). Nothing was charged and no bread was ordered for ' + label +
+      '. We emailed them a link to order this week themselves. You might want to text them.',
+      standingCardOrder_(s, label), { label: 'Text ' + String(s.name || '').split(' ')[0], text: lucyText_(s, 'Your card didn\'t go through for this week\'s bread. Want me to save you a loaf? You can also order here: ' + SITE_URL,
+        'Tu tarjeta no pasó para el pan de esta semana. ¿Te guardo un pan? También puedes pedir aquí: ' + SITE_URL + '/?lang=es') });
     return 'failed';
   }
 }
@@ -1865,10 +1971,23 @@ function standingUpdate(req) {
   update_('Standing', s._row, patch);
   const after = findRow_('Standing', 'id', s.id);
   if (op === 'cancel' || op === 'pause' || op === 'resume') {
-    adminAlert_('Weekly order ' + { cancel: 'cancelled', pause: 'paused', resume: 'resumed' }[op] + ': ' + s.name,
-      s.name + ' ' + { cancel: 'cancelled', pause: 'paused', resume: 'resumed' }[op] + ' their weekly order (' + orderText_({ items: s.items }) + ').');
+    const word = { cancel: 'cancelled', pause: 'paused', resume: 'resumed' }[op];
+    const done = readAll_('Orders').filter(function (x) { return x.standing_id === s.id && x.status === 'delivered'; }).length;
+    const since = 'Weekly customer since ' + dateLabel_(String(s.created_at).slice(0, 10)) + ', ' + done + (done === 1 ? ' delivery' : ' deliveries') + ' so far.';
+    adminCardMail_('Weekly order ' + word + ': ' + s.name, 'Weekly order ' + word,
+      s.name + ' ' + word + ' their weekly order on the manage page.' + (op === 'pause' ? ' Nothing will be ordered until they resume.' : op === 'cancel' ? ' Nothing more will be ordered or charged.' : ' It starts again with the next delivery.') + '\n' + since,
+      standingCardOrder_(after),
+      op === 'cancel' ? { label: 'Text ' + String(s.name || '').split(' ')[0], text: lucyText_(s, 'Thank you for all the weekly orders! If you ever want bread again, I\'m here.', '¡Gracias por todos tus pedidos semanales! Si algún día quieres pan otra vez, aquí estoy.') } : null);
   }
   return standingPublic_(after);
+}
+
+/** A weekly order shaped like an order, for the cards in your emails. */
+function standingCardOrder_(s, label) {
+  const day = WEEKDAYS_[Number(s.weekday)] || '';
+  return { id: '', name: s.name, phone: s.phone, email: s.email, address: s.address, zip: s.zip, notes: s.notes, lang: s.lang, items: s.items,
+    standing_id: s.id, account_type: 'weekly',
+    slot_label: label || ('Every ' + day.charAt(0).toUpperCase() + day.slice(1) + ', ' + time12_(s.slot_start) + '–' + time12_(s.slot_end)) };
 }
 
 /** Emails about a weekly order, in the customer's language. */
@@ -1887,11 +2006,22 @@ function standingMail_(s, kind, d) {
     cap = T('Weekly order', 'Pedido semanal'); heading = T('Your bread, every week.', 'Tu pan, cada semana.');
     subject = biz + T(': your weekly order is set', ': tu pedido semanal está listo');
     lines = [T('Every week, ', 'Cada semana, ') + '<b>' + htmlEsc_(what) + '</b>' + T(', delivered ', ', entregado ') + htmlEsc_(time) + '.',
-      T('On Thursday we email you so you can skip that week. If you don\'t, we charge your card on Saturday night at that week\'s prices.',
-        'Los jueves te mandamos un correo para que puedas saltarte esa semana. Si no, cobramos tu tarjeta el sábado en la noche con los precios de esa semana.'),
+      T('On Thursday we email you so you can skip that week. If you don\'t, we charge your card on Saturday night.',
+        'Los jueves te mandamos un correo para que puedas saltarte esa semana. Si no, cobramos tu tarjeta el sábado en la noche.'),
       T('You can skip a week, pause or cancel anytime.', 'Puedes saltarte una semana, pausar o cancelar cuando quieras.')];
     buttons = [{ label: T('Manage your weekly order', 'Administrar tu pedido semanal'), url: manage }];
   } else if (kind === 'notice') {
+    // Looks like a receipt for the coming delivery (same photos, address and total), with Skip and Manage.
+    const avail = v.items.filter(function (l) { return l.available; });
+    const pseudo = { id: '', name: s.name, address: s.address, zip: s.zip, notes: s.notes, lang: s.lang, standing_id: s.id, account_type: 'weekly',
+      items: JSON.stringify(avail.map(function (l) { return { id: l.id, name: l.name, qty: l.qty, unit_cents: l.unit_cents }; })),
+      slot_label: dateLabel_(d) + ', ' + v.time_label, subtotal_cents: v.total_cents, discount_cents: 0, total_cents: v.total_cents };
+    const html = receiptHtml_(pseudo, 'notice', { cutoff: v.charge_label, buttons: [
+      { label: T('Skip this week', 'Saltar esta semana'), url: skip }, { label: T('Manage', 'Administrar'), url: manage, light: true }] });
+    return customerMail_(s.email, biz + T(': your bread for ', ': tu pan para el ') + day,
+      T('Hi ', 'Hola ') + first + ',\n\n' + what + ' · ' + money_(v.total_cents) + '\n' + T('Arrives ', 'Llega el ') + day + ', ' + time + '.\n' +
+      T('We\'ll charge your card Saturday night. Not this week? Skip it: ', 'Cobraremos tu tarjeta el sábado en la noche. ¿Esta semana no? Sáltala: ') + skip + '\n' + T('Manage: ', 'Administrar: ') + manage,
+      html, s.lang);
     cap = T('Weekly order', 'Pedido semanal'); heading = T('Your bread this week', 'Tu pan de esta semana');
     subject = biz + T(': your bread for ', ': tu pan para el ') + day;
     lines = ['<b>' + htmlEsc_(what) + '</b> · ' + money_(v.total_cents), T('Arrives ', 'Llega el ') + htmlEsc_(day) + ', ' + htmlEsc_(time) + '.',
@@ -1912,11 +2042,12 @@ function standingMail_(s, kind, d) {
                'Todos los horarios del ' + day + ' están llenos, así que esta semana no se pidió ni se cobró nada. Tu pedido semanal sigue la próxima semana.')];
     buttons = [{ label: T('Manage', 'Administrar'), url: manage }];
   } else if (kind === 'gone') {
-    cap = T('Weekly order', 'Pedido semanal'); heading = T('Your breads aren\'t on the menu', 'Tus panes no están en el menú');
-    subject = biz + T(': your weekly order needs a look', ': revisa tu pedido semanal');
-    lines = [T('The breads in your weekly order aren\'t on the menu this week, so nothing was ordered or charged.',
-               'Los panes de tu pedido semanal no están en el menú esta semana, así que no se pidió ni se cobró nada.')];
-    buttons = [{ label: T('See this week\'s bread', 'Ver el pan de esta semana'), url: SITE_URL + (es ? '/?lang=es' : '/') }];
+    cap = T('Weekly order', 'Pedido semanal'); heading = T('A short break from your bread', 'Una pausa en tu pan');
+    subject = biz + T(': no bread from your weekly order this week', ': esta semana no hay pan de tu pedido semanal');
+    lines = [T('The bread in your weekly order isn\'t available this week, so nothing was ordered or charged. Your weekly order is still on and picks up again as soon as it\'s back.',
+               'El pan de tu pedido semanal no está disponible esta semana, así que no se pidió ni se cobró nada. Tu pedido semanal sigue activo y vuelve en cuanto esté de regreso.'),
+      T('Want something else in the meantime? You can order any of our other breads.', '¿Quieres otra cosa mientras tanto? Puedes pedir cualquiera de nuestros otros panes.')];
+    buttons = [{ label: T('See our breads', 'Ver nuestros panes'), url: SITE_URL + (es ? '/?lang=es' : '/') }, { label: T('Manage', 'Administrar'), url: manage, light: true }];
   } else return false;
   const text = (T('Hi ', 'Hola ') + first + ',\n\n') + lines.map(function (x) { return x.replace(/<[^>]+>/g, ''); }).join('\n\n') + '\n\n' +
     buttons.map(function (b) { return b.label + ': ' + b.url; }).join('\n');
