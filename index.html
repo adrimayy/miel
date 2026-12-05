@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-05p"></script>
-<script type="module" src="js/cart.js?v=2026-12-05p"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-05p">
+<script type="module" src="js/i18n.js?v=2026-12-05r"></script>
+<script type="module" src="js/cart.js?v=2026-12-05r"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-05r">
 <title>Miel · Sourdough delivered in the Hamptons</title>
 </head>
 <body>
@@ -69,12 +69,12 @@
 })();
 </script>
 <script type="module">
-import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-05p";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05p";
+import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-05r";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05r";
 const MINUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const PLUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-import { cartCount, cartLines, addToCart, setQty, cartItems, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05p";
-import { haptic } from "./js/haptics.js?v=2026-12-05p";
+import { cartCount, cartLines, addToCart, setQty, cartItems, chosenSlot, chooseSlot, clearCart } from "./js/cart.js?v=2026-12-05r";
+import { haptic } from "./js/haptics.js?v=2026-12-05r";
 try {
   const m = await loadMenu();
   if (m.business_name && m.business_name !== "Miel") document.title = `${m.business_name} · Sourdough delivered in the Hamptons`;
@@ -92,6 +92,12 @@ try {
   $("whenBtn").disabled = !m.slots.length;
   $("whenBtn").onclick = () => openWhenSheet(m.slots, showWhen()?.id, (id) => { chooseSlot(id); showWhen(); }, "Free delivery to your door. You can change this again at checkout.");
   const maxQty = m.max_quantity || 10;
+  // "Order the same again" links in emails (?again=country-loaf:2,whole-wheat:1): fill the order and go to checkout.
+  const again = new URLSearchParams(location.search).get("again");
+  if (again) {
+    const ids = new Set(m.products.map((p) => p.id)), want = again.split(",").map((x) => x.split(":")).filter(([id, q]) => ids.has(id) && Number(q) > 0);
+    if (want.length) { clearCart(); want.forEach(([id, q]) => setQty(id, Math.min(Number(q), maxQty))); location.replace("order.html"); }
+  }
   const firstHref = m.products.length ? "product.html?bread=" + encodeURIComponent(m.products[0].id) : "#";
   // Once breads are in the order, the button goes straight to it.
   const showButton = () => {
