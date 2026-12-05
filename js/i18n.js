@@ -253,6 +253,12 @@ const ES = {
   "Setting saved": "Ajuste guardado", "Moved back to To deliver": "Regresó a Por entregar", "Order cancelled": "Pedido cancelado",
   "Deleted": "Borrado", "Bread added": "Pan agregado", "Time added": "Horario agregado", "Code added": "Código agregado", "Marked done": "Marcado como listo",
   "Please": "Por favor", "sign in": "inicia sesión", "with an admin account.": "con una cuenta de administrador.",
+  "+ New order paid with Zelle": "+ Nuevo pedido pagado por Zelle", "New order paid with Zelle": "Nuevo pedido pagado por Zelle",
+  "Make order": "Crear pedido", "Create order": "Crear pedido", "Address": "Dirección", "ZIP": "Código postal",
+  "Optional. We email them the confirmation and the reminder.": "Opcional. Le mandamos por correo la confirmación y el recordatorio.",
+  "Their language": "Su idioma", "Breads": "Panes", "Received by Zelle ($)": "Recibido por Zelle ($)", "Notes": "Notas",
+  "Add at least one bread.": "Agrega al menos un pan.", "Order created": "Pedido creado", "Order created · we emailed them": "Pedido creado · le mandamos un correo",
+  "Paid with Zelle": "Pagado con Zelle", "Tap again to cancel": "Toca otra vez para cancelar",
   "Monday": "lunes", "Tuesday": "martes", "Wednesday": "miércoles", "Thursday": "jueves", "Friday": "viernes", "Saturday": "sábado", "Sunday": "domingo",
 };
 // Bread names learned from the menu (English → Spanish), so "2 × Country Loaf" becomes "2 × Pan de Campo".
@@ -318,6 +324,8 @@ const RULES = [
   [/^Every (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)(,?)$/, (m) => `Cada ${ES[m[1]]}${m[2]}`],
   [/^We'll charge your card (.+)\.$/, (m) => `Cobraremos tu tarjeta el ${esDates(m[1].replace(/\u00a0/g, " "))}.`],
   [/^For (\S+@\S+)$/, (m) => `Para ${m[1]}`],
+  [/^Cancel (.+)'s order\? They paid (\S+) with Zelle, so send it back to them there\.$/, (m) => `¿Cancelar el pedido de ${m[1]}? Te pagó ${m[2]} por Zelle, así que devuélveselo por ahí.`],
+  [/^Cancelled\. Lucy will send your (\S+) back by Zelle\.$/, (m) => `Cancelado. Lucy te devolverá tus ${m[1]} por Zelle.`],
   [/^Weekly customers · (\d+)$/, (m) => `Clientes semanales · ${m[1]}`],
 ];
 /** English → Spanish for one piece of text (or the text unchanged in English, or if there's no translation). */

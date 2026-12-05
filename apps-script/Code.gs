@@ -24,7 +24,7 @@ const SHEETS = {
               'product_id', 'product_name', 'quantity', 'slot_id', 'slot_label', 'discount_code',
               'subtotal_cents', 'discount_cents', 'total_cents', 'notes', 'stripe_payment_id', 'paid_at',
               'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified', 'lang', 'delivered_at',
-              'standing_id', 'remind'],
+              'standing_id', 'remind', 'paid_by'],
   Users:     ['uid', 'email', 'name', 'phone', 'address', 'zip', 'updated_at', 'address2', 'contact_email'], // new columns go at the end
   Requests:  ['id', 'created_at', 'status', 'uid', 'name', 'phone', 'email', 'zip', 'product_id', 'preferred', 'notes', 'lang', 'address'],
   TextQueue: ['id', 'created_at', 'order_id', 'phone', 'message', 'status', 'sent_at'],
@@ -89,7 +89,7 @@ const ACTIONS = {
   adminSaveSlot: adminSaveSlot, adminRemoveSlot: adminRemoveSlot,
   adminSaveDiscount: adminSaveDiscount, adminRemoveDiscount: adminRemoveDiscount,
   adminSetOrderStatus: adminSetOrderStatus, adminRefund: adminRefund,
-  adminSetRequestStatus: adminSetRequestStatus, adminSaveSetting: adminSaveSetting,
+  adminSetRequestStatus: adminSetRequestStatus, adminSaveSetting: adminSaveSetting, adminCreateOrder: adminCreateOrder,
   // Mac text relay
   relayPull: relayPull, relayDone: relayDone,
 };
@@ -538,11 +538,61 @@ function adminRefund(req, user) {
   requireAdmin_(user);
   const o = findRow_('Orders', 'id', req.id);
   if (!o || (o.status !== 'paid' && o.status !== 'delivered')) throw new Error('Only paid orders can be refunded.');
+  if (paidOutside_(o)) throw new Error(A_('This order was paid with ' + paidByName_(o) + '. Send the money back there, then use Cancel order.', 'Este pedido se pagó con ' + paidByName_(o, true) + '. Devuelve el dinero por ahí y luego usa Cancelar pedido.'));
   if (!o.stripe_payment_id) throw new Error('This order was free, so there is nothing to refund.');
   stripe_('post', 'refunds', { payment_intent: o.stripe_payment_id });
   releaseOrder_(o.id, 'refunded');
   return adminData(req, user);
 }
+
+/** An order your mom makes herself after a customer paid her another way (Zelle or cash), usually agreed by text.
+ *  Any date and time works, even one that isn't on the site. The customer gets the usual confirmation email
+ *  (if she adds their email) and the order shows up in To deliver like any other. */
+function adminCreateOrder(req, user) {
+  requireAdmin_(user);
+  const q = price_(req, '', true);
+  const name = clean_(req.name, 80);
+  let address = clean_(req.address, 200), zip = String(req.zip || '').replace(/\D/g, '').slice(0, 5);
+  if (!name) throw new Error(A_('Add their name.', 'Falta el nombre.'));
+  if (!address) throw new Error(A_('Add the street address.', 'Falta la dirección.'));
+  if (zip.length !== 5) throw new Error(A_('Add the 5-digit ZIP code.', 'Falta el código postal de 5 números.'));
+  const phone = req.phone ? phone_(req.phone) : '';
+  const email = req.email ? email_(req.email) : '';
+  let checked = 'not checked';
+  try { const place = checkAddress({ address: address, zip: zip }); if (place.ok && place.verified) { address = place.street; zip = place.zip; checked = 'verified'; } } catch (e) {}
+  const by = ['zelle', 'cash'].indexOf(req.paid_by) >= 0 ? req.paid_by : 'zelle';
+  const paid = req.paid_cents === '' || req.paid_cents == null ? q.total : Math.round(Number(req.paid_cents));
+  if (!(paid >= 0)) throw new Error(A_('The amount paid looks wrong.', 'La cantidad pagada no se ve bien.'));
+  const date = String(req.date || ''), start = hhmm_(req.start || ''), end = hhmm_(req.end || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(A_('Pick the delivery date.', 'Elige la fecha de entrega.'));
+  if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end) || end <= start) throw new Error(A_('Pick the delivery time (from and to).', 'Elige el horario de entrega (desde y hasta).'));
+  const id = newId_();
+  withLock_(function () {
+    // Same time as one on the site: book it there (even if it's full). Otherwise make a private one-off time
+    // that stays off, so nobody else can book it.
+    let slot = readAll_('Slots').filter(function (x) { return x.date === date && hhmm_(x.start) === start && hhmm_(x.end) === end; })[0];
+    if (slot) update_('Slots', slot._row, { booked: Number(slot.booked || 0) + 1 });
+    else { slot = { id: 'X' + newId_(), date: date, start: start, end: end, capacity: 1, booked: 1, active: 'FALSE' }; append_('Slots', slot); }
+    append_('Orders', {
+      id: id, created_at: now_(), status: 'paid', paid_at: now_(), paid_by: by,
+      account_type: 'manual', uid: '', name: name, phone: phone, email: email, address: address, zip: zip, address_check: checked,
+      lang: req.lang === 'es' ? 'es' : 'en',
+      product_id: q.lines.map(function (l) { return l.id; }).join(','), product_name: q.summary, quantity: q.qty,
+      items: JSON.stringify(q.lines.map(function (l) { return { id: l.id, name: l.name, qty: l.qty, unit_cents: l.unit_cents }; })),
+      slot_id: slot.id, slot_label: dateLabel_(date) + ', ' + time12_(start) + '–' + time12_(end), discount_code: '',
+      subtotal_cents: q.subtotal, discount_cents: Math.max(0, q.subtotal - paid), total_cents: paid,
+      notes: clean_(req.notes, 300), email_sent: 'FALSE', text_queued: 'FALSE', standing_id: '', remind: '',
+    });
+    if (req.request_id) { const r = findRow_('Requests', 'id', String(req.request_id)); if (r) update_('Requests', r._row, { status: 'handled' }); }
+  });
+  try { sendNotifications_(id); } catch (e) { console.error('manual order ' + id + ': ' + e); } // the 10-minute check retries
+  const out = adminData(req, user);
+  out.created = id;
+  return out;
+}
+/** Paid with Zelle or cash instead of on the site (so refunds are done by hand). */
+function paidOutside_(o) { return o.paid_by === 'zelle' || o.paid_by === 'cash'; }
+function paidByName_(o, es) { return o.paid_by === 'cash' ? (es ? 'efectivo' : 'cash') : 'Zelle'; }
 
 function adminSetRequestStatus(req, user) {
   requireAdmin_(user);
@@ -694,7 +744,7 @@ function notify_(o) {
   if (row) update_('Orders', row._row, patch);
 
   // Alert you (every address in ADMIN_EMAILS).
-  const admins = adminEmails_();
+  const admins = o.account_type === 'manual' ? [] : adminEmails_(); // she made it herself, no need to tell her
   if (admins.length) {
     const paid = A_('Paid: ', 'Pagado: ') + money_(o.total_cents) + (o.discount_code ? A_(' (code ', ' (código ') + o.discount_code + ')' : '');
     o.weekly_tag = weeklyTag_(o);
@@ -1043,7 +1093,7 @@ function publicOrder_(o) {
     id: o.id, created_at: o.created_at, status: o.status, product_name: o.product_name, quantity: Number(o.quantity),
     items: orderItems_(o).map(function (l) { return { name: l.name, qty: l.qty }; }), summary: orderText_(o),
     slot_label: o.slot_label, total_cents: Number(o.total_cents), discount_code: o.discount_code,
-    has_email: !!o.email, has_phone: !!o.phone,
+    has_email: !!o.email, has_phone: !!o.phone, paid_by: paidOutside_(o) ? paidByName_(o) : '',
   };
 }
 
@@ -1051,7 +1101,7 @@ function publicOrder_(o) {
 
 /** Prices an order of one or more breads. Takes req.items = [{product_id, quantity}, ...]
  *  (or the older single product_id + quantity). Every price comes from the Sheet, never from the browser. */
-function price_(req, code) {
+function price_(req, code, anyQty) {
   let items = req.items;
   if (typeof items === 'string') { try { items = JSON.parse(items); } catch (e) { items = null; } }
   if (!Array.isArray(items) || !items.length) items = [{ product_id: req.product_id, quantity: req.quantity }];
@@ -1070,7 +1120,7 @@ function price_(req, code) {
   const lines = order.map(function (id) { const l = merged[id]; l.line_cents = l.unit_cents * l.qty; return l; });
   const qty = lines.reduce(function (t, l) { return t + l.qty; }, 0);
   const max = Number(settings_().max_quantity) || 10;
-  if (qty > max) throw new Error('You can order up to ' + max + ' loaves per delivery.');
+  if (qty > max && !anyQty) throw new Error('You can order up to ' + max + ' loaves per delivery.');
   const subtotal = lines.reduce(function (t, l) { return t + l.line_cents; }, 0);
   let discount = 0, usedCode = '';
   code = String(code || '').trim().toUpperCase();
@@ -1600,10 +1650,14 @@ function receiptHtml_(o, kind, opt) {
       '<td align="right" style="padding:3px 0;font:' + (strong ? '600 16px' : '14px') + ' ' + E_.sans + ';color:' + E_.ink + '">' + value + '</td></tr>';
   };
   const sub = Number(o.subtotal_cents) || lines.reduce(function (t, l) { return t + l.unit_cents * l.qty; }, 0);
-  const lastLabel = kind === 'cancelled' ? (Number(o.total_cents) ? T('Refunded', 'Reembolsado') : T('Total', 'Total'))
-    : kind === 'notice' ? T('Charged Saturday night', 'Se cobra el sábado en la noche') : T('Total paid', 'Total pagado');
+  const outside = paidOutside_(o), owed = outside && Number(o.total_cents) > 0;
+  const lastLabel = kind === 'cancelled' ? (Number(o.total_cents) && !outside ? T('Refunded', 'Reembolsado') : T('Total', 'Total'))
+    : kind === 'notice' ? T('Charged Saturday night', 'Se cobra el sábado en la noche')
+    : outside ? T('Paid with ' + paidByName_(o), 'Pagado con ' + paidByName_(o, true)) : T('Total paid', 'Total pagado');
+  // Usual week: baked Sunday and Monday, delivered Tuesday. Other days (arranged with her) get plainer words.
+  const usualDay = !sl || weekdayOf_(sl.date) === weekday_(st.preferred_day || 'Tuesday');
   const totals = total('Subtotal', money_(sub)) +
-    (Number(o.discount_cents) ? total(T('Discount', 'Descuento') + ' (' + e(o.discount_code) + ')', '−' + money_(o.discount_cents)) : '') +
+    (Number(o.discount_cents) ? total(T('Discount', 'Descuento') + (o.discount_code ? ' (' + e(o.discount_code) + ')' : ''), '−' + money_(o.discount_cents)) : '') +
     total(T('Delivery', 'Entrega'), T('Free', 'Gratis')) + total(lastLabel, money_(o.total_cents), true);
   const phoneLink = c.phone ? '<a href="' + e(smsLink_(c.phone, '')) + '" style="color:' + E_.deep + '">' + e(c.phone_pretty) + '</a>' : '';
   const contact = es
@@ -1615,8 +1669,10 @@ function receiptHtml_(o, kind, opt) {
       heading: weeklyCharge ? T('Your bread is ordered, ', 'Tu pan ya está pedido, ') + e(first) + T('.', '.') : T('Thank you, ', 'Gracias, ') + e(first) + '.',
       intro: weeklyCharge ? T('This week\'s bread from your weekly order is paid. We bake on Sunday and Monday, and bring it to your door on Tuesday.',
                               'El pan de esta semana de tu pedido semanal ya está pagado. Horneamos el domingo y el lunes, y lo llevamos a tu puerta el martes.')
-                          : T('Your order is in. We bake on Sunday and Monday, and bring it to your door on Tuesday.',
-                              'Recibimos tu pedido. Horneamos el domingo y el lunes, y lo llevamos a tu puerta el martes.'),
+                          : usualDay ? T('Your order is in. We bake on Sunday and Monday, and bring it to your door on Tuesday.',
+                              'Recibimos tu pedido. Horneamos el domingo y el lunes, y lo llevamos a tu puerta el martes.')
+                          : T('Your order is in. We bake it fresh and bring it to your door ' + e(slot) + '.',
+                              'Recibimos tu pedido. Lo horneamos fresco y lo llevamos a tu puerta el ' + e(slot) + '.'),
       arrive: T('Arrives', 'Llega el'), preview: T('Order #', 'Pedido #') + e(o.id) + T(' · arriving ', ' · llega el ') + e(slot) },
     tomorrow: { cap: T('Delivery tomorrow', 'Entrega mañana'), heading: T('See you tomorrow, ', 'Nos vemos mañana, ') + e(first) + '.',
       intro: T('Your bread is baked and arrives tomorrow. Won\'t be home? We\'ll leave it at your door. Reply to this email or text us if anything changes.',
@@ -1629,7 +1685,9 @@ function receiptHtml_(o, kind, opt) {
       intro: T('Your delivery time is changed. Everything else about your order stays the same.', 'Cambiamos tu horario de entrega. Todo lo demás de tu pedido sigue igual.'),
       arrive: T('Now arrives', 'Ahora llega el'), preview: T('Now arriving ', 'Ahora llega el ') + e(slot) },
     cancelled: { cap: T('Cancelled', 'Cancelado') + id, heading: T('Your order is cancelled.', 'Tu pedido quedó cancelado.'),
-      intro: Number(o.total_cents) ? T('We refunded ' + money_(o.total_cents) + ' to your card. It usually shows up in 5 to 10 business days. We hope to bake for you another week.',
+      intro: owed ? T(e(contactInfo_().name || 'Lucy') + ' will send your ' + money_(o.total_cents) + ' back by ' + paidByName_(o) + '. We hope to bake for you another week.',
+                      e(contactInfo_().name || 'Lucy') + ' te devolverá tus ' + money_(o.total_cents) + (o.paid_by === 'cash' ? ' en efectivo' : ' por Zelle') + '. Esperamos hornear para ti otra semana.')
+           : Number(o.total_cents) && !outside ? T('We refunded ' + money_(o.total_cents) + ' to your card. It usually shows up in 5 to 10 business days. We hope to bake for you another week.',
                                        'Te reembolsamos ' + money_(o.total_cents) + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles. Esperamos hornear para ti otra semana.')
                                    : T('We hope to bake for you another week.', 'Esperamos hornear para ti otra semana.'),
       arrive: T('Was for', 'Era para el'), preview: T('Order #', 'Pedido #') + e(o.id) + T(' cancelled', ' cancelado') },
@@ -1643,9 +1701,9 @@ function receiptHtml_(o, kind, opt) {
   if (kind === 'confirmed' && !weeklyCharge) {
     extra += '<tr><td style="padding:22px 28px 0">' + cap(T('What happens next', 'Qué sigue')) +
       '<ol style="margin:8px 0 0;padding-left:20px;font:14px/1.6 ' + E_.sans + ';color:' + E_.ink + '">' +
-      T('<li>Your loaves are made over Sunday and Monday.</li><li>The evening before, we email you a reminder.</li>' +
+      T('<li>' + (usualDay ? 'Your loaves are made over Sunday and Monday.' : 'Your loaves are baked fresh for your delivery.') + '</li><li>The evening before, we email you a reminder.</li>' +
         '<li>We deliver to your door <span style="white-space:nowrap">' + e(slot) + '</span>.</li>',
-        '<li>Tus panes se hacen entre domingo y lunes.</li><li>La noche anterior te mandamos un recordatorio por correo.</li>' +
+        '<li>' + (usualDay ? 'Tus panes se hacen entre domingo y lunes.' : 'Tus panes se hornean frescos para tu entrega.') + '</li><li>La noche anterior te mandamos un recordatorio por correo.</li>' +
         '<li>Lo entregamos en tu puerta el <span style="white-space:nowrap">' + e(slot) + '</span>.</li>') + '</ol></td></tr>';
   }
   if (firstWeekly) {
@@ -1661,7 +1719,8 @@ function receiptHtml_(o, kind, opt) {
       '<a href="' + e(standingLink_(standing)) + '" style="color:' + E_.deep + '">' + T('Manage it', 'Administrarlo') + '</a></td></tr>';
   }
   if ((kind === 'confirmed' || kind === 'changed') && cutoff && sl && !pastCutoff_(sl.date)) {
-    extra += '<tr><td style="padding:18px 28px 0">' + p(T('Need to change something? You can change the time or cancel for a full refund until <b>' + e(cutoffTxt) + '</b> on your <a href="' + e(orderLink_(o)) + '" style="color:' + E_.deep + '">order page</a>.',
+    extra += '<tr><td style="padding:18px 28px 0">' + p(outside ? T('Need to change something? You can change the time or cancel until <b>' + e(cutoffTxt) + '</b> on your <a href="' + e(orderLink_(o)) + '" style="color:' + E_.deep + '">order page</a>.',
+      '¿Necesitas cambiar algo? Puedes cambiar el horario o cancelar hasta el <b>' + e(cutoffTxt) + '</b> en la <a href="' + e(orderLink_(o)) + '" style="color:' + E_.deep + '">página de tu pedido</a>.') : T('Need to change something? You can change the time or cancel for a full refund until <b>' + e(cutoffTxt) + '</b> on your <a href="' + e(orderLink_(o)) + '" style="color:' + E_.deep + '">order page</a>.',
       '¿Necesitas cambiar algo? Puedes cambiar el horario o cancelar con reembolso completo hasta el <b>' + e(cutoffTxt) + '</b> en la <a href="' + e(orderLink_(o)) + '" style="color:' + E_.deep + '">página de tu pedido</a>.')) + '</td></tr>';
   }
   const btn = function (b) {
@@ -1745,15 +1804,18 @@ function customerCancel(req) {
   releaseOrder_(o.id, refund ? 'refunded' : 'cancelled');
   const biz = settings_().business_name || 'Miel', es = o.lang === 'es';
   const T = function (en, sp) { return es ? sp : en; };
+  const owed = paidOutside_(o) && Number(o.total_cents) > 0, who = contactInfo_().name || 'Lucy';
   if (o.email) {
     customerMail_(o.email, biz + T(': order #' + o.id + ' cancelled', ': pedido #' + o.id + ' cancelado'),
-      T('Your order #' + o.id + ' (' + orderText_(o) + ', ' + o.slot_label + ') is cancelled.' + (refund ? ' We refunded ' + money_(o.total_cents) + ' to your card. It usually shows up in 5 to 10 business days.' : ''),
-        'Tu pedido #' + o.id + ' (' + localText_(o) + ', ' + esLabel_(o.slot_label) + ') quedó cancelado.' + (refund ? ' Te reembolsamos ' + money_(o.total_cents) + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles.' : '')),
+      T('Your order #' + o.id + ' (' + orderText_(o) + ', ' + o.slot_label + ') is cancelled.' + (refund ? ' We refunded ' + money_(o.total_cents) + ' to your card. It usually shows up in 5 to 10 business days.' : '') +
+          (owed ? ' ' + who + ' will send your ' + money_(o.total_cents) + ' back by ' + paidByName_(o) + '.' : ''),
+        'Tu pedido #' + o.id + ' (' + localText_(o) + ', ' + esLabel_(o.slot_label) + ') quedó cancelado.' + (refund ? ' Te reembolsamos ' + money_(o.total_cents) + ' a tu tarjeta. Normalmente aparece en 5 a 10 días hábiles.' : '') +
+        (owed ? ' ' + who + ' te devolverá tus ' + money_(o.total_cents) + (o.paid_by === 'cash' ? ' en efectivo.' : ' por Zelle.') : '')),
       receiptHtml_(o, 'cancelled'), o.lang);
   }
   adminCardMail_(A_('Cancelled: ', 'Cancelado: ') + o.name + ', ' + aText_(o) + ', ' + aWhen_(o.slot_label), A_('Order cancelled', 'Pedido cancelado'),
-    A_(o.name + ' cancelled their order for ' + o.slot_label + ' on the order page.' + (refund ? ' We refunded ' + money_(o.total_cents) + ' automatically.' : '') + ' The delivery time is free again, nothing else to do.',
-       o.name + ' canceló su pedido del ' + esLabel_(o.slot_label) + ' desde la página del pedido.' + (refund ? ' Le reembolsamos ' + money_(o.total_cents) + ' automáticamente.' : '') + ' El horario quedó libre, no tienes que hacer nada.'),
+    A_(o.name + ' cancelled their order for ' + o.slot_label + ' on the order page.' + (refund ? ' We refunded ' + money_(o.total_cents) + ' automatically.' : '') + (owed ? ' They paid ' + money_(o.total_cents) + ' with ' + paidByName_(o) + ': send it back to them.' : ' The delivery time is free again, nothing else to do.'),
+       o.name + ' canceló su pedido del ' + esLabel_(o.slot_label) + ' desde la página del pedido.' + (refund ? ' Le reembolsamos ' + money_(o.total_cents) + ' automáticamente.' : '') + (owed ? ' Te pagó ' + money_(o.total_cents) + ' con ' + paidByName_(o, true) + ': devuélveselo.' : ' El horario quedó libre, no tienes que hacer nada.')),
     o, { label: A_('Text ', 'Escribir a ') + String(o.name || '').split(' ')[0], text: lucyText_(o, 'I saw you cancelled, no problem at all. Hope to bake for you another week!', 'Vi que cancelaste, no hay problema. ¡Espero hornear para ti otra semana!') });
   return viewOrder({ order_id: o.id, key: req.key });
 }
