@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-05x"></script>
-<script type="module" src="js/cart.js?v=2026-12-05x"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-05x">
+<script type="module" src="js/i18n.js?v=2026-12-06a"></script>
+<script type="module" src="js/cart.js?v=2026-12-06a"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06a">
 <title>Checkout · Miel</title>
 </head>
 <body>
@@ -111,6 +111,7 @@
 </fieldset>
 </aside>
 </form>
+<p class="small muted legal-link"><a href="refunds.html">Cancellations &amp; refunds</a> · <a href="privacy.html">Privacy Policy</a></p>
 
 </div>
 
@@ -118,20 +119,19 @@
 <div id="busy" class="busy" role="alertdialog" aria-modal="true" aria-labelledby="busyText" hidden>
   <div class="busy-card"><span class="spinner" aria-hidden="true"></span><p id="busyText" class="serif">Processing payment…</p>
   <p class="small muted">This usually takes a few seconds. Please keep this page open.</p></div>
-<p class="small muted legal-link"><a href="refunds.html">Cancellations &amp; refunds</a> · <a href="privacy.html">Privacy Policy</a></p>
 </div>
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-05x";
-import { getLang, t } from "./js/i18n.js?v=2026-12-05x";
+import { loadMenu, $, qs, esc, money, contactLine } from "./js/menu.js?v=2026-12-06a";
+import { getLang, t } from "./js/i18n.js?v=2026-12-06a";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05x";
-import { haptic } from "./js/haptics.js?v=2026-12-05x";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05x";
-import { attachPlaces } from "./js/places.js?v=2026-12-05x";
-const appReady = import("./js/app.js?v=2026-12-05x");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-06a";
+import { haptic } from "./js/haptics.js?v=2026-12-06a";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06a";
+import { attachPlaces } from "./js/places.js?v=2026-12-06a";
+const appReady = import("./js/app.js?v=2026-12-06a");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -612,13 +612,14 @@ async function payNow() {
 
 // The card form shows right away (it doesn't need an order yet).
 // The card form's billing ZIP starts as the delivery ZIP (it can be changed: a card may be billed elsewhere).
-// Country is always US, so that dropdown is hidden. The email lets Stripe Link offer saved cards.
+// Country is always US, so that dropdown is hidden. The email and phone are NOT passed to the form: with
+// them, Stripe Link looks the person up and texts them a login code before they've asked for Link at all.
+// Link is still there for people who want it (its own box inside the card form).
 let cardPE = null, cardTouched = false, cardFor = "";
 let noLink = false, lastType = ""; // noLink: they chose "Pay without Link"
 function mountCard(force) {
-  const zip = zip5($("zip").value), email = $("email").value.trim().toLowerCase();
-  const d = $("phone").value.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""), phone = d.length === 10 ? "+1" + d : "";
-  const key = zip + "|" + email + "|" + phone;
+  const zip = zip5($("zip").value);
+  const key = zip;
   if (cardPE && !force && (cardTouched || key === cardFor)) return; // never wipe a card someone has started typing
   if (cardPE) cardPE.destroy();
   cardFor = key;
@@ -626,7 +627,7 @@ function mountCard(force) {
   cardPE = cardEls.create("payment", {
     layout: "tabs", wallets: { applePay: "never", googlePay: "never", link: noLink ? "never" : "auto" },
     fields: { billingDetails: { address: { country: "never" } } },
-    defaultValues: { billingDetails: { email: email || undefined, phone: phone || undefined, address: { postal_code: zip || undefined, country: "US" } } },
+    defaultValues: { billingDetails: { address: { postal_code: zip || undefined, country: "US" } } },
   });
   cardPE.on("change", (e) => {
     cardTouched = !e.empty;
@@ -639,7 +640,7 @@ function mountCard(force) {
   cardPE.mount("#payment-element");
 }
 let cardTimer;
-["zip", "email", "phone"].forEach((k) => $(k).addEventListener("input", () => { clearTimeout(cardTimer); cardTimer = setTimeout(() => cardEls && mountCard(), 800); }));
+["zip"].forEach((k) => $(k).addEventListener("input", () => { clearTimeout(cardTimer); cardTimer = setTimeout(() => cardEls && mountCard(), 800); }));
 async function setupCard() {
   try {
     if (!window.Stripe) await new Promise((ok, bad) => { const s = $("stripejs"); s.addEventListener("load", ok); s.addEventListener("error", bad); });
