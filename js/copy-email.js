@@ -14,9 +14,6 @@ const WHERE = {
 const UA = navigator.userAgent || "";
 const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const ANDROID = /Android/.test(UA);
-// Firefox on iPhone can be set to never open other apps, and then an app link silently does nothing.
-// We can't see that setting, so in Firefox the website is the safe choice.
-const NO_APPS = IOS && /FxiOS/.test(UA);
 const APP = {
   gmail: (to) => IOS ? `googlegmail:///co?to=${enc(to)}`
     : ANDROID ? `intent:mailto:${to}#Intent;package=com.google.android.gm;S.browser_fallback_url=${enc(WHERE.gmail(to))};end` : "",
@@ -24,7 +21,7 @@ const APP = {
     : ANDROID ? `intent:mailto:${to}#Intent;package=com.microsoft.office.outlook;S.browser_fallback_url=${enc(WHERE.outlook(to))};end` : "",
 };
 function openApp(kind, to) {
-  const url = !NO_APPS && APP[kind] && APP[kind](to);
+  const url = APP[kind] && APP[kind](to);
   if (!url) return false;
   location.href = url;
   return true;
@@ -33,10 +30,7 @@ const pref = () => { try { return localStorage.getItem(PREF) || ""; } catch (_) 
 function open(kind, to) {
   try { localStorage.setItem(PREF, kind); } catch (_) {}
   if (kind === "app") location.href = WHERE.app(to);
-  else if (!openApp(kind, to)) {
-    if (NO_APPS) location.href = WHERE[kind](to); // same tab: Firefox on iPhone may block a new one
-    else window.open(WHERE[kind](to), "_blank", "noopener");
-  }
+  else if (!openApp(kind, to)) window.open(WHERE[kind](to), "_blank", "noopener");
 }
 function note(a, email) {
   document.querySelectorAll(".copy-note").forEach((n) => n.remove());
