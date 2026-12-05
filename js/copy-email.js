@@ -9,8 +9,9 @@ const WHERE = {
   app: (to) => `mailto:${to}`,
 };
 // On phones, Gmail and Outlook open in their apps instead of the website. On Android, a phone without
-// the app falls back to the website. (No timed fallback on iPhone: Safari can ask "Open in Gmail?"
-// first, and a timer would jump to the website while that question is still on screen.)
+// the app falls back to the website. On iPhone there's no automatic jump to the website (Safari can ask
+// "Open in Gmail?" first, and a jump would cut that off). Instead, if the page is still in front a couple
+// of seconds later (no app, or a browser set to block other apps), a note says so and offers the website.
 const UA = navigator.userAgent || "";
 const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const ANDROID = /Android/.test(UA);
@@ -20,29 +21,54 @@ const APP = {
   outlook: (to) => IOS ? `ms-outlook://compose?to=${enc(to)}`
     : ANDROID ? `intent:mailto:${to}#Intent;package=com.microsoft.office.outlook;S.browser_fallback_url=${enc(WHERE.outlook(to))};end` : "",
 };
-function openApp(kind, to) {
+const NAME = { gmail: "Gmail", outlook: "Outlook" };
+function openApp(kind, to, a) {
   const url = APP[kind] && APP[kind](to);
   if (!url) return false;
+  let left = false;
+  const gone = () => { left = true; };
+  document.addEventListener("visibilitychange", gone, { once: true });
+  window.addEventListener("pagehide", gone, { once: true });
+  window.addEventListener("blur", gone, { once: true });
   location.href = url;
+  if (a) setTimeout(() => { if (!left && !document.hidden && document.hasFocus()) blocked(a, kind, to); }, 2200);
   return true;
 }
-const pref = () => { try { return localStorage.getItem(PREF) || ""; } catch (_) { return ""; } };
-function open(kind, to) {
-  try { localStorage.setItem(PREF, kind); } catch (_) {}
-  if (kind === "app") location.href = WHERE.app(to);
-  else if (!openApp(kind, to)) window.open(WHERE[kind](to), "_blank", "noopener");
+// The app didn't open: say so, and offer the website or another choice.
+function blocked(a, kind, to) {
+  const es = ES(), n = place(a); n.classList.add("long");
+  n.innerHTML = (es ? `No se abrió la app de ${NAME[kind]}. Puede que no esté instalada, o que tu navegador no deje abrir otras apps. ` +
+      `<a href="${WHERE[kind](to)}" data-web>Abrir ${NAME[kind]} en la web</a> · <a href="#" data-other>Elegir otra opción</a> · El correo ya está copiado.`
+    : `${NAME[kind]} didn't open. The app may not be installed, or your browser may be set to block other apps. ` +
+      `<a href="${WHERE[kind](to)}" data-web>Open ${NAME[kind]} on the web</a> · <a href="#" data-other>Choose another way</a> · The address is copied.`);
+  n.addEventListener("click", (e) => {
+    if (e.target.closest("[data-other]")) { e.preventDefault(); try { localStorage.removeItem(PREF); } catch (_) {} note(a, to); }
+    else if (e.target.closest("[data-web]")) { e.preventDefault(); location.href = WHERE[kind](to); }
+  });
+  clearTimeout(note.t); note.t = setTimeout(() => n.remove(), 15000);
 }
-function note(a, email) {
+function place(a) {
   document.querySelectorAll(".copy-note").forEach((n) => n.remove());
   const n = document.createElement("span");
   n.className = "copy-note"; n.setAttribute("role", "status");
-  const es = ES();
+  const line = a.closest("p"), item = a.closest("li");
+  if (line) { n.classList.add("own-line"); line.after(n); }       // under the sentence, not inside it
+  else if (item) { n.classList.add("own-line"); item.append(n); } // at the end of a list item
+  else a.after(n);
+  return n;
+}
+const pref = () => { try { return localStorage.getItem(PREF) || ""; } catch (_) { return ""; } };
+function open(kind, to, a) {
+  try { localStorage.setItem(PREF, kind); } catch (_) {}
+  if (kind === "app") location.href = WHERE.app(to);
+  else if (!openApp(kind, to, a)) window.open(WHERE[kind](to), "_blank", "noopener");
+}
+function note(a, email) {
+  const n = place(a), es = ES();
   n.innerHTML = `${es ? "Copiado ✓" : "Copied ✓"} · ${es ? "Abrir en" : "Open in"} ` +
     `<a href="${WHERE.gmail(email)}" data-mail="gmail">Gmail</a> · <a href="${WHERE.outlook(email)}" data-mail="outlook">Outlook</a> · ` +
     `<a href="${WHERE.app(email)}" data-mail="app">${es ? "app de correo" : "Mail app"}</a>`;
-  n.addEventListener("click", (e) => { const o = e.target.closest("[data-mail]"); if (!o) return; e.preventDefault(); open(o.dataset.mail, email); n.remove(); });
-  const line = a.closest("p");
-  if (line) { n.classList.add("own-line"); line.after(n); } else a.after(n); // under the sentence, not inside it
+  n.addEventListener("click", (e) => { const o = e.target.closest("[data-mail]"); if (!o) return; e.preventDefault(); n.remove(); open(o.dataset.mail, email, a); });
   clearTimeout(note.t); note.t = setTimeout(() => n.remove(), 9000);
 }
 async function copy(text) {
@@ -61,7 +87,7 @@ if (!window.__mielCopyEmail) {
     const email = decodeURIComponent(a.getAttribute("href").slice(7).split("?")[0]);
     e.preventDefault(); // must happen right away: once the click finishes, the browser has already opened the mail app
     const p = pref();
-    if (p && WHERE[p]) { copy(email); open(p, email); return; } // they've chosen before: go straight there
+    if (p && WHERE[p]) { copy(email); open(p, email, a); return; } // they've chosen before: go straight there
     if (await copy(email)) note(a, email);
     else location.href = WHERE.app(email); // couldn't copy: open the mail app after all
   });
