@@ -71,6 +71,18 @@ function note(a, email) {
   n.addEventListener("click", (e) => { const o = e.target.closest("[data-mail]"); if (!o) return; e.preventDefault(); n.remove(); open(o.dataset.mail, email, a); });
   clearTimeout(note.t); note.t = setTimeout(() => n.remove(), 9000);
 }
+// When a remembered choice is used, say where it went and offer a way to pick something else,
+// so nobody is stuck with a choice they made by mistake.
+function remembered(a, kind, email) {
+  const es = ES(), n = place(a);
+  const where = kind === "app" ? (es ? "tu app de correo" : "your mail app") : NAME[kind];
+  n.innerHTML = `${es ? "Abriendo" : "Opening"} ${where} · <a href="#" data-change>${es ? "Cambiar" : "Change"}</a>`;
+  n.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-change]")) return;
+    e.preventDefault(); try { localStorage.removeItem(PREF); } catch (_) {} note(a, email);
+  });
+  clearTimeout(note.t); note.t = setTimeout(() => n.remove(), 30000);
+}
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
   try { // older browsers
@@ -87,7 +99,7 @@ if (!window.__mielCopyEmail) {
     const email = decodeURIComponent(a.getAttribute("href").slice(7).split("?")[0]);
     e.preventDefault(); // must happen right away: once the click finishes, the browser has already opened the mail app
     const p = pref();
-    if (p && WHERE[p]) { copy(email); open(p, email, a); return; } // they've chosen before: go straight there
+    if (p && WHERE[p]) { copy(email); remembered(a, p, email); open(p, email, a); return; } // chosen before: go straight there
     if (await copy(email)) note(a, email);
     else location.href = WHERE.app(email); // couldn't copy: open the mail app after all
   });
