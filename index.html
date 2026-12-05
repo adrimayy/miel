@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-05o"></script>
-<script type="module" src="js/cart.js?v=2026-12-05o"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-05o">
+<script type="module" src="js/i18n.js?v=2026-12-05p"></script>
+<script type="module" src="js/cart.js?v=2026-12-05p"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-05p">
 <title>Miel · Sourdough delivered in the Hamptons</title>
 </head>
 <body>
@@ -69,11 +69,12 @@
 })();
 </script>
 <script type="module">
-import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-05o";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05o";
+import { loadMenu, $, esc, money } from "./js/menu.js?v=2026-12-05p";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-05p";
 const MINUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const PLUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-import { cartCount, cartLines, addToCart, setQty, cartItems, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05o";
+import { cartCount, cartLines, addToCart, setQty, cartItems, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-05p";
+import { haptic } from "./js/haptics.js?v=2026-12-05p";
 try {
   const m = await loadMenu();
   if (m.business_name && m.business_name !== "Miel") document.title = `${m.business_name} · Sourdough delivered in the Hamptons`;
@@ -100,7 +101,9 @@ try {
     $("orderNow").textContent = n ? `Checkout \u2014 ${money(sum).replace(".00", "")}` : "Order now";
     // The bar names the order plainly: bag, "Your order", how many loaves; the delivery day moves to the right.
     $("barOrder").hidden = !n;
-    $("barCount").innerHTML = n ? `<span class="num">${n}</span>` : "";
+    const bc = $("barCount"), was = Number(bc.textContent) || 0;
+    bc.innerHTML = n ? `<span class="num">${n}</span>` : "";
+    if (n > was && was) { bc.classList.remove("pop"); void bc.offsetWidth; bc.classList.add("pop"); }
     $("barOrder").setAttribute("aria-label", `Your order, ${n} ${n === 1 ? "loaf" : "loaves"}`);
     $("nextNote").hidden = !!n;
     document.getElementById("homeBar").classList.toggle("has-order", !!n);
@@ -134,11 +137,11 @@ try {
     const add = e.target.closest("[data-add], [data-more]"), less = e.target.closest("[data-less]");
     if (add) {
       if (cartCount() >= maxQty) { $("msg").textContent = `Up to ${maxQty} loaves per delivery.`; return; }
-      addToCart(add.dataset.add || add.dataset.more, 1);
+      haptic("add"); addToCart(add.dataset.add || add.dataset.more, 1);
       if (add.dataset.add) requestAnimationFrame(() => add.nextElementSibling.querySelector("[data-more]").focus({ preventScroll: true }));
     } else if (less) {
       const id = less.dataset.less, q = cartItems()[id] || 0;
-      setQty(id, Math.max(0, q - 1));
+      haptic("remove"); setQty(id, Math.max(0, q - 1));
       $("msg").textContent = "";
       if (q <= 1) requestAnimationFrame(() => less.closest(".bread-foot").querySelector("[data-add]").focus({ preventScroll: true }));
     }
