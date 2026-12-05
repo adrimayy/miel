@@ -20,17 +20,17 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06c"></script>
-<script type="module" src="js/cart.js?v=2026-12-06c"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06c">
+<script type="module" src="js/i18n.js?v=2026-12-06f"></script>
+<script type="module" src="js/cart.js?v=2026-12-06f"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06f">
 <title>Checkout · Miel</title>
 </head>
 <body>
-<div class="page checkout">
-<header class="top inner"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
+<div class="page checkout" role="main">
+<header class="top inner" role="none"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
 <div class="cap" style="margin-top:12px">Checkout</div>
 <h1 class="serif" style="font-size:34px">Your order</h1>
-<p class="msg" id="msg">Loading…</p>
+<p class="msg" id="msg" role="status">Loading…</p>
 
 <form id="checkout" class="co" autocomplete="on" novalidate>
 <div class="co-main">
@@ -38,12 +38,12 @@
 <fieldset class="o-contact">
   <legend>Contact</legend>
   <p id="who" class="small muted" style="margin:6px 0 0"></p>
-  <label>Name <input id="name" name="name" autocomplete="name" autocapitalize="words" enterkeyhint="next" required></label>
-  <p class="field-err" id="nameErr" hidden></p>
-  <label>Phone, for delivery day <input id="phone" name="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="(631) 555-0100" required></label>
-  <p class="field-err" id="phoneErr" hidden></p>
-  <label>Email, for your confirmation <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" required></label>
-  <p class="field-err" id="emailErr" hidden></p>
+  <label>Name <input id="name" name="name" aria-describedby="nameErr" autocomplete="name" autocapitalize="words" enterkeyhint="next" required></label>
+  <p class="field-err" id="nameErr" role="alert" hidden></p>
+  <label>Phone, for delivery day <input id="phone" name="tel" aria-describedby="phoneErr" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" placeholder="(631) 555-0100" required></label>
+  <p class="field-err" id="phoneErr" role="alert" hidden></p>
+  <label>Email, for your confirmation <input id="email" name="email" aria-describedby="emailErr" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" required></label>
+  <p class="field-err" id="emailErr" role="alert" hidden></p>
   <!-- No boxes to tick: details are remembered on this device, and saved to the account when signed in. -->
   <input type="checkbox" id="saveProfile" checked hidden><input type="checkbox" id="remember" checked hidden>
 </fieldset>
@@ -52,13 +52,13 @@
   <legend>Delivery · Hamptons only</legend>
   <p class="small muted" id="delivLine" style="margin:4px 0 0">We deliver on Tuesday, 7–10am or 5–9pm. Orders close Saturday night, since the bread is made over Sunday and Monday.</p>
   <p class="small muted" style="margin:6px 0 0">If no one's home, we'll leave it at your door. If we have to come back another time, redelivery is $5.</p>
-  <label>Street address <input id="address" name="address-line1" autocomplete="shipping address-line1" placeholder="House number, street and town" enterkeyhint="next" required></label>
+  <label>Street address <input id="address" name="address-line1" aria-describedby="addrMsg" autocomplete="shipping address-line1" placeholder="House number, street and town" enterkeyhint="next" required></label>
   <p id="addrMsg" class="small addr-msg" aria-live="polite" hidden></p>
   <div class="two">
     <label>Apt / unit <span class="muted">(optional)</span> <input id="address2" name="address-line2" autocomplete="shipping address-line2" enterkeyhint="next"></label>
-    <label>ZIP code <input id="zip" name="postal-code" inputmode="numeric" autocomplete="shipping postal-code" enterkeyhint="done" placeholder="Fills in from address" required></label>
+    <label>ZIP code <input id="zip" name="postal-code" aria-describedby="zipMsg" inputmode="numeric" autocomplete="shipping postal-code" enterkeyhint="done" placeholder="Fills in from address" required></label>
   </div>
-  <p id="zipMsg" class="small" style="margin:-4px 0 0;color:var(--deep)"></p>
+  <p id="zipMsg" class="small" aria-live="polite" style="margin:-4px 0 0;color:var(--deep)"></p>
   <label class="check-row small"><input type="checkbox" id="sliced"> Slice my bread <span class="muted">(otherwise it comes whole)</span></label>
   <button type="button" class="link-btn small" id="addNotes">+ Add delivery notes (gate code, where to leave it)</button>
   <label id="notesWrap" hidden>Delivery notes <span class="muted">(gate code, where to leave it)</span> <input id="notes" name="notes" autocomplete="off"></label>
@@ -123,15 +123,15 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine, deliveryText, setDeliveryText } from "./js/menu.js?v=2026-12-06c";
-import { getLang, t } from "./js/i18n.js?v=2026-12-06c";
+import { loadMenu, $, qs, esc, money, contactLine, deliveryText, setDeliveryText, applySchedule } from "./js/menu.js?v=2026-12-06f";
+import { getLang, t } from "./js/i18n.js?v=2026-12-06f";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-06c";
-import { haptic } from "./js/haptics.js?v=2026-12-06c";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06c";
-import { attachPlaces } from "./js/places.js?v=2026-12-06c";
-const appReady = import("./js/app.js?v=2026-12-06c");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-06f";
+import { haptic } from "./js/haptics.js?v=2026-12-06f";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06f";
+import { attachPlaces } from "./js/places.js?v=2026-12-06f";
+const appReady = import("./js/app.js?v=2026-12-06f");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -404,6 +404,7 @@ async function init() {
   products = cat.products; slots = cat.slots; allowedZips = cat.allowed_zips; publishableKey = cat.stripe_publishable_key;
   maxQty = cat.max_quantity || 10;
   { const dt = deliveryText(cat); if (dt) setDeliveryText($("delivLine"), dt.checkout); }
+  applySchedule(cat, $("repeatBox")); // "email you on Thursday… charge Saturday night… reminder on Fridays" follow Settings
   { const t = contactLine(cat.contact); if (t) { $("contact").innerHTML = t; $("contact").hidden = false; } }
   // Links like order.html?bread=raisin&qty=2 (Instagram) put that bread in the order once.
   const want = qs("bread");

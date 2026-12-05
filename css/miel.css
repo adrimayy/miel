@@ -305,7 +305,8 @@ html.i18n-wait body { visibility: hidden; }
 .bk-seg button[aria-pressed="true"] { background: var(--linen); color: var(--ink); box-shadow: 0 1px 2px rgba(36, 48, 46, .12); }
 .bk-grid { display: grid; gap: 12px; grid-template-columns: 1fr; }
 .bk-card { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
-.bk-card.off { opacity: .62; }
+.bk-card.off { background: transparent; border-style: dashed; } /* turned off: still readable (no fading) */
+.bk-card.off .bk-thumb { filter: grayscale(1); opacity: .7; }
 .bk-card .cap { margin-bottom: 2px; }
 .bk-row { display: flex; gap: 12px; align-items: center; }
 .bk-grow { flex: 1; min-width: 0; }
@@ -774,3 +775,12 @@ html { font-synthesis-weight: none; }
 .bk-qtys { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .bk-qty { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
 .bk-qty input { width: 72px; text-align: center; margin: 0; }
+
+/* Accessibility */
+.vh { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.gallery-main:focus-visible { outline: 2px solid var(--deep); outline-offset: 2px; }
+.bk-fields select, .bk-fields input { min-height: 44px; }
+/* People who ask their device for less motion: no sliding, bouncing or smooth scrolling (the loading spinner keeps turning, slowly). */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.spinner), *:not(.spinner)::before, *:not(.spinner)::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

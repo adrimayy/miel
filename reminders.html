@@ -20,15 +20,15 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var q=(location.search.match(/[?&]lang=(es|en)\b/)||[])[1];var l=q||localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06c"></script>
-<script type="module" src="js/cart.js?v=2026-12-06c"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06c">
+<script type="module" src="js/i18n.js?v=2026-12-06f"></script>
+<script type="module" src="js/cart.js?v=2026-12-06f"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06f">
 <meta name="robots" content="noindex">
 <title>Friday reminders · Miel</title>
 </head>
 <body>
-<div class="page">
-<header class="top inner"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
+<div class="page" role="main">
+<header class="top inner" role="none"><a class="back" href="./"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M8 2 2 8l6 6" fill="none" stroke="#1D6B73" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>All bread</a><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="icon-btn bag" href="order.html" data-cart-link aria-label="Your order"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 7h11l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.9a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 7V5.5a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg><span class="bag-count" data-cart-count hidden>0</span></a><a class="icon-btn" href="account.html" aria-label="Account"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.5" fill="none" stroke="#1D6B73" stroke-width="1.6"/><path d="M3.5 17c1.2-3 3.6-4.5 6.5-4.5s5.3 1.5 6.5 4.5" fill="none" stroke="#1D6B73" stroke-width="1.6" stroke-linecap="round"/></svg></a></span></header>
 
 <div id="view" hidden>
   <div class="cap" style="margin-top:14px">Emails</div>
@@ -39,24 +39,29 @@
   <p style="margin-top:22px"><a class="btn outline" href="./">Back to the breads</a></p>
 </div>
 <p class="msg" id="loading"><span class="spinner small" aria-hidden="true"></span>Loading…</p>
-<p class="msg" id="error" hidden></p>
+<h1 class="serif" id="errHead" hidden>This link didn't work</h1>
+<p class="msg" id="error" role="alert" hidden></p>
 </div>
 <script type="module">
-import { api, $, qs } from "./js/app.js?v=2026-12-06c";
+import { loadMenu, schedText } from "./js/menu.js?v=2026-12-06f";
+import { api, $, qs } from "./js/app.js?v=2026-12-06f";
 const email = qs("e"), key = qs("k");
+// The page says "Friday" and "Tuesday" for the usual week; with another schedule in Settings it names those days.
+const menu = await loadMenu().catch(() => null), S = (x) => schedText(menu, x);
+$("title").textContent = S("Friday reminders"); document.title = S("Friday reminders") + " · Miel";
 function show(r) {
-  $("state").textContent = r.on ? "You'll get one email on Fridays when you haven't ordered for that Tuesday yet." : "You won't get Friday reminders anymore.";
-  $("toggle").textContent = r.on ? "Turn off Friday reminders" : "Turn them back on";
+  $("state").textContent = r.on ? S("You'll get one email on Fridays when you haven't ordered for that Tuesday yet.") : S("You won't get Friday reminders anymore.");
+  $("toggle").textContent = r.on ? S("Turn off Friday reminders") : "Turn them back on";
   $("toggle").onclick = async () => { $("toggle").disabled = true; try { show(await api("reminderSet", { email, key, on: !r.on })); } catch (e) { $("state").textContent = e.message; } finally { $("toggle").disabled = false; } };
   $("who").textContent = `For ${r.email}`;
   $("loading").hidden = true; $("view").hidden = false;
 }
-if (!email || !key) { $("loading").hidden = true; $("error").hidden = false; $("error").textContent = "Open this page from the link at the bottom of a reminder email."; }
+if (!email || !key) { $("loading").hidden = true; $("error").hidden = $("errHead").hidden = false; $("error").textContent = "Open this page from the link at the bottom of a reminder email."; }
 else {
   // Opening the link only shows the page; the button turns reminders off. (Some email apps open every
   // link by themselves to scan it, which used to switch reminders off without the person tapping anything.)
   try { show(await api("reminderGet", { email, key })); }
-  catch (e) { $("loading").hidden = true; $("error").hidden = false; $("error").textContent = e.message; }
+  catch (e) { $("loading").hidden = true; $("error").hidden = $("errHead").hidden = false; $("error").textContent = e.message; }
 }
 </script>
 </body>

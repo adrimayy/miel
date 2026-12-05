@@ -9,26 +9,27 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=m1">
 <link rel="manifest" href="/site.webmanifest">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06c"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06c">
+<script type="module" src="js/i18n.js?v=2026-12-06f"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06f">
 <meta name="robots" content="noindex">
 <title>Admin · Miel</title>
 </head>
 <body>
-<div class="page wide admin">
-<header class="top"><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="small" href="./">View site</a></span></header>
-<p class="msg" id="msg"><span class="spinner small" aria-hidden="true"></span>Loading…</p>
+<div class="page wide admin" role="main">
+<header class="top" role="none"><img class="wordmark small" src="img/miel-wordmark-teal.svg" alt="Miel"><span class="icons"><a class="small" href="./">View site</a></span></header>
+<h1 class="vh">Admin</h1>
+<p class="msg" id="msg" role="status"><span class="spinner small" aria-hidden="true"></span>Loading…</p>
 
 <div id="panel" hidden>
   <nav class="bk-tabs" role="tablist" id="tabs">
-    <button type="button" role="tab" data-tab="orders">Orders</button>
-    <button type="button" role="tab" data-tab="menu">Menu</button>
-    <button type="button" role="tab" data-tab="times">Times</button>
-    <button type="button" role="tab" data-tab="codes">Codes</button>
-    <button type="button" role="tab" data-tab="settings">Settings</button>
+    <button type="button" role="tab" id="tabbtn-orders" aria-controls="tab-orders" data-tab="orders">Orders</button>
+    <button type="button" role="tab" id="tabbtn-menu" aria-controls="tab-menu" data-tab="menu">Menu</button>
+    <button type="button" role="tab" id="tabbtn-times" aria-controls="tab-times" data-tab="times">Times</button>
+    <button type="button" role="tab" id="tabbtn-codes" aria-controls="tab-codes" data-tab="codes">Codes</button>
+    <button type="button" role="tab" id="tabbtn-settings" aria-controls="tab-settings" data-tab="settings">Settings</button>
   </nav>
 
-  <section id="tab-orders" class="bk-tab">
+  <section id="tab-orders" class="bk-tab" role="tabpanel" aria-labelledby="tabbtn-orders">
     <div class="bk-toolbar">
       <div class="bk-seg" id="filter">
         <button type="button" data-filter="upcoming">To deliver</button>
@@ -43,22 +44,22 @@
     <div id="orders"></div>
   </section>
 
-  <section id="tab-menu" class="bk-tab" hidden>
+  <section id="tab-menu" class="bk-tab" role="tabpanel" aria-labelledby="tabbtn-menu" hidden>
     <p class="bk-help">Changes show on the site within about a minute. Turn off "On menu" to hide a bread without deleting it.</p>
     <div class="bk-grid" id="product"></div>
   </section>
 
-  <section id="tab-times" class="bk-tab" hidden>
+  <section id="tab-times" class="bk-tab" role="tabpanel" aria-labelledby="tabbtn-times" hidden>
     <p class="bk-help">Weekly times are added automatically from Settings → Weekly delivery times. Here you can change how many orders fit, turn a time off, or add a one-off time.</p>
     <div id="slot"></div>
   </section>
 
-  <section id="tab-codes" class="bk-tab" hidden>
+  <section id="tab-codes" class="bk-tab" role="tabpanel" aria-labelledby="tabbtn-codes" hidden>
     <p class="bk-help">Customers type these at checkout. Percent: 10 = 10% off. Dollars: 2.50 = $2.50 off.</p>
     <div class="bk-grid" id="discount"></div>
   </section>
 
-  <section id="tab-settings" class="bk-tab" hidden>
+  <section id="tab-settings" class="bk-tab" role="tabpanel" aria-labelledby="tabbtn-settings" hidden>
     <p class="bk-help">Each change saves when you leave the box.</p>
     <div id="settings"></div>
   </section>
@@ -67,9 +68,9 @@
 <div class="bk-toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script type="module">
-import { api, whenAuthReady, $, esc, money } from "./js/app.js?v=2026-12-06c";
-import { spanishDates, t } from "./js/i18n.js?v=2026-12-06c";
-import { mapHref } from "./js/maps.js?v=2026-12-06c";
+import { api, whenAuthReady, $, esc, money } from "./js/app.js?v=2026-12-06f";
+import { spanishDates, t } from "./js/i18n.js?v=2026-12-06f";
+import { mapHref } from "./js/maps.js?v=2026-12-06f";
 
 let data = null;
 const ui = { tab: "orders", filter: "upcoming", search: "", open: new Set() };
@@ -375,7 +376,7 @@ function renderWeekly() {
   $("weekly").innerHTML = `<details class="bk-card bk-requests"><summary class="cap">Weekly customers · ${list.filter((s) => s.status === "active").length}</summary>` +
     list.map((s) => `<div class="bk-req"><div class="bk-grow"><b>${esc(s.name)}</b> · ${esc(what(s))}${s.status === "paused" ? ' · <span class="muted">paused</span>' : ""}
       <div class="small muted">${[DAYNAMES[Number(s.weekday)] + " " + t12(s.slot_start) + "–" + t12(s.slot_end), s.address, pretty(s.phone), s.skip_date ? "skipping " + s.skip_date : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("") +
-    `<p class="small muted" style="margin:8px 0 0">Each week's order is placed and charged automatically on Saturday night, then shows up below like any other order.</p></details>`;
+    `<p class="small muted" style="margin:8px 0 0">Each week's order is placed and charged automatically a few hours before orders close, then shows up below like any other order.</p></details>`;
 }
 
 /* ---------- An order she makes herself (paid with Zelle, agreed by text) ---------- */
@@ -450,7 +451,7 @@ function renderRequests() {
 }
 
 function render() {
-  document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === ui.tab));
+  document.querySelectorAll("[data-tab]").forEach((b) => { b.setAttribute("aria-selected", b.dataset.tab === ui.tab); b.tabIndex = b.dataset.tab === ui.tab ? 0 : -1; });
   document.querySelectorAll(".bk-tab").forEach((s) => { s.hidden = s.id !== "tab-" + ui.tab; });
   const paid = data.orders.filter((o) => o.status === "paid").length, reqs = data.requests.filter((r) => r.status === "open").length;
   document.querySelector('[data-tab="orders"]').innerHTML = `Orders${paid + reqs ? ` <b>${paid + reqs}</b>` : ""}`;
@@ -499,6 +500,14 @@ document.addEventListener("click", (e) => {
   if (act === "closeNew") { draft = null; render(); return; }
   if (req && act === "make") { openNew(data.requests.find((r) => r.id === req.dataset.request)); return; }
   if (req && act === "handled") run("adminSetRequestStatus", { id: req.dataset.request, status: "handled" }, { done: "Marked done", el: b });
+});
+
+// Tabs: left and right arrows move between them, like any tab bar.
+$("tabs").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  const tabs = [...document.querySelectorAll("[data-tab]")], i = tabs.findIndex((b) => b.dataset.tab === ui.tab);
+  const next = tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+  e.preventDefault(); ui.tab = next.dataset.tab; keepUi(); render(); next.focus();
 });
 
 // Forms: Save / Add
