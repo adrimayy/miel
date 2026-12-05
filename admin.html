@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=m1">
 <link rel="manifest" href="/site.webmanifest">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-05u"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-05u">
+<script type="module" src="js/i18n.js?v=2026-12-05v"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-05v">
 <meta name="robots" content="noindex">
 <title>Admin · Miel</title>
 </head>
@@ -37,6 +37,7 @@
       </div>
       <input type="search" id="search" placeholder="Search name, phone, address, #" autocomplete="off" aria-label="Search orders">
     </div>
+    <div id="newOrder"></div>
     <div id="requests"></div>
     <div id="weekly"></div>
     <div id="orders"></div>
@@ -66,9 +67,9 @@
 <div class="bk-toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script type="module">
-import { api, whenAuthReady, $, esc, money } from "./js/app.js?v=2026-12-05u";
-import { spanishDates, t } from "./js/i18n.js?v=2026-12-05u";
-import { mapHref } from "./js/maps.js?v=2026-12-05u";
+import { api, whenAuthReady, $, esc, money } from "./js/app.js?v=2026-12-05v";
+import { spanishDates, t } from "./js/i18n.js?v=2026-12-05v";
+import { mapHref } from "./js/maps.js?v=2026-12-05v";
 
 let data = null;
 const ui = { tab: "orders", filter: "upcoming", search: "", open: new Set() };
@@ -295,6 +296,7 @@ function orderCard(o, grouped) {
   if (o.status === "pending_payment" || o.status === "paid") manage.push('<button type="button" class="link-btn danger" data-act="cancel">Cancel order</button>');
   if ((o.status === "paid" || o.status === "delivered") && o.stripe_payment_id) manage.push('<button type="button" class="link-btn danger" data-act="refund">Refund</button>');
   if (o.status === "delivered") manage.push('<button type="button" class="link-btn" data-act="undeliver">Not delivered yet</button>');
+  const zelle = o.paid_by === "zelle";
   return `<article class="bk-card order st-${esc(o.status)}" data-order="${esc(o.id)}">
     <div class="oc-head">
       <div class="bk-grow"><div class="bk-title">${esc(o.name)}${es ? ' <span class="bk-tag">Español</span>' : ""}</div>
@@ -306,7 +308,7 @@ function orderCard(o, grouped) {
     ${o.notes ? `<div class="oc-note">${esc(o.notes)}</div>` : ""}
     <div class="oc-acts">${acts.join("")}</div>
     <div class="oc-foot">
-      <span class="small muted">${money(o.total_cents)}${o.discount_code ? " · " + esc(o.discount_code) : ""}</span>
+      <span class="small muted">${money(o.total_cents)}${zelle ? " · Zelle" : ""}${o.discount_code ? " · " + esc(o.discount_code) : ""}</span>
       ${o.status === "paid" ? '<button type="button" class="btn small" data-act="delivered">Mark delivered</button>' : ""}
     </div>
     <details class="oc-more"><summary>Details</summary>
@@ -376,6 +378,67 @@ function renderWeekly() {
     `<p class="small muted" style="margin:8px 0 0">Each week's order is placed and charged automatically on Saturday night, then shows up below like any other order.</p></details>`;
 }
 
+/* ---------- An order she makes herself (paid with Zelle, agreed by text) ---------- */
+let draft = null; // the form's values while it's open
+const parseBreads = (v) => String(v || "").split(/,\s*/).map((x) => x.match(/^(\d+)x (.+)$/)).filter(Boolean).reduce((m, x) => (m[x[2]] = Number(x[1]), m), {});
+function openNew(r) {
+  const next = data.slots.find((s) => s.date > today) || {};
+  draft = r ? { name: r.name, phone: pretty(r.phone), email: r.email, address: r.address || "", zip: r.zip, lang: r.lang === "es" ? "es" : "en",
+                qty: parseBreads(r.product_id), notes: r.notes || "", request_id: r.id, wants: r.preferred }
+            : { lang: "es", qty: {} };
+  draft.date = draft.date || ""; draft.start = next.start || "07:00"; draft.end = next.end || "10:00";
+  ui.tab = "orders"; render(); window.scrollTo({ top: 0, behavior: "smooth" });
+  setTimeout(() => { const f = document.querySelector('#newOrder [name="' + (r ? "date" : "name") + '"]'); if (f) f.focus(); }, 50);
+}
+const breadsOn = () => [...data.products].filter((p) => on(p.active)).sort((a, b) => Number(a.sort || 0) - Number(b.sort || 0));
+const draftTotal = () => breadsOn().reduce((t, p) => t + (Number(draft.qty[p.id]) || 0) * Number(p.price_cents), 0);
+function renderNew() {
+  if (!draft) { $("newOrder").innerHTML = `<button type="button" class="bk-add bk-new" data-act="new">+ New order paid with Zelle</button>`; return; }
+  const d = draft, f = (k, label, type = "text", extra = "") => `<label>${label}<input name="${k}" type="${type}" value="${esc(d[k] ?? "")}" ${extra}></label>`;
+  $("newOrder").innerHTML = `<form class="bk-card bk-newform" id="newForm">
+    <div class="cap">New order paid with Zelle</div>
+    ${d.wants ? `<p class="small muted" style="margin:6px 0 0"><b>${esc(d.name)}</b> wants <b>${esc(d.wants)}</b></p>` : ""}
+    <div class="bk-fields">
+      ${f("name", "Name", "text", 'autocomplete="off" required')}${f("phone", "Phone", "tel", 'inputmode="tel"')}
+      <label class="full">Email<input name="email" type="email" value="${esc(d.email || "")}" autocapitalize="off"><span class="bk-hint">Optional. We email them the confirmation and the reminder.</span></label>
+      <label class="full">Address<input name="address" value="${esc(d.address || "")}" required></label>
+      ${f("zip", "ZIP", "text", 'inputmode="numeric" maxlength="5" required')}
+      <label>Their language<select name="lang"><option value="es" ${d.lang === "es" ? "selected" : ""}>Español</option><option value="en" ${d.lang === "en" ? "selected" : ""}>English</option></select></label>
+    </div>
+    <div class="cap" style="margin-top:10px">Breads</div>
+    <div class="bk-qtys">${breadsOn().map((p) => `<label class="bk-qty"><span>${esc((document.documentElement.lang === "es" && p.name_es) || p.name)} <span class="muted">${money(p.price_cents)}</span></span>
+      <input name="q:${esc(p.id)}" type="number" min="0" max="20" inputmode="numeric" value="${Number(d.qty[p.id]) || ""}" placeholder="0" aria-label="${esc(p.name)}"></label>`).join("")}</div>
+    <div class="cap" style="margin-top:10px">Delivery</div>
+    <div class="bk-fields">
+      <label class="full">Date<input name="date" type="date" value="${esc(d.date)}" min="${today}" required></label>
+      ${f("start", "From", "time", "required")}${f("end", "To", "time", "required")}
+      <label>Received by Zelle ($)<input name="paid" type="number" step="0.01" min="0" inputmode="decimal" value="${d.paid ?? dollars(draftTotal())}"></label>
+      <label class="full">Notes<textarea name="notes" rows="2">${esc(d.notes || "")}</textarea></label>
+    </div>
+    <div class="bk-form-actions"><button type="submit" class="btn small">Create order</button><button type="button" class="btn small outline" data-act="closeNew">Cancel</button></div>
+  </form>`;
+}
+document.addEventListener("input", (e) => {
+  const fm = e.target.closest("#newForm"); if (!fm || !draft) return;
+  const n = e.target.name;
+  if (n.startsWith("q:")) {
+    draft.qty[n.slice(2)] = Number(e.target.value) || 0;
+    if (draft.paid == null) fm.querySelector('[name="paid"]').value = dollars(draftTotal()); // follows the breads until she types her own amount
+  } else if (n === "paid") draft.paid = e.target.value;
+  else draft[n] = e.target.value;
+});
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "newForm") return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const d = draft, items = Object.entries(d.qty).filter(([, n]) => n > 0).map(([product_id, quantity]) => ({ product_id, quantity }));
+  if (!items.length) { toast(t("Add at least one bread."), true); return; }
+  const paid = e.target.querySelector('[name="paid"]').value;
+  run("adminCreateOrder", { name: d.name, phone: d.phone, email: d.email, address: d.address, zip: d.zip, lang: d.lang, items,
+    date: d.date, start: d.start, end: d.end, notes: d.notes, paid_by: "zelle", paid_cents: paid === "" ? "" : Math.round(Number(paid) * 100), request_id: d.request_id || "" },
+    { done: d.email ? "Order created · we emailed them" : "Order created", el: e.target.querySelector('[type="submit"]') })
+    .then((ok) => { if (ok) { draft = null; ui.filter = "upcoming"; render(); } });
+}, true);
+
 const reqBreads = (v) => String(v || "").split(/,\s*/).filter(Boolean).map((x) => { const m = x.match(/^(\d+)x (.+)$/); return m ? `${m[1]} × ${breadName(m[2])}` : breadName(x); }).join(", ");
 function renderRequests() {
   const open = data.requests.filter((r) => r.status === "open");
@@ -383,7 +446,7 @@ function renderRequests() {
     open.map((r) => `<div class="bk-req" data-request="${esc(r.id)}"><div class="bk-grow"><b>${esc(r.name)}</b> wants <b>${esc(r.preferred)}</b>
       <div class="small muted">${[reqBreads(r.product_id), r.address ? r.address + ", " + r.zip : "ZIP " + r.zip, pretty(r.phone), r.email, r.notes].filter(Boolean).map(esc).join(" · ")}</div></div>
       <div class="bk-req-acts">${r.phone ? `<a class="bk-chip" href="sms:${esc(r.phone)}">Text</a><a class="bk-chip" href="tel:${esc(r.phone)}">Call</a>` : ""}${r.email ? `<a class="bk-chip" href="mailto:${esc(r.email)}">Email</a>` : ""}
-      <button type="button" class="bk-chip" data-act="handled">Done</button></div></div>`).join("") + "</div>" : "";
+      <button type="button" class="bk-chip solid" data-act="make">Make order</button><button type="button" class="bk-chip" data-act="handled">Done</button></div></div>`).join("") + "</div>" : "";
 }
 
 function render() {
@@ -391,7 +454,7 @@ function render() {
   document.querySelectorAll(".bk-tab").forEach((s) => { s.hidden = s.id !== "tab-" + ui.tab; });
   const paid = data.orders.filter((o) => o.status === "paid").length, reqs = data.requests.filter((r) => r.status === "open").length;
   document.querySelector('[data-tab="orders"]').innerHTML = `Orders${paid + reqs ? ` <b>${paid + reqs}</b>` : ""}`;
-  renderRequests(); renderWeekly(); renderOrders(); renderMenu(); renderTimes(); renderCodes(); renderSettings();
+  renderNew(); renderRequests(); renderWeekly(); renderOrders(); renderMenu(); renderTimes(); renderCodes(); renderSettings();
 }
 
 /* ---------- Saving ---------- */
@@ -427,11 +490,14 @@ document.addEventListener("click", (e) => {
     const id = card.dataset.order, o = data.orders.find((x) => x.id === id);
     if (act === "delivered") run("adminSetOrderStatus", { id, status: "delivered" }, { done: `${String(o.name).split(" ")[0]}'s order marked delivered${o.email && !o.delivered_at ? " · we emailed them" : ""}`, el: b });
     if (act === "undeliver") run("adminSetOrderStatus", { id, status: "paid" }, { done: "Moved back to To deliver", el: b });
-    if (act === "cancel") run("adminSetOrderStatus", { id, status: "cancelled" }, { confirmText: `Cancel ${o.name}'s order? This frees the delivery time but does NOT refund the money. Use Refund for that.`, done: "Order cancelled", el: b });
+    if (act === "cancel") run("adminSetOrderStatus", { id, status: "cancelled" }, { confirmText: o.paid_by === "zelle" ? `Cancel ${o.name}'s order? They paid ${money(o.total_cents)} with Zelle, so send it back to them there.` : `Cancel ${o.name}'s order? This frees the delivery time but does NOT refund the money. Use Refund for that.`, done: "Order cancelled", el: b });
     if (act === "refund") run("adminRefund", { id }, { confirmText: `Refund ${money(o.total_cents)} to ${o.name}? The full amount goes back to their card.`, done: "Refunded", el: b });
     return;
   }
   const req = b.closest("[data-request]");
+  if (act === "new") { openNew(null); return; }
+  if (act === "closeNew") { draft = null; render(); return; }
+  if (req && act === "make") { openNew(data.requests.find((r) => r.id === req.dataset.request)); return; }
   if (req && act === "handled") run("adminSetRequestStatus", { id: req.dataset.request, status: "handled" }, { done: "Marked done", el: b });
 });
 
