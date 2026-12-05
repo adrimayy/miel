@@ -259,7 +259,10 @@ const ES = {
   "We email them the confirmation, the reminder and a link to change or cancel.": "Le mandamos por correo la confirmación, el recordatorio y un enlace para cambiar o cancelar.",
   "Their language": "Su idioma", "Breads": "Panes", "Received by Zelle ($)": "Recibido por Zelle ($)", "Notes": "Notas",
   "Add at least one bread.": "Agrega al menos un pan.", "Order created": "Pedido creado", "Order created · we emailed them": "Pedido creado · le mandamos un correo",
-  "Paid with Zelle": "Pagado con Zelle", "This link didn't work": "Este enlace no funcionó", "Admin": "Administración", "Quantity": "Cantidad",
+  "Paid with Zelle": "Pagado con Zelle", "Confirm your email": "Confirma tu correo", "We sent a link to": "Te mandamos un enlace a",
+  ". Tap it to confirm this email is yours. Then any orders you placed with it before will show here too.": ". Tócalo para confirmar que este correo es tuyo. Después, los pedidos que hayas hecho antes con él también aparecerán aquí.",
+  "I've confirmed it": "Ya lo confirmé", "Send the link again": "Mandar el enlace otra vez", "Sent. Check your inbox (and spam).": "Enviado. Revisa tu correo (y el spam).",
+  "Not confirmed yet. Open the link in the email we sent, then come back.": "Aún no está confirmado. Abre el enlace del correo que te mandamos y regresa.", "This link didn't work": "Este enlace no funcionó", "Admin": "Administración", "Quantity": "Cantidad",
   "Miel on Instagram, @miel.bbs": "Miel en Instagram, @miel.bbs",
   "Each week's order is placed and charged automatically a few hours before orders close, then shows up below like any other order.":
     "El pedido de cada semana se hace y se cobra solo unas horas antes de que cierren los pedidos, y luego aparece abajo como cualquier otro.",
