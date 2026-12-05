@@ -258,7 +258,12 @@ const ES = {
   "We email them the confirmation, the reminder and a link to change or cancel.": "Le mandamos por correo la confirmación, el recordatorio y un enlace para cambiar o cancelar.",
   "Their language": "Su idioma", "Breads": "Panes", "Received by Zelle ($)": "Recibido por Zelle ($)", "Notes": "Notas",
   "Add at least one bread.": "Agrega al menos un pan.", "Order created": "Pedido creado", "Order created · we emailed them": "Pedido creado · le mandamos un correo",
-  "Paid with Zelle": "Pagado con Zelle", "Tip, thank you!": "Propina, ¡gracias!",
+  "Paid with Zelle": "Pagado con Zelle",
+  "This order repeats every week.": "Este pedido se repite cada semana.",
+  "We email you before each one so you can skip that week. Your confirmation email has the link to skip, pause or cancel.":
+    "Te escribimos antes de cada uno para que puedas saltarte esa semana. Tu correo de confirmación tiene el enlace para saltar, pausar o cancelar.",
+  "We couldn't set up the weekly order just now. Try again, or untick \"Deliver this every week\" to order just this once.":
+    "No pudimos configurar el pedido semanal en este momento. Intenta de nuevo, o desmarca \"Entregar esto cada semana\" para pedir solo esta vez.", "Tip, thank you!": "Propina, ¡gracias!",
   "Refunded · we emailed them": "Reembolsado · le mandamos un correo", "Order cancelled · we emailed them": "Pedido cancelado · le mandamos un correo", "Tap again to cancel": "Toca otra vez para cancelar",
   "Monday": "lunes", "Tuesday": "martes", "Wednesday": "miércoles", "Thursday": "jueves", "Friday": "viernes", "Saturday": "sábado", "Sunday": "domingo",
 };
