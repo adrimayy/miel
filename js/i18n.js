@@ -258,7 +258,10 @@ const ES = {
   "We email them the confirmation, the reminder and a link to change or cancel.": "Le mandamos por correo la confirmación, el recordatorio y un enlace para cambiar o cancelar.",
   "Their language": "Su idioma", "Breads": "Panes", "Received by Zelle ($)": "Recibido por Zelle ($)", "Notes": "Notas",
   "Add at least one bread.": "Agrega al menos un pan.", "Order created": "Pedido creado", "Order created · we emailed them": "Pedido creado · le mandamos un correo",
-  "Paid with Zelle": "Pagado con Zelle",
+  "Paid with Zelle": "Pagado con Zelle", "This link didn't work": "Este enlace no funcionó", "Admin": "Administración", "Quantity": "Cantidad",
+  "Miel on Instagram, @miel.bbs": "Miel en Instagram, @miel.bbs",
+  "Each week's order is placed and charged automatically a few hours before orders close, then shows up below like any other order.":
+    "El pedido de cada semana se hace y se cobra solo unas horas antes de que cierren los pedidos, y luego aparece abajo como cualquier otro.",
   "This order repeats every week.": "Este pedido se repite cada semana.",
   "We email you before each one so you can skip that week. Your confirmation email has the link to skip, pause or cancel.":
     "Te escribimos antes de cada uno para que puedas saltarte esa semana. Tu correo de confirmación tiene el enlace para saltar, pausar o cancelar.",
