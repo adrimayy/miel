@@ -7,17 +7,15 @@ export function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-import "./copy-email.js?v=2026-12-06g";
-import { getLang, esDates, addTerms, t as tr } from "./i18n.js?v=2026-12-06g";
+import "./copy-email.js?v=2026-12-06h";
+import { getLang, esDates, addTerms, t as tr } from "./i18n.js?v=2026-12-06h";
 
 export async function loadMenu() {
   return tidy(await fetchMenu());
 }
 
 // Older menus (before the photo and detail columns) still work.
-const SAMPLE = { "country-loaf": ["img/country-1.jpg", "img/country-2.jpg", "img/country-video.mp4", "img/country-video-2.mp4"], "whole-wheat": ["img/wheat-slices.jpg"], "seeded-rye": ["img/wheat-slices.jpg"],
-  "pepper-jack": ["img/pepperjack.jpg", "img/pepperjack-2.jpg"], "cranberry-walnut": ["img/cranberry.jpg", "img/cranberry-loaf.jpg"],
-  "raisin": ["img/cranberry.jpg", "img/cranberry-loaf.jpg"] };
+const SAMPLE = {"country-loaf": ["img/country-1.jpg", "img/country-cut.jpg", "img/country-held.jpg", "img/country-video-2.mp4"], "whole-wheat": ["img/wheat-1.jpg"], "cranberry-walnut": ["img/cranberry.jpg", "img/cranberry-fanned.jpg", "img/cranberry-loaf.jpg"], "pepper-jack": ["img/pepperjack.jpg", "img/pepperjack-rack.jpg"], "seeded-rye": ["img/wheat-1.jpg"], "raisin": ["img/cranberry.jpg", "img/cranberry-fanned.jpg", "img/cranberry-loaf.jpg"]};
 // Spanish names until the Sheet has its own (name_es / description_es columns).
 const ES_NAMES = {
   "country-loaf": ["Pan de Campo", "Masa madre blanca clásica."],
@@ -50,7 +48,7 @@ async function fetchMenu() {
     if (res.ok) return await res.json();
   } catch (_) { /* fall through */ }
   // Before the first publish, ask the backend instead (slower).
-  const { api } = await import("./app.js?v=2026-12-06g");
+  const { api } = await import("./app.js?v=2026-12-06h");
   const [cat, slots] = await Promise.all([api("getCatalog"), api("getSlots")]);
   return { ...cat, slots };
 }

@@ -17,8 +17,8 @@
    "size_es": "Unos 24 cm de diámetro y 10 cm de alto",
    "photos": [
     "img/country-1.jpg",
-    "img/country-2.jpg",
-    "img/country-video.mp4",
+    "img/country-cut.jpg",
+    "img/country-held.jpg",
     "img/country-video-2.mp4"
    ]
   },
@@ -36,25 +36,7 @@
    "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador.",
    "size_es": "Unos 24 cm de diámetro y 10 cm de alto",
    "photos": [
-    "img/wheat-slices.jpg"
-   ]
-  },
-  {
-   "id": "pepper-jack",
-   "name": "Pepper Jack",
-   "description": "Sourdough with pepper jack cheese.",
-   "price_cents": 1600,
-   "ingredients": "Organic flour (Ballerina Farm), water, sourdough starter, salt, Organic Valley pepper jack cheese. Contains wheat and milk.",
-   "size": "About 9½ in across, 4 in tall (24 × 10 cm)",
-   "storage": "In a plastic bag in the fridge, about a week. Frozen, up to 3 months; slice it first so you can toast slices straight from the freezer.",
-   "name_es": "Pepper Jack",
-   "description_es": "Masa madre con queso pepper jack.",
-   "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, queso pepper jack Organic Valley. Contiene trigo y leche.",
-   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador.",
-   "size_es": "Unos 24 cm de diámetro y 10 cm de alto",
-   "photos": [
-    "img/pepperjack.jpg",
-    "img/pepperjack-2.jpg"
+    "img/wheat-1.jpg"
    ]
   },
   {
@@ -72,7 +54,26 @@
    "size_es": "Unos 24 cm de diámetro y 10 cm de alto",
    "photos": [
     "img/cranberry.jpg",
+    "img/cranberry-fanned.jpg",
     "img/cranberry-loaf.jpg"
+   ]
+  },
+  {
+   "id": "pepper-jack",
+   "name": "Pepper Jack",
+   "description": "Sourdough with pepper jack cheese.",
+   "price_cents": 1600,
+   "ingredients": "Organic flour (Ballerina Farm), water, sourdough starter, salt, Organic Valley pepper jack cheese. Contains wheat and milk.",
+   "size": "About 9½ in across, 4 in tall (24 × 10 cm)",
+   "storage": "In a plastic bag in the fridge, about a week. Frozen, up to 3 months; slice it first so you can toast slices straight from the freezer.",
+   "name_es": "Pepper Jack",
+   "description_es": "Masa madre con queso pepper jack.",
+   "ingredients_es": "Harina orgánica (Ballerina Farm), agua, masa madre, sal, queso pepper jack Organic Valley. Contiene trigo y leche.",
+   "storage_es": "En bolsa de plástico en el refrigerador, más o menos una semana. Congelado, hasta 3 meses; rebánalo antes para tostar las rebanadas directo del congelador.",
+   "size_es": "Unos 24 cm de diámetro y 10 cm de alto",
+   "photos": [
+    "img/pepperjack.jpg",
+    "img/pepperjack-rack.jpg"
    ]
   }
  ],
