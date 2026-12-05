@@ -710,5 +710,3 @@ html { font-synthesis-weight: none; }
 .page.home .top .brand .wordmark { margin-top: 0; }
 .brand-sub { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: .42em; margin-right: -.42em; text-transform: uppercase; color: var(--deep); margin-top: 2px; }
 @media (min-width: 900px) { .brand-sub { font-size: 13px; } }
-/* The "app didn't open" note is a sentence, so it wraps and sits as a small box */
-.copy-note.long { display: block; white-space: normal; text-align: left; border-radius: 10px; padding: 8px 12px; margin: 8px 0 0; line-height: 1.45; text-wrap: pretty; }
