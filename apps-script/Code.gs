@@ -557,7 +557,8 @@ function adminCreateOrder(req, user) {
   if (!address) throw new Error(A_('Add the street address.', 'Falta la dirección.'));
   if (zip.length !== 5) throw new Error(A_('Add the 5-digit ZIP code.', 'Falta el código postal de 5 números.'));
   const phone = req.phone ? phone_(req.phone) : '';
-  const email = req.email ? email_(req.email) : '';
+  const email = email_(req.email);
+  if (!email) throw new Error(A_('Add their email so we can send the confirmation.', 'Falta el correo para mandarle la confirmación.'));
   let checked = 'not checked';
   try { const place = checkAddress({ address: address, zip: zip }); if (place.ok && place.verified) { address = place.street; zip = place.zip; checked = 'verified'; } } catch (e) {}
   const by = ['zelle', 'cash'].indexOf(req.paid_by) >= 0 ? req.paid_by : 'zelle';
