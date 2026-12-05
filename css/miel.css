@@ -766,3 +766,11 @@ html { font-synthesis-weight: none; }
 .when-none b { color: var(--deep); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .when-none[hidden] { display: none; }
 .exception #reqMsg { display: block; margin-top: 8px; }
+
+/* Admin: an order she makes herself (paid with Zelle) */
+.bk-new { width: 100%; margin-bottom: 14px; }
+.bk-newform { margin-bottom: 14px; }
+.bk-newform .bk-form-actions { margin-top: 12px; }
+.bk-qtys { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.bk-qty { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+.bk-qty input { width: 72px; text-align: center; margin: 0; }
