@@ -74,7 +74,7 @@ h2.serif { font-size: 28px; margin: 0; }
 .lb-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; box-shadow: 0 8px 30px rgba(36, 48, 46, .14);
   cursor: default; touch-action: pan-x pinch-zoom; }
 .lb-close { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 16px; z-index: 1; width: 44px; height: 44px; border-radius: 50%;
-  border: 1px solid var(--rule); background: var(--linen); color: var(--deep); font-size: 26px; line-height: 1; cursor: pointer; }
+  border: 1px solid var(--rule); background: var(--linen); color: var(--deep); padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .lb-count { position: absolute; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); text-align: center; color: var(--muted);
   font-size: 13px; letter-spacing: .12em; pointer-events: none; }
 .thumbs { display: flex; gap: 8px; padding-top: 10px; }
@@ -188,7 +188,7 @@ ul.plain li { padding: 2px 0; }
   /* Photo viewer: arrow buttons for a mouse */
   .lb-arrow { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; margin-top: -26px; z-index: 1;
     width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--rule); background: var(--linen); color: var(--deep);
-    font-size: 30px; line-height: 1; cursor: pointer; }
+    padding: 0; cursor: pointer; }
   .lb-arrow[hidden] { display: none; }
   .lb-prev { left: 24px; } .lb-next { right: 24px; }
   .lb-slide { padding-left: 100px; padding-right: 100px; }
