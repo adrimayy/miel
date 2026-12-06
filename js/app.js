@@ -1,12 +1,12 @@
 // Shared by every page: Firebase Auth + calls to the Apps Script backend.
-import "./copy-email.js?v=2026-12-06j";
+import "./copy-email.js?v=2026-12-06k";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
   createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut,
   sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, sendEmailVerification,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { FIREBASE_CONFIG, API_URL } from "./config.js?v=2026-12-06j";
+import { FIREBASE_CONFIG, API_URL } from "./config.js?v=2026-12-06k";
 
 export const auth = getAuth(initializeApp(FIREBASE_CONFIG));
 
@@ -30,18 +30,21 @@ export function whenAuthReady() {
 
 export { onAuthStateChanged };
 export const signInGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
+// Emails that Firebase sends (confirm your email, reset password, sign-in link) go out in the language the
+// customer is using the site in.
+const mailLang = () => { try { auth.languageCode = localStorage.getItem("miel-lang") === "es" ? "es" : "en"; } catch (_) {} };
 export const signUpEmail = (email, pw) => createUserWithEmailAndPassword(auth, email, pw);
 export const signInEmail = (email, pw) => signInWithEmailAndPassword(auth, email, pw);
-export const resetPassword = (email) => sendPasswordResetEmail(auth, email);
+export const resetPassword = (email) => { mailLang(); return sendPasswordResetEmail(auth, email); };
 export const logOut = () => signOut(auth);
 // Password accounts: an email with a link that proves the address is theirs (Google and email-link sign-ins already prove it).
-export const sendVerify = (user, url) => sendEmailVerification(user, { url });
+export const sendVerify = (user, url) => { mailLang(); return sendEmailVerification(user, { url }); };
 // Passwordless: email a one-tap sign-in link that comes back to this same page.
-export const sendLink = (email, url) => sendSignInLinkToEmail(auth, email, { url, handleCodeInApp: true });
+export const sendLink = (email, url) => { mailLang(); return sendSignInLinkToEmail(auth, email, { url, handleCodeInApp: true }); };
 export const isLinkSignIn = (href) => isSignInWithEmailLink(auth, href);
 export const finishLinkSignIn = (email, href) => signInWithEmailLink(auth, email, href);
 
-export { $, qs, money, esc } from "./menu.js?v=2026-12-06j";
+export { $, qs, money, esc } from "./menu.js?v=2026-12-06k";
 
 /** Turns Firebase error codes into plain sentences. */
 export function authMessage(err) {
