@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06i"></script>
-<script type="module" src="js/cart.js?v=2026-12-06i"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06i">
+<script type="module" src="js/i18n.js?v=2026-12-06j"></script>
+<script type="module" src="js/cart.js?v=2026-12-06j"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06j">
 <meta name="robots" content="noindex">
 <title>Checkout · Miel</title>
 </head>
@@ -125,15 +125,15 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine, deliveryText, setDeliveryText, applySchedule } from "./js/menu.js?v=2026-12-06i";
-import { getLang, t } from "./js/i18n.js?v=2026-12-06i";
+import { loadMenu, $, qs, esc, money, contactLine, deliveryText, setDeliveryText, applySchedule } from "./js/menu.js?v=2026-12-06j";
+import { getLang, t } from "./js/i18n.js?v=2026-12-06j";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-06i";
-import { haptic } from "./js/haptics.js?v=2026-12-06i";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06i";
-import { attachPlaces } from "./js/places.js?v=2026-12-06i";
-const appReady = import("./js/app.js?v=2026-12-06i");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-06j";
+import { haptic } from "./js/haptics.js?v=2026-12-06j";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06j";
+import { attachPlaces } from "./js/places.js?v=2026-12-06j";
+const appReady = import("./js/app.js?v=2026-12-06j");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -579,7 +579,7 @@ async function enableSavedCards() {
     if (!r || !r.client_secret || cardTouched || paying) return;
     custSecret = r.client_secret;
     if (cardEls) { if (cardPE) { cardPE.destroy(); cardPE = null; } cardEls = null; await setupCard(); }
-    $("keepRow").hidden = false;
+    $("keepRow").hidden = true; // shown by the card form's change event, once a new card is being typed
     await saveCardFor($("weekly").checked);
   } catch (_) { custSecret = ""; $("keepRow").hidden = true; }
 }
@@ -668,6 +668,12 @@ function mountCard(force) {
     cardTouched = !e.empty;
     // "Pay without Link" swaps in a blank card form that ignores the ZIP we passed. Rebuild it ourselves,
     // with the delivery ZIP filled in, and without Link since they just chose not to use it.
+    // "Save this card for next time" only makes sense while a new card is being entered, not when one of
+    // their saved cards is picked.
+    if (custSecret) {
+      const saved = !!(e.value && e.value.payment_method);
+      if ($("keepRow").hidden !== saved) { $("keepRow").hidden = saved; if (saved && $("keep").checked) { $("keep").checked = false; saveCardFor($("weekly").checked); } }
+    }
     const t = (e.value && e.value.type) || "";
     if (lastType === "link" && t && t !== "link" && !noLink && e.empty) { noLink = true; setTimeout(() => mountCard(true), 0); }
     lastType = t;
