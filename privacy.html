@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var q=(location.search.match(/[?&]lang=(es|en)\b/)||[])[1];var l=q||localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06h"></script>
-<script type="module" src="js/cart.js?v=2026-12-06h"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06h">
+<script type="module" src="js/i18n.js?v=2026-12-06i"></script>
+<script type="module" src="js/cart.js?v=2026-12-06i"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06i">
 <meta name="robots" content="noindex">
 <title>Privacy Policy · Miel</title>
 </head>
@@ -38,7 +38,7 @@
 <ul>
 <li><b>Order details you give us:</b> your name, phone number, email address, delivery address (including apartment or unit and ZIP code), any delivery notes, the breads you order, your delivery time and any discount code.</li>
 <li><b>Account details, if you create an account:</b> your email address and the delivery details you choose to save. If you sign in with Google, we receive only the name and email address on your Google account. We never see your Google password or anything else in your Google account.</li>
-<li><b>Payments:</b> payments are handled by Stripe. Your card details go directly into Stripe's secure form and never reach us. We see only whether a payment went through and its amount. If you choose a weekly order, Stripe keeps your card on file so it can be charged each week. You can cancel that anytime.</li>
+<li><b>Payments:</b> payments are handled by Stripe. Your card details go directly into Stripe's secure form and never reach us. We see only whether a payment went through and its amount. If you choose a weekly order, Stripe keeps your card on file so it can be charged each week. You can cancel that anytime. If you are signed in and tick "Save this card for next time", Stripe also keeps that card so it shows at your next checkout; you can remove it there.</li>
 <li><b>Friday reminders, if you ask for them:</b> your email address and your last order, so we can remind you to order. Every reminder has a link to turn them off.</li>
 <li><b>On your device:</b> the site uses your browser's storage to remember your order in progress, your language, and, if you tick “Remember my details,” your contact and delivery details so you don't have to type them again. This stays on your device, and you can clear it at any time in your browser's settings.</li>
 </ul>
@@ -85,7 +85,7 @@
 <ul>
 <li><b>Los datos de tu pedido:</b> tu nombre, teléfono, correo electrónico, dirección de entrega (incluido apartamento o unidad y código postal), las notas de entrega, los panes que pides, tu horario de entrega y cualquier código de descuento.</li>
 <li><b>Datos de cuenta, si creas una:</b> tu correo electrónico y los datos de entrega que decidas guardar. Si entras con Google, solo recibimos el nombre y el correo de tu cuenta de Google. Nunca vemos tu contraseña de Google ni nada más de tu cuenta.</li>
-<li><b>Pagos:</b> los pagos los procesa Stripe. Los datos de tu tarjeta van directamente al formulario seguro de Stripe y nunca nos llegan. Solo vemos si el pago se realizó y el monto. Si eliges un pedido semanal, Stripe guarda tu tarjeta para cobrarla cada semana. Puedes cancelarlo cuando quieras.</li>
+<li><b>Pagos:</b> los pagos los procesa Stripe. Los datos de tu tarjeta van directamente al formulario seguro de Stripe y nunca nos llegan. Solo vemos si el pago se realizó y el monto. Si eliges un pedido semanal, Stripe guarda tu tarjeta para cobrarla cada semana. Puedes cancelarlo cuando quieras. Si iniciaste sesión y marcas "Guardar esta tarjeta para la próxima vez", Stripe también guarda esa tarjeta para mostrarla en tu próxima compra; ahí mismo puedes quitarla.</li>
 <li><b>Recordatorios del viernes, si los pides:</b> tu correo y tu último pedido, para recordarte que pidas. Cada recordatorio tiene un enlace para desactivarlos.</li>
 <li><b>En tu dispositivo:</b> el sitio usa el almacenamiento de tu navegador para recordar tu pedido en curso, tu idioma y, si marcas “Recordar mis datos”, tus datos de contacto y entrega para que no tengas que escribirlos otra vez. Esto se queda en tu dispositivo y puedes borrarlo cuando quieras desde la configuración del navegador.</li>
 </ul>
@@ -135,10 +135,10 @@
   show(); new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 })();
 </script>
-<script type="module" src="js/app.js?v=2026-12-06h"></script>
+<script type="module" src="js/app.js?v=2026-12-06i"></script>
 <script type="module">
 // The policy names the usual days (Tuesday delivery, Saturday cutoff…). If Settings has another schedule, name those days.
-import { loadMenu, applySchedule } from "./js/menu.js?v=2026-12-06h";
+import { loadMenu, applySchedule } from "./js/menu.js?v=2026-12-06i";
 loadMenu().then((m) => { applySchedule(m, document.querySelector(".policy.lang-en"), "en"); applySchedule(m, document.querySelector(".policy.lang-es"), "es"); }).catch(() => {});
 </script>
 </body>

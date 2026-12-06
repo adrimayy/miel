@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06h"></script>
-<script type="module" src="js/cart.js?v=2026-12-06h"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06h">
+<script type="module" src="js/i18n.js?v=2026-12-06i"></script>
+<script type="module" src="js/cart.js?v=2026-12-06i"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06i">
 <meta name="robots" content="noindex">
 <title>Checkout · Miel</title>
 </head>
@@ -105,9 +105,10 @@
 <fieldset class="o-pay" id="paymentBox">
   <legend>Payment</legend>
   <div id="payment-element"><p class="small muted">Loading the card form…</p></div>
+  <label class="check" id="keepRow" hidden style="margin-top:12px"><input type="checkbox" id="keep"> <span>Save this card for next time</span></label>
   <button type="submit" class="btn block" id="pay" style="margin-top:14px">Pay</button>
   <p class="pay-msg" id="payMsg" role="alert" hidden></p>
-  <p class="small muted" style="text-align:center">No account needed · Secure payment by Stripe</p>
+  <p class="small muted" id="payNote" style="text-align:center">No account needed · Secure payment by Stripe</p>
   <p class="small muted" id="contact" style="text-align:center" hidden></p>
 </fieldset>
 </aside>
@@ -124,15 +125,15 @@
 <script src="https://js.stripe.com/v3/" async id="stripejs"></script>
 
 <script type="module">
-import { loadMenu, $, qs, esc, money, contactLine, deliveryText, setDeliveryText, applySchedule } from "./js/menu.js?v=2026-12-06h";
-import { getLang, t } from "./js/i18n.js?v=2026-12-06h";
+import { loadMenu, $, qs, esc, money, contactLine, deliveryText, setDeliveryText, applySchedule } from "./js/menu.js?v=2026-12-06i";
+import { getLang, t } from "./js/i18n.js?v=2026-12-06i";
 
 // Sign-in and backend calls (Firebase) load in the background, so the menu shows immediately.
-import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-06h";
-import { haptic } from "./js/haptics.js?v=2026-12-06h";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06h";
-import { attachPlaces } from "./js/places.js?v=2026-12-06h";
-const appReady = import("./js/app.js?v=2026-12-06h");
+import { cartLines, cartCount, setQty, addToCart, chosenSlot, chooseSlot } from "./js/cart.js?v=2026-12-06i";
+import { haptic } from "./js/haptics.js?v=2026-12-06i";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06i";
+import { attachPlaces } from "./js/places.js?v=2026-12-06i";
+const appReady = import("./js/app.js?v=2026-12-06i");
 async function api(action, data) {
   const call = (await appReady).api(action, data);
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error("The bakery's server is taking too long. Please try again.")), 30000));
@@ -458,6 +459,7 @@ async function init() {
   user = await (await appReady).whenAuthReady();
   if (user) {
     $("who").textContent = `Signed in as ${user.email}.`;
+    enableSavedCards(); // in the background; the card form is rebuilt with their saved cards when it's ready
     const p = await api("getProfile");
     // Signed in: the account's saved details are the source of truth. They replace anything this phone
     // remembered from before, but never a field the customer has already typed in on this visit.
@@ -553,11 +555,33 @@ if (new URLSearchParams(location.search).get("ask")) setTimeout(() => askOtherTi
 
 // "Deliver this every week": the payment form is told the card will be saved for later (Stripe requires
 // the form and the payment to agree), and the backend sets up the weekly order once this one is paid.
-let cardSfu = false, expressSfu = false;
+// Signed-in customers can also keep a card for next time ("Save this card for next time"): same idea, and
+// Stripe holds the card. cardKeep says the card form was set up for that.
+let cardSfu = false, expressSfu = false, cardKeep = false, custSecret = "";
 async function saveCardFor(on) {
   const v = on ? "off_session" : null;
-  if (cardEls) { try { await cardEls.update({ setupFutureUsage: v }); cardSfu = on; } catch (_) { if (on) cardSfu = false; } }
+  const keep = !on && !!custSecret && $("keep").checked; // weekly already saves the card
+  if (cardEls) {
+    try { await cardEls.update({ setupFutureUsage: v || (keep ? "on_session" : null) }); cardSfu = on; cardKeep = keep; }
+    catch (_) { if (on) cardSfu = false; cardKeep = false; }
+  }
   if (express && express.elements) { try { await express.elements.update({ setupFutureUsage: v }); expressSfu = on; } catch (_) { if (on) expressSfu = false; } }
+}
+$("keep").addEventListener("change", () => saveCardFor($("weekly").checked));
+// What the card payment tells the backend about saved cards (never sent with Apple Pay / Google Pay).
+const savedCards = () => (custSecret ? { saved_cards: true, keep_card: cardKeep } : {});
+// Signed in: ask the backend for the pass that lets the card form show this person's saved cards, then
+// rebuild the form with it. If anything fails (or the backend is older), checkout works as before.
+async function enableSavedCards() {
+  if (custSecret || !user) return;
+  try {
+    const r = await api("paySession");
+    if (!r || !r.client_secret || cardTouched || paying) return;
+    custSecret = r.client_secret;
+    if (cardEls) { if (cardPE) { cardPE.destroy(); cardPE = null; } cardEls = null; await setupCard(); }
+    $("keepRow").hidden = false;
+    await saveCardFor($("weekly").checked);
+  } catch (_) { custSecret = ""; $("keepRow").hidden = true; }
 }
 const WEEKLY_OFF = "We couldn't set up the weekly order just now. Try again, or untick \"Deliver this every week\" to order just this once.";
 const repeat = (saved) => ({ weekly: $("weekly").checked && saved, save_card: saved, remind: !$("weekly").checked && $("remind").checked });
@@ -598,7 +622,7 @@ async function payNow() {
     if (cardError) throw cardError;
     busy("Holding your delivery time…");
     if (user && $("saveProfile").checked) api("saveProfile", details()).catch(() => {});
-    r = await api("createOrder", { ...details(), items: items(), slot_id: $("time").value, discount_code: $("code").value.trim(), lang: getLang(), ...repeat(cardSfu) });
+    r = await api("createOrder", { ...details(), items: items(), slot_id: $("time").value, discount_code: $("code").value.trim(), lang: getLang(), ...repeat(cardSfu), ...savedCards() });
     remember(r, { has_phone: false, has_email: true, weekly: repeat(cardSfu).weekly && !r.free });
     if (r.free) return goToSuccess(r);
     busy("Processing payment…");
@@ -657,6 +681,7 @@ async function setupCard() {
     if (!window.Stripe) await new Promise((ok, bad) => { const s = $("stripejs"); s.addEventListener("load", ok); s.addEventListener("error", bad); });
     stripe = stripe || Stripe(publishableKey);
     cardEls = stripe.elements({ fonts: [{ cssSrc: "https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600&display=swap" }], mode: "payment", amount: Math.max(50, lastTotal), currency: "usd", locale: getLang(),
+      ...(custSecret ? { customerSessionClientSecret: custSecret } : {}),
       appearance: { variables: { colorPrimary: "#1D6B73", colorBackground: "#FBF8F2", colorText: "#24302E", fontFamily: "Mulish, system-ui, sans-serif", fontSizeBase: "16px", borderRadius: "3px" } } });
     mountCard();
   } catch (_) { $("payment-element").innerHTML = '<p class="small">The card form didn\'t load. Check your connection and refresh.</p>'; }
