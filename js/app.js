@@ -1,12 +1,12 @@
 // Shared by every page: Firebase Auth + calls to the Apps Script backend.
-import "./copy-email.js?v=2026-12-06l";
+import "./copy-email.js?v=2026-12-06m";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
   createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut,
   sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, sendEmailVerification,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { FIREBASE_CONFIG, API_URL } from "./config.js?v=2026-12-06l";
+import { FIREBASE_CONFIG, API_URL } from "./config.js?v=2026-12-06m";
 
 export const auth = getAuth(initializeApp(FIREBASE_CONFIG));
 
@@ -44,7 +44,7 @@ export const sendLink = (email, url) => { mailLang(); return sendSignInLinkToEma
 export const isLinkSignIn = (href) => isSignInWithEmailLink(auth, href);
 export const finishLinkSignIn = (email, href) => signInWithEmailLink(auth, email, href);
 
-export { $, qs, money, esc } from "./menu.js?v=2026-12-06l";
+export { $, qs, money, esc } from "./menu.js?v=2026-12-06m";
 
 /** Turns Firebase error codes into plain sentences. */
 export function authMessage(err) {
