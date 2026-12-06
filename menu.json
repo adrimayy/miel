@@ -99,24 +99,6 @@
  "stripe_publishable_key": "pk_live_51UhJJDRchseDYhfv0YeoZnY3vgF8PV2IHLM6Zs3qcRbnmpn1MpIr7Nobzi3TwIjInTeZcLVC1WUagEAOGufCtNpH00Q9gFFmIc",
  "slots": [
   {
-   "id": "S815E1CCF",
-   "date": "2026-12-08",
-   "date_label": "Tue, Dec 8",
-   "time_label": "7am–10am",
-   "label": "Tue, Dec 8, 7am–10am",
-   "order_by": "Saturday night (Dec 5)",
-   "preferred": true
-  },
-  {
-   "id": "SED18FFA2",
-   "date": "2026-12-08",
-   "date_label": "Tue, Dec 8",
-   "time_label": "5pm–9pm",
-   "label": "Tue, Dec 8, 5pm–9pm",
-   "order_by": "Saturday night (Dec 5)",
-   "preferred": true
-  },
-  {
    "id": "SA465BF09",
    "date": "2026-12-15",
    "date_label": "Tue, Dec 15",
@@ -190,5 +172,5 @@
   "cutoff_weekday": 6,
   "cutoff_time": "23:59"
  },
- "published_at": "2026-12-05 20:03:20"
+ "published_at": "2026-12-05 21:12:16"
 }
