@@ -95,7 +95,7 @@
   "11968",
   "11946"
  ],
- "max_quantity": 8,
+ "max_quantity": 7,
  "stripe_publishable_key": "pk_live_51UhJJDRchseDYhfv0YeoZnY3vgF8PV2IHLM6Zs3qcRbnmpn1MpIr7Nobzi3TwIjInTeZcLVC1WUagEAOGufCtNpH00Q9gFFmIc",
  "slots": [
   {
@@ -172,5 +172,5 @@
   "cutoff_weekday": 6,
   "cutoff_time": "23:59"
  },
- "published_at": "2026-12-05 21:14:17"
+ "published_at": "2026-12-05 21:15:16"
 }
