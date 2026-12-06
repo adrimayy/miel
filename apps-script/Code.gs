@@ -25,7 +25,7 @@ const SHEETS = {
               'subtotal_cents', 'discount_cents', 'total_cents', 'notes', 'stripe_payment_id', 'paid_at',
               'email_sent', 'text_queued', 'reminder_sent', 'items', 'address_check', 'notified', 'lang', 'delivered_at',
               'standing_id', 'remind', 'paid_by', 'tip_cents'],
-  Users:     ['uid', 'email', 'name', 'phone', 'address', 'zip', 'updated_at', 'address2', 'contact_email'], // new columns go at the end
+  Users:     ['uid', 'email', 'name', 'phone', 'address', 'zip', 'updated_at', 'address2', 'contact_email', 'stripe_customer'], // new columns go at the end
   Requests:  ['id', 'created_at', 'status', 'uid', 'name', 'phone', 'email', 'zip', 'product_id', 'preferred', 'notes', 'lang', 'address'],
   TextQueue: ['id', 'created_at', 'order_id', 'phone', 'message', 'status', 'sent_at'],
   Settings:  ['key', 'value'],
@@ -83,7 +83,7 @@ const ACTIONS = {
   customerCancel: customerCancel, customerChangeTime: customerChangeTime,
   standingView: standingView, standingUpdate: standingUpdate, reminderGet: reminderGet, reminderSet: reminderSet,
   // signed-in buyers
-  getProfile: getProfile, saveProfile: saveProfile, myOrders: myOrders,
+  getProfile: getProfile, saveProfile: saveProfile, myOrders: myOrders, paySession: paySession,
   // admins
   adminData: adminData, adminSaveProduct: adminSaveProduct, adminRemoveProduct: adminRemoveProduct,
   adminSaveSlot: adminSaveSlot, adminRemoveSlot: adminRemoveSlot,
@@ -276,10 +276,15 @@ function createOrder(req, user) {
     if (email) params['receipt_email'] = email;
     // A weekly order saves the card (with Stripe, never here) so next week's bread can be charged automatically.
     // save_card says the payment form was set up for that; the two must match or Stripe refuses the payment.
+    // saved_cards: a signed-in customer whose payment form is showing their saved cards. The payment must then
+    // belong to that same Stripe customer. keep_card: they ticked "Save this card for next time".
+    const mine = user && req.saved_cards ? stripeCustomer_(user, false) : '';
+    if (mine) params['customer'] = mine;
     if (req.save_card) {
-      const cus = stripe_('post', 'customers', { email: email, name: name, phone: phone || '', 'metadata[source]': 'miel weekly order' });
-      params['customer'] = cus.id;
+      if (!mine) params['customer'] = stripe_('post', 'customers', { email: email, name: name, phone: phone || '', 'metadata[source]': 'miel weekly order' }).id;
       params['setup_future_usage'] = 'off_session';
+    } else if (mine && req.keep_card) {
+      params['setup_future_usage'] = 'on_session';
     }
     const pi = stripe_('post', 'payment_intents', params);
     const o = findRow_('Orders', 'id', id);
@@ -369,6 +374,35 @@ function getProfile(req, user) {
   }
   return { email: user.email, isAdmin: user.isAdmin, name: u.name || '', phone: u.phone || '', address: u.address || '',
            address2: u.address2 || '', zip: u.zip || '', contact_email: u.contact_email || user.email }; // confirmations go to the sign-in email unless changed
+}
+
+/* ---------- Saved cards for signed-in customers ----------
+   The card itself lives with Stripe, attached to a Stripe "customer" for this account; the Sheet only keeps
+   that customer's id. At checkout the payment form gets a short-lived pass (a customer session) that lets it
+   show this person's saved cards, and nobody else's. */
+function stripeCustomer_(user, create) {
+  const u = findRow_('Users', 'uid', user.uid);
+  if (u && u.stripe_customer) return u.stripe_customer;
+  if (!create) return '';
+  const cus = stripe_('post', 'customers', { email: user.email || '', name: (u && u.name) || user.name || '', 'metadata[uid]': user.uid, 'metadata[source]': 'miel account' });
+  withLock_(function () { upsert_('Users', 'uid', { uid: user.uid, email: user.email, stripe_customer: cus.id, updated_at: now_() }); });
+  return cus.id;
+}
+/** Checkout asks for this when someone is signed in. */
+function paySession(req, user) {
+  requireUser_(user);
+  const cus = stripeCustomer_(user, true);
+  // A card that a weekly order charges must not be removable from the payment form, or that weekly order breaks.
+  const weekly = readAll_('Standing').some(function (s) { return s.customer === cus && s.status !== 'cancelled'; });
+  const P = 'components[payment_element]';
+  const params = { customer: cus };
+  params[P + '[enabled]'] = 'true';
+  params[P + '[features][payment_method_redisplay]'] = 'enabled';
+  params[P + '[features][payment_method_remove]'] = weekly ? 'disabled' : 'enabled';
+  // Cards saved by a payment (not by a tick box inside Stripe's form) count as "unspecified" or "limited": show those too.
+  ['always', 'limited', 'unspecified'].forEach(function (v, i) { params[P + '[features][payment_method_allow_redisplay_filters][' + i + ']'] = v; });
+  const s = stripe_('post', 'customer_sessions', params);
+  return { client_secret: s.client_secret };
 }
 
 function saveProfile(req, user) {

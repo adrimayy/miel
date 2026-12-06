@@ -20,9 +20,9 @@
 <meta property="og:image:alt" content="The Miel logo in white on teal">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var l=localStorage.getItem("miel-lang")||(/^es\b/i.test(navigator.language)?"es":"en");if(l==="es"){document.documentElement.classList.add("i18n-wait");setTimeout(function(){document.documentElement.classList.remove("i18n-wait")},1500)}}catch(e){}</script>
-<script type="module" src="js/i18n.js?v=2026-12-06h"></script>
-<script type="module" src="js/cart.js?v=2026-12-06h"></script>
-<link rel="stylesheet" href="css/miel.css?v=2026-12-06h">
+<script type="module" src="js/i18n.js?v=2026-12-06i"></script>
+<script type="module" src="js/cart.js?v=2026-12-06i"></script>
+<link rel="stylesheet" href="css/miel.css?v=2026-12-06i">
 <link rel="canonical" href="https://mielhamptons.com/">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Bakery", "name": "Miel", "description": "Naturally leavened sourdough bread, baked to order and delivered to your door in the Hamptons. Free delivery.", "url": "https://mielhamptons.com/", "image": "https://mielhamptons.com/img/hero.jpg", "logo": "https://mielhamptons.com/img/email-logo.png", "telephone": "+1-631-644-6390", "email": "hello@mielhamptons.com", "priceRange": "$", "servesCuisine": "Sourdough bread", "address": {"@type": "PostalAddress", "addressLocality": "East Hampton", "addressRegion": "NY", "addressCountry": "US"}, "areaServed": [{"@type": "City", "name": "East Hampton, NY"}, {"@type": "City", "name": "Amagansett, NY"}, {"@type": "City", "name": "Montauk, NY"}, {"@type": "City", "name": "Sag Harbor, NY"}, {"@type": "City", "name": "Wainscott, NY"}, {"@type": "City", "name": "Sagaponack, NY"}, {"@type": "City", "name": "Bridgehampton, NY"}, {"@type": "City", "name": "Water Mill, NY"}, {"@type": "City", "name": "Southampton, NY"}, {"@type": "City", "name": "Hampton Bays, NY"}], "sameAs": ["https://www.instagram.com/miel.bbs/"], "potentialAction": {"@type": "OrderAction", "target": "https://mielhamptons.com/"}}</script>
 <title>Miel · Sourdough delivered in the Hamptons</title>
@@ -70,12 +70,12 @@
 })();
 </script>
 <script type="module">
-import { loadMenu, $, esc, money, deliveryText, setDeliveryText } from "./js/menu.js?v=2026-12-06h";
-import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06h";
+import { loadMenu, $, esc, money, deliveryText, setDeliveryText } from "./js/menu.js?v=2026-12-06i";
+import { openWhenSheet } from "./js/when-sheet.js?v=2026-12-06i";
 const MINUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const PLUS = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-import { cartCount, cartLines, addToCart, setQty, cartItems, chosenSlot, chooseSlot, clearCart } from "./js/cart.js?v=2026-12-06h";
-import { haptic } from "./js/haptics.js?v=2026-12-06h";
+import { cartCount, cartLines, addToCart, setQty, cartItems, chosenSlot, chooseSlot, clearCart } from "./js/cart.js?v=2026-12-06i";
+import { haptic } from "./js/haptics.js?v=2026-12-06i";
 try {
   const m = await loadMenu();
   { const dt = deliveryText(m); if (dt) setDeliveryText($("heroLine"), dt.hero); }
