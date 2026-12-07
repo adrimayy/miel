@@ -840,7 +840,7 @@ function orderLines_(o) {
 }
 
 /* ---------- One-tap contact buttons in your emails ---------- */
-const BTN_ = 'display:inline-block;margin:4px 6px 0 0;padding:9px 14px;border-radius:3px;text-decoration:none;font:500 14px/1 Georgia,serif;border:1px solid #1D6B73;color:#1D6B73;';
+const BTN_ = 'display:inline-block;margin:4px 6px 0 0;padding:10px 14px;border-radius:999px;text-decoration:none;font:600 13px/1 Mulish,Helvetica,Arial,sans-serif;letter-spacing:.01em;border:1px solid #1D6B73;color:#1D6B73;';
 function htmlEsc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function prettyPhone_(p) { const d = String(p || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : String(p || ''); }
 /** How customers reach you: Settings contact_phone / contact_name, and where email replies go. */
@@ -1003,8 +1003,10 @@ function aLines_(o) {
     o.address + ', ' + o.zip + (o.notes ? '\n' + A_('Notes: ', 'Notas: ') + o.notes : '') + '\n';
 }
 function htmlWrap_(title, inner) {
-  return '<div style="max-width:560px;font:15px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#24302E">' +
-    '<div style="font:24px Georgia,serif;color:#1D6B73;margin:0 0 12px">' + htmlEsc_(title) + '</div>' + inner +
+  // Same type as the customer emails and the site: Forum for the title, Mulish for everything else.
+  return '<link href="https://fonts.googleapis.com/css2?family=Forum&family=Mulish:wght@400;600;700&display=swap" rel="stylesheet">' +
+    '<div style="max-width:560px;font:15px/1.5 Mulish,Helvetica,Arial,sans-serif;color:#24302E">' +
+    '<div style="font:31px/1.1 Forum,Georgia,\'Times New Roman\',serif;color:#24302E;margin:0 0 16px">' + htmlEsc_(title) + '</div>' + inner +
     '<p style="margin-top:18px;font-size:13px"><a href="' + adminPage_() + '" style="color:#1D6B73">' + A_('All orders', 'Todos los pedidos') + '</a></p></div>';
 }
 
@@ -1082,7 +1084,7 @@ function sendTomorrow_(date) {
           return '<div style="margin:6px 0"><a href="' + smsLink_(o.phone, reminderText_(o)) + '" style="' + BTN_ + 'background:#1D6B73;color:#fff">' + A_('Text ', 'Escribir a ') +
             htmlEsc_(o.name) + '</a> <span style="color:#5A625C;font-size:14px">' + htmlEsc_(time12_(slots[o.slot_id].start) + '–' + time12_(slots[o.slot_id].end)) + '</span></div>';
         }).join('') + '</div>' : '') +
-      '<h3 style="margin:0 0 6px;font:600 13px/1.4 sans-serif;letter-spacing:.12em;color:#5A625C">' + A_('BAKE', 'HORNEAR') + '</h3>' +
+      '<h3 style="margin:0 0 6px;font:600 13px/1.4 Mulish,Helvetica,Arial,sans-serif;letter-spacing:.16em;color:#5A625C">' + A_('BAKE', 'HORNEAR') + '</h3>' +
       Object.keys(bake).map(function (k) { return '<div style="font-size:16px">' + bake[k] + ' × ' + htmlEsc_(k) + '</div>'; }).join('');
     lastSlot = '';
     orders.forEach(function (o) {
@@ -1090,7 +1092,7 @@ function sendTomorrow_(date) {
       if (win !== lastSlot) {
         // Each delivery window gets its own route: all its stops in Google Maps, starting from wherever you are.
         const run = orders.filter(function (x) { return slots[x.slot_id].start === s.start; });
-        html += '<h3 style="margin:22px 0 6px;font:600 13px/1.4 sans-serif;letter-spacing:.12em;color:#5A625C">' + win.toUpperCase() +
+        html += '<h3 style="margin:22px 0 6px;font:600 13px/1.4 Mulish,Helvetica,Arial,sans-serif;letter-spacing:.16em;color:#5A625C">' + win.toUpperCase() +
           ' · ' + run.length + A_(run.length === 1 ? ' STOP' : ' STOPS', run.length === 1 ? ' PARADA' : ' PARADAS') + '</h3>' +
           '<p style="margin:0 0 10px"><a href="' + routeUrl_(run) + '" style="' + BTN_ + 'background:#1D6B73;color:#fff">' + A_('Route for ' + win + ' in ' + mapsName_(), 'Ruta de ' + esLabel_(win) + ' en ' + mapsName_()) + '</a></p>';
         lastSlot = win;
