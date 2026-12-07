@@ -731,6 +731,7 @@ html { font-synthesis-weight: none; }
 @media (hover: hover) { .mail-opt:hover { border-color: var(--teal); } }
 .mail-opt:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 .mail-ico { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 8px; background: #E6EFEE; color: var(--deep); }
+.mail-ico:has(img) { background: #fff; border: 1px solid var(--rule); }
 .mail-txt { display: flex; flex-direction: column; gap: 1px; }
 .mail-txt b { font-weight: 600; }
 .mail-remember { margin: 14px 0 0; }
