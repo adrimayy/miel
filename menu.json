@@ -151,6 +151,24 @@
    "label": "Tue, Jan 12, 5pm–9pm",
    "order_by": "Saturday night (Jan 9)",
    "preferred": true
+  },
+  {
+   "id": "SAD7D988E",
+   "date": "2027-01-19",
+   "date_label": "Tue, Jan 19",
+   "time_label": "7am–10am",
+   "label": "Tue, Jan 19, 7am–10am",
+   "order_by": "Saturday night (Jan 16)",
+   "preferred": true
+  },
+  {
+   "id": "S82BD23CB",
+   "date": "2027-01-19",
+   "date_label": "Tue, Jan 19",
+   "time_label": "5pm–9pm",
+   "label": "Tue, Jan 19, 5pm–9pm",
+   "order_by": "Saturday night (Jan 16)",
+   "preferred": true
   }
  ],
  "delivery": {
@@ -172,5 +190,5 @@
   "cutoff_weekday": 6,
   "cutoff_time": "23:59"
  },
- "published_at": "2026-12-20 00:00:16"
+ "published_at": "2026-12-23 18:44:17"
 }
